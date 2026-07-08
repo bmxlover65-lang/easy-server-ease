@@ -262,12 +262,22 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
       })
       .eq("id", order.id);
 
+    const kind2 = plan.category === "vps" ? "🖥 VPS" : "🌐 Hosting";
+    const bill2 = (order.billing ?? {}) as any;
     await sendTelegram(
-      `✅ <b>Order activated</b>\n` +
-      `Order: <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
-      `Plan: ${plan.name}\n` +
-      `Server IP: <code>${ip}</code>\n` +
-      `User: <code>${username}</code>`
+      `✅ <b>ORDER ACTIVATED</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🧾 <b>Order:</b> <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `📦 <b>Plan:</b> ${plan.name}  <i>(${kind2})</i>\n` +
+      `🌍 <b>Domain:</b> ${order.domain}\n` +
+      `👤 <b>Customer:</b> ${bill2.fullName ?? "—"} (${bill2.email ?? "—"})\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🌐 <b>Server IP:</b> <code>${ip}</code>\n` +
+      `👤 <b>Login user:</b> <code>${username}</code>\n` +
+      `🔑 <b>Password:</b> <code>${password}</code>\n` +
+      `🖥 <b>Panel:</b> ${controlPanel}\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `✅ <b>Status:</b> ACTIVE  ·  Payment VERIFIED`
     );
 
     return { orderId: order.id, status: "active" as const };
