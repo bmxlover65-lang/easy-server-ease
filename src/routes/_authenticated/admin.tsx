@@ -301,7 +301,8 @@ function UsersTab({ users, orders, expandedUser, setExpandedUser }: {
             const uOrders = orders.filter((o) => o.user_id === u.id);
             const open = expandedUser === u.id;
             return (
-              <>
+              <React.Fragment key={u.id}>
+
                 <tr key={u.id} className="hover:bg-surface-muted/50">
                   <td className="px-4 py-3">
                     <div className="font-semibold text-brand-dark">{u.fullName || u.email.split("@")[0]}</div>
