@@ -6,7 +6,7 @@ import { getPlan, inr } from "@/lib/plans";
 import { LogOut, Server, Plus } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Client Dashboard — VeloHost" }] }),
+  head: () => ({ meta: [{ title: "Client Dashboard — HyperHost" }] }),
   component: Dashboard,
 });
 

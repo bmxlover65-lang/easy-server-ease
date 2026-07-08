@@ -6,9 +6,9 @@ import { PLANS, inr } from "@/lib/plans";
 export const Route = createFileRoute("/plan-finder")({
   head: () => ({
     meta: [
-      { title: "Plan Finder — Match Your Budget & Needs | VeloHost" },
+      { title: "Plan Finder — Match Your Budget & Needs | HyperHost" },
       { name: "description", content: "Tell us your budget, CPU, RAM and storage needs and we'll instantly recommend the best hosting or VPS plan." },
-      { property: "og:title", content: "VeloHost Plan Finder" },
+      { property: "og:title", content: "HyperHost Plan Finder" },
       { property: "og:description", content: "Instant plan match by budget, CPU, RAM and storage." },
     ],
   }),

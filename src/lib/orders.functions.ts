@@ -118,11 +118,11 @@ export const submitPayment = createServerFn({ method: "POST" })
     // Simulated gateway verification: accept any txn ref >= 6 chars (validated by schema).
     // In production this would call the gateway/settlement API.
     const isVps = plan.category === "vps";
-    const username = isVps ? "root" : `velo_${randStr(4).toLowerCase()}`;
+    const username = isVps ? "root" : `hyper_${randStr(4).toLowerCase()}`;
     const password = `${randStr(4)}-${randStr(4)}-${randStr(4)}`;
     const ip = randIp();
-    const nameservers = ["ns1.velohost.tech", "ns2.velohost.tech"];
-    const loginUrl = isVps ? `https://${ip}:22` : `https://panel.velohost.tech:2083`;
+    const nameservers = ["ns1.hyperhost.tech", "ns2.hyperhost.tech"];
+    const loginUrl = isVps ? `https://${ip}:22` : `https://panel.hyperhost.tech:2083`;
 
     const { error: credErr } = await supabase.from("credentials").insert({
       order_id: order.id,

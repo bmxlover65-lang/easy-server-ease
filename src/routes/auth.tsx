@@ -11,8 +11,8 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (s) => SearchSchema.parse(s),
   head: () => ({
     meta: [
-      { title: "Sign in — VeloHost Client Portal" },
-      { name: "description", content: "Sign in to your VeloHost client portal to manage your hosting, VPS, and domain services." },
+      { title: "Sign in — HyperHost Client Portal" },
+      { name: "description", content: "Sign in to your HyperHost client portal to manage your hosting, VPS, and domain services." },
     ],
   }),
   component: AuthPage,

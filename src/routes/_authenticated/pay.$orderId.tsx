@@ -8,7 +8,7 @@ import { getPlan, inr } from "@/lib/plans";
 import { Check, Copy, Loader2, ShieldCheck, ArrowRight, QrCode, Building2, Smartphone, AlertCircle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/pay/$orderId")({
-  head: () => ({ meta: [{ title: "Complete payment — VeloHost" }] }),
+  head: () => ({ meta: [{ title: "Complete payment — HyperHost" }] }),
   component: PayPage,
 });
 
@@ -22,9 +22,9 @@ type Order = {
   created_at: string;
 };
 
-const UPI_ID = "velohost@upi";
+const UPI_ID = "hyperhost@upi";
 const BANK = {
-  name: "VeloHost Cloud Pvt Ltd",
+  name: "HyperHost Cloud Pvt Ltd",
   account: "5091 2247 88104",
   ifsc: "HDFC0001234",
   bank: "HDFC Bank — Bengaluru",
@@ -180,7 +180,7 @@ function PayPage() {
                     <ShieldCheck className="size-4" /> Verify Payment & Activate Service
                   </button>
                   <p className="mt-3 text-center text-[11px] text-ink-mute">
-                    Secured by VeloPay Manual Gateway · 256-bit SSL · Auto-reconciled
+                    Secured by HyperPay Manual Gateway · 256-bit SSL · Auto-reconciled
                   </p>
                 </div>
               </>
@@ -195,7 +195,7 @@ function PayPage() {
                 <p className="mt-1 text-sm text-ink-mute">Please do not close or refresh this page.</p>
 
                 <div className="mx-auto mt-8 max-w-md space-y-3 text-left">
-                  <VerifyStep active={verifyStep >= 0} done={verifyStep >= 1} label="Connecting to VeloPay gateway" />
+                  <VerifyStep active={verifyStep >= 0} done={verifyStep >= 1} label="Connecting to HyperPay gateway" />
                   <VerifyStep active={verifyStep >= 1} done={verifyStep >= 2} label={`Matching transaction ${txnRef.slice(0, 4)}••••`} />
                   <VerifyStep active={verifyStep >= 2} done={verifyStep >= 3} label="Confirming settlement with bank" />
                   <VerifyStep active={verifyStep >= 3} done={false} label="Provisioning your server & credentials" />

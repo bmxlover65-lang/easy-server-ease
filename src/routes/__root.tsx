@@ -77,13 +77,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "VeloHost — Fast VPS & Web Hosting, Instantly Deployed" },
+      { title: "HyperHost — Fast VPS & Web Hosting, Instantly Deployed" },
       {
         name: "description",
         content:
-          "VeloHost sells high-performance VPS and web hosting. Get your server IP, login credentials and nameservers the moment you pay — 99.9% uptime, 24/7 support.",
+          "HyperHost sells high-performance VPS and web hosting. Get your server IP, login credentials and nameservers the moment you pay — 99.9% uptime, 24/7 support.",
       },
-      { property: "og:title", content: "VeloHost — Fast VPS & Web Hosting" },
+      { property: "og:title", content: "HyperHost — Fast VPS & Web Hosting" },
       {
         property: "og:description",
         content:

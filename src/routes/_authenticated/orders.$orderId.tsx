@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
-  head: () => ({ meta: [{ title: "Order details — VeloHost" }] }),
+  head: () => ({ meta: [{ title: "Order details — HyperHost" }] }),
   component: OrderDetail,
 });
 
@@ -47,7 +47,7 @@ function OrderDetail() {
   function download() {
     if (!cred || !plan || !order) return;
     const text = [
-      `VeloHost — ${plan.name}`,
+      `HyperHost — ${plan.name}`,
       `Order ID: ${order.id}`,
       `Domain: ${order.domain ?? "—"}`,
       "",
@@ -66,7 +66,7 @@ function OrderDetail() {
     const blob = new Blob([text], { type: "text/plain" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `velohost-${order.id.slice(0, 8)}.txt`;
+    a.download = `hyperhost-${order.id.slice(0, 8)}.txt`;
     a.click();
   }
 
@@ -74,7 +74,7 @@ function OrderDetail() {
     if (!cred || !plan || !order) return "#";
     const wa = (order.billing?.whatsapp || "").replace(/[^\d]/g, "");
     const msg = encodeURIComponent(
-      `Hello ${order.billing?.fullName ?? ""},\n\nYour VeloHost ${plan.name} is ready:\n\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\n– VeloHost`
+      `Hello ${order.billing?.fullName ?? ""},\n\nYour HyperHost ${plan.name} is ready:\n\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\n– HyperHost`
     );
     return `https://wa.me/${wa}?text=${msg}`;
   }
@@ -82,9 +82,9 @@ function OrderDetail() {
   function mailLink() {
     if (!cred || !plan || !order) return "#";
     const to = order.billing?.email ?? "";
-    const subject = encodeURIComponent(`Your VeloHost ${plan.name} credentials`);
+    const subject = encodeURIComponent(`Your HyperHost ${plan.name} credentials`);
     const body = encodeURIComponent(
-      `Hi ${order.billing?.fullName ?? ""},\n\nYour service is ready.\n\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\nDNS setup guide: ${window.location.origin}/dns-guide\n\n– VeloHost`
+      `Hi ${order.billing?.fullName ?? ""},\n\nYour service is ready.\n\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\nDNS setup guide: ${window.location.origin}/dns-guide\n\n– HyperHost`
     );
     return `mailto:${to}?subject=${subject}&body=${body}`;
   }

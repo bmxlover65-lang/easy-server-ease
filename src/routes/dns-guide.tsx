@@ -6,45 +6,45 @@ import { SiteNav, SiteFooter } from "@/components/site-nav";
 export const Route = createFileRoute("/dns-guide")({
   head: () => ({
     meta: [
-      { title: "DNS & Domain Setup Guide — Point Your Domain to VeloHost" },
-      { name: "description", content: "Step-by-step guide to change your domain's nameservers and DNS records for VeloHost hosting and VPS. Copyable NS, A, CNAME, MX records." },
-      { property: "og:title", content: "DNS Setup Guide — VeloHost" },
+      { title: "DNS & Domain Setup Guide — Point Your Domain to HyperHost" },
+      { name: "description", content: "Step-by-step guide to change your domain's nameservers and DNS records for HyperHost hosting and VPS. Copyable NS, A, CNAME, MX records." },
+      { property: "og:title", content: "DNS Setup Guide — HyperHost" },
       { property: "og:description", content: "Change nameservers at GoDaddy, Namecheap, Hostinger, Cloudflare. Copyable records." },
     ],
   }),
   component: DnsGuide,
 });
 
-const NAMESERVERS = ["ns1.velohost.tech", "ns2.velohost.tech"];
+const NAMESERVERS = ["ns1.hyperhost.tech", "ns2.hyperhost.tech"];
 
 const REGISTRAR_STEPS: Record<string, string[]> = {
   GoDaddy: [
     "Log in at godaddy.com → My Products → Domains.",
     "Click your domain → DNS → Nameservers.",
     "Click 'Change' and choose 'I'll use my own nameservers'.",
-    "Paste ns1.velohost.tech and ns2.velohost.tech, then Save.",
+    "Paste ns1.hyperhost.tech and ns2.hyperhost.tech, then Save.",
   ],
   Namecheap: [
     "Log in → Domain List → Manage next to your domain.",
     "Under 'Nameservers', select 'Custom DNS'.",
-    "Enter ns1.velohost.tech and ns2.velohost.tech.",
+    "Enter ns1.hyperhost.tech and ns2.hyperhost.tech.",
     "Click the green ✔ to save.",
   ],
   Hostinger: [
     "hPanel → Domains → your domain → DNS / Nameservers.",
     "Choose 'Change nameservers' → Use custom nameservers.",
-    "Enter ns1.velohost.tech and ns2.velohost.tech → Save.",
+    "Enter ns1.hyperhost.tech and ns2.hyperhost.tech → Save.",
   ],
   Cloudflare: [
     "Cloudflare dashboard → your domain → DNS → Records.",
     "Delete existing A/CNAME records that conflict.",
     "Add the A and CNAME records shown below (proxy status: DNS only).",
-    "Or, at your registrar, change the nameservers to Cloudflare's, then let Cloudflare proxy VeloHost.",
+    "Or, at your registrar, change the nameservers to Cloudflare's, then let Cloudflare proxy HyperHost.",
   ],
   "Google Domains / Squarespace": [
     "Open Domains → your domain → DNS.",
     "Choose 'Custom name servers'.",
-    "Enter ns1.velohost.tech and ns2.velohost.tech → Save.",
+    "Enter ns1.hyperhost.tech and ns2.hyperhost.tech → Save.",
   ],
 };
 
@@ -55,12 +55,12 @@ export default function DnsGuide() {
       <section className="mx-auto max-w-4xl px-6 py-14 lg:px-8">
         <h1 className="text-4xl font-extrabold text-brand-dark md:text-5xl">Domain & DNS Setup Guide</h1>
         <p className="mt-3 text-ink-soft">
-          Point your domain to VeloHost in a few minutes. Copy the records below and follow the steps for your registrar.
+          Point your domain to HyperHost in a few minutes. Copy the records below and follow the steps for your registrar.
         </p>
 
         <div className="mt-8 rounded-2xl border border-hairline bg-white p-6">
           <h2 className="text-lg font-bold text-brand-dark">Nameservers (recommended)</h2>
-          <p className="mt-1 text-sm text-ink-mute">Easiest option — VeloHost manages all your DNS records for you.</p>
+          <p className="mt-1 text-sm text-ink-mute">Easiest option — HyperHost manages all your DNS records for you.</p>
           <div className="mt-4 space-y-2">
             {NAMESERVERS.map((ns) => <CopyRow key={ns} label="NS" value={ns} />)}
           </div>
@@ -69,7 +69,7 @@ export default function DnsGuide() {
         <div className="mt-6 rounded-2xl border border-hairline bg-white p-6">
           <h2 className="text-lg font-bold text-brand-dark">Or use individual DNS records</h2>
           <p className="mt-1 text-sm text-ink-mute">
-            If you want to keep your existing DNS provider (e.g. Cloudflare), point these records at your VeloHost server IP.
+            If you want to keep your existing DNS provider (e.g. Cloudflare), point these records at your HyperHost server IP.
             Replace <code className="rounded bg-surface-muted px-1 font-mono">YOUR_SERVER_IP</code> with the IP shown in your dashboard.
           </p>
           <div className="mt-4 space-y-2">
