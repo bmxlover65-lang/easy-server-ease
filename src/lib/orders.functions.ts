@@ -44,6 +44,21 @@ const CreateOrderSchema = z.object({
   paymentMethod: z.string().min(1).max(60),
 });
 
+async function sendTelegram(text: string) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID ?? "1896145195";
+  if (!token) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+    });
+  } catch (err) {
+    console.error("telegram notify failed", err);
+  }
+}
+
 function randStr(len: number, alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789") {
   let out = "";
   for (let i = 0; i < len; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
@@ -53,7 +68,7 @@ function randIp() {
   return `103.${Math.floor(Math.random() * 240 + 10)}.${Math.floor(Math.random() * 240 + 10)}.${Math.floor(Math.random() * 240 + 10)}`;
 }
 
-// Creates a PENDING order. No credentials are generated until payment is verified.
+// Creates a PENDING order. No credentials until admin verifies payment.
 export const createOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => CreateOrderSchema.parse(input))
@@ -87,6 +102,16 @@ export const createOrder = createServerFn({ method: "POST" })
       .single();
     if (orderErr || !order) throw new Error(orderErr?.message ?? "Failed to create order");
 
+    await sendTelegram(
+      `🆕 <b>New Order — awaiting payment</b>\n` +
+      `Order: <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `Plan: ${plan.name}\n` +
+      `Domain: ${data.domain}\n` +
+      `Amount: ₹${totalInr}\n` +
+      `Customer: ${fullName} (${data.billing.email})\n` +
+      `WhatsApp: ${data.billing.whatsapp}`
+    );
+
     return { orderId: order.id as string };
   });
 
@@ -96,7 +121,7 @@ const SubmitPaymentSchema = z.object({
   method: z.string().min(1).max(60),
 });
 
-// Simulates a manual payment gateway verifying payment, then provisions credentials.
+// Customer submits UPI/UTR reference. Moves order to admin review — NO credentials yet.
 export const submitPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => SubmitPaymentSchema.parse(input))
@@ -105,18 +130,68 @@ export const submitPayment = createServerFn({ method: "POST" })
 
     const { data: order, error: oErr } = await supabase
       .from("orders")
-      .select("id, user_id, plan_id, status, billing, domain")
+      .select("id, user_id, plan_id, status, billing, domain, amount_inr")
       .eq("id", data.orderId)
       .maybeSingle();
     if (oErr || !order) throw new Error("Order not found");
     if (order.user_id !== userId) throw new Error("Forbidden");
-    if (order.status === "active") return { orderId: order.id, status: "active" };
+    if (order.status === "active") return { orderId: order.id, status: "active" as const };
+
+    const billing = (order.billing ?? {}) as Record<string, unknown>;
+
+    // Use service role to update status (customer's RLS blocks UPDATE on orders).
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: updErr } = await supabaseAdmin
+      .from("orders")
+      .update({
+        status: "payment_review",
+        billing: {
+          ...billing,
+          payment: {
+            method: data.method,
+            txnRef: data.txnRef,
+            submittedAt: new Date().toISOString(),
+            status: "awaiting_verification",
+          },
+        },
+      })
+      .eq("id", order.id);
+    if (updErr) throw new Error(updErr.message);
+
+    await sendTelegram(
+      `💰 <b>Payment submitted — verify now</b>\n` +
+      `Order: <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `Amount: ₹${order.amount_inr}\n` +
+      `Method: ${data.method.toUpperCase()}\n` +
+      `Txn Ref: <code>${data.txnRef}</code>\n\n` +
+      `Open admin panel to approve.`
+    );
+
+    return { orderId: order.id, status: "payment_review" as const };
+  });
+
+// Admin approves: provisions credentials & activates the service.
+export const adminApproveOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ orderId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Forbidden: admin only");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: order, error } = await supabaseAdmin
+      .from("orders")
+      .select("id, user_id, plan_id, status, billing, domain")
+      .eq("id", data.orderId)
+      .maybeSingle();
+    if (error || !order) throw new Error("Order not found");
+    if (order.status === "active") return { orderId: order.id, status: "active" as const };
 
     const plan = PLANS.find((p) => p.id === order.plan_id);
     if (!plan) throw new Error("Plan unavailable");
 
-    // Simulated gateway verification: accept any txn ref >= 6 chars (validated by schema).
-    // In production this would call the gateway/settlement API.
     const isVps = plan.category === "vps";
     const username = isVps ? "root" : `hyper_${randStr(4).toLowerCase()}`;
     const password = `${randStr(4)}-${randStr(4)}-${randStr(4)}`;
@@ -124,9 +199,9 @@ export const submitPayment = createServerFn({ method: "POST" })
     const nameservers = ["ns1.hyperhost.tech", "ns2.hyperhost.tech"];
     const loginUrl = isVps ? `https://${ip}:22` : `https://panel.hyperhost.tech:2083`;
 
-    const { error: credErr } = await supabase.from("credentials").insert({
+    const { error: credErr } = await supabaseAdmin.from("credentials").insert({
       order_id: order.id,
-      user_id: userId,
+      user_id: order.user_id,
       login_url: loginUrl,
       username,
       password,
@@ -140,22 +215,83 @@ export const submitPayment = createServerFn({ method: "POST" })
     if (credErr) throw new Error(credErr.message);
 
     const billing = (order.billing ?? {}) as Record<string, unknown>;
-    await supabase
+    const payment = (billing.payment ?? {}) as Record<string, unknown>;
+    await supabaseAdmin
       .from("orders")
       .update({
         status: "active",
         activated_at: new Date().toISOString(),
         billing: {
           ...billing,
-          payment: {
-            method: data.method,
-            txnRef: data.txnRef,
-            verifiedAt: new Date().toISOString(),
-            status: "verified",
-          },
+          payment: { ...payment, status: "verified", verifiedAt: new Date().toISOString(), verifiedBy: userId },
         },
       })
       .eq("id", order.id);
 
+    await sendTelegram(
+      `✅ <b>Order activated</b>\n` +
+      `Order: <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `Plan: ${plan.name}\n` +
+      `Server IP: <code>${ip}</code>\n` +
+      `User: ${username}`
+    );
+
     return { orderId: order.id, status: "active" as const };
   });
+
+// Admin rejects payment (reverts to pending_payment so customer can retry).
+export const adminRejectOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ orderId: z.string().uuid(), reason: z.string().max(300).optional() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Forbidden: admin only");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order } = await supabaseAdmin.from("orders").select("id, billing").eq("id", data.orderId).maybeSingle();
+    if (!order) throw new Error("Order not found");
+
+    const billing = (order.billing ?? {}) as Record<string, unknown>;
+    const payment = (billing.payment ?? {}) as Record<string, unknown>;
+    await supabaseAdmin
+      .from("orders")
+      .update({
+        status: "pending_payment",
+        billing: { ...billing, payment: { ...payment, status: "rejected", rejectedAt: new Date().toISOString(), rejectionReason: data.reason ?? "" } },
+      })
+      .eq("id", order.id);
+
+    await sendTelegram(`❌ Order <code>#${order.id.slice(0, 8).toUpperCase()}</code> payment rejected.`);
+    return { ok: true };
+  });
+
+// Bootstrap the HyperHost admin account. Idempotent — safe to call repeatedly.
+export const bootstrapAdmin = createServerFn({ method: "POST" }).handler(async () => {
+  const email = "hyperadmin@gmail.com";
+  const password = "hyperji";
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+  // Find or create the auth user
+  const { data: list, error: listErr } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
+  if (listErr) throw new Error(listErr.message);
+  let user = list.users.find((u) => u.email?.toLowerCase() === email);
+  if (!user) {
+    const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: "HyperHost Admin" },
+    });
+    if (createErr) throw new Error(createErr.message);
+    user = created.user!;
+  }
+
+  // Ensure admin role
+  await supabaseAdmin.from("user_roles").upsert(
+    { user_id: user.id, role: "admin" as const },
+    { onConflict: "user_id,role" }
+  );
+
+  return { ok: true, email };
+});
