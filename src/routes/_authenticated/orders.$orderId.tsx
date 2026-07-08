@@ -326,7 +326,45 @@ function OrderDetail() {
   );
 }
 
+function StatusTimeline({ order }: { order: Order }) {
+  const payment = order.billing?.payment ?? {};
+  const steps = [
+    { key: "placed",   label: "Order placed",         at: order.created_at },
+    { key: "paid",     label: "Payment submitted",    at: payment.submittedAt ?? null },
+    { key: "verified", label: "Payment verified",     at: payment.verifiedAt ?? null },
+    { key: "active",   label: "Service activated",    at: order.activated_at },
+  ];
+  const activeIndex = order.status === "active" ? 3 : order.status === "payment_review" ? 1 : order.status === "pending_payment" ? 0 : 0;
+  return (
+    <div className="mt-6 rounded-2xl border border-hairline bg-white p-5">
+      <div className="mb-3 text-xs font-bold uppercase tracking-wide text-ink-mute">Order timeline</div>
+      <ol className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-0">
+        {steps.map((s, i) => {
+          const done = i <= activeIndex && (i === 0 || !!s.at || i <= activeIndex);
+          const isCurrent = i === activeIndex && order.status !== "active";
+          const complete = i < activeIndex || (i === activeIndex && order.status === "active");
+          return (
+            <div key={s.key} className="flex flex-1 items-center gap-3 sm:flex-col sm:gap-1 sm:text-center">
+              <div className="flex items-center gap-3 sm:flex-col sm:gap-1">
+                <div className={`flex size-8 items-center justify-center rounded-full text-xs font-bold ${complete ? "bg-green-500 text-white" : isCurrent ? "bg-amber-400 text-white animate-pulse" : "bg-slate-200 text-slate-500"}`}>
+                  {complete ? "✓" : i + 1}
+                </div>
+                <div className="text-left sm:text-center">
+                  <div className={`text-xs font-bold ${done ? "text-brand-dark" : "text-ink-mute"}`}>{s.label}</div>
+                  <div className="text-[10px] text-ink-mute">{s.at ? new Date(s.at as string).toLocaleString() : (isCurrent ? "In progress" : "—")}</div>
+                </div>
+              </div>
+              {i < steps.length - 1 && <div className={`hidden sm:block h-0.5 flex-1 ${i < activeIndex ? "bg-green-500" : "bg-slate-200"}`} />}
+            </div>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 function StatusBadge({ status }: { status: string }) {
+
   const map: Record<string, { label: string; cls: string }> = {
     active:           { label: "Active",             cls: "bg-green-100 text-green-700" },
     pending_payment:  { label: "Payment Pending",    cls: "bg-amber-100 text-amber-800" },
