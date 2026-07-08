@@ -222,7 +222,7 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
     notes: "",
   });
 
-  const payload = () => ({ ...creds, nameservers: creds.nameservers.split("\n").map((s) => s.trim()).filter(Boolean) });
+  const payload = () => ({ ...creds, nameservers: creds.nameservers.split("\n").map((s: string) => s.trim()).filter(Boolean) });
 
   return (
     <div className="rounded-2xl border border-hairline bg-white p-5">
