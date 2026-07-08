@@ -102,14 +102,21 @@ export const createOrder = createServerFn({ method: "POST" })
       .single();
     if (orderErr || !order) throw new Error(orderErr?.message ?? "Failed to create order");
 
+    const kind = plan.category === "vps" ? "🖥 VPS" : "🌐 Hosting";
     await sendTelegram(
-      `🆕 <b>New Order — awaiting payment</b>\n` +
-      `Order: <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
-      `Plan: ${plan.name}\n` +
-      `Domain: ${data.domain}\n` +
-      `Amount: ₹${totalInr}\n` +
-      `Customer: ${fullName} (${data.billing.email})\n` +
-      `WhatsApp: ${data.billing.whatsapp}`
+      `🆕 <b>NEW ORDER — awaiting payment</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🧾 <b>Order:</b> <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `📦 <b>Plan:</b> ${plan.name}  <i>(${kind})</i>\n` +
+      `🌍 <b>Domain:</b> ${data.domain}\n` +
+      `💳 <b>Amount:</b> ₹${totalInr}  <i>(${CYCLE_META[data.cycle].label})</i>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `👤 <b>Customer:</b> ${fullName}\n` +
+      `✉️ ${data.billing.email}\n` +
+      `📱 WhatsApp: <code>${data.billing.whatsapp}</code>\n` +
+      `🏙 ${data.billing.city}, ${data.billing.state}, ${data.billing.country}\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `⏳ <b>Status:</b> PENDING_PAYMENT`
     );
 
     return { orderId: order.id as string };
