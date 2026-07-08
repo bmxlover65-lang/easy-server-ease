@@ -26,8 +26,13 @@ function OrderDetail() {
     (async () => {
       const { data: o } = await supabase.from("orders").select("*").eq("id", orderId).maybeSingle();
       setOrder(o as Order);
-      const { data: c } = await supabase.from("credentials").select("*").eq("order_id", orderId).maybeSingle();
-      setCred(c as Cred | null);
+      const { data: c } = await supabase
+        .from("credentials")
+        .select("*")
+        .eq("order_id", orderId)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      setCred(((c ?? [])[0] as Cred | undefined) ?? null);
     })();
   }, [orderId]);
 
