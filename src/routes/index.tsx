@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Zap,
   ShieldCheck,
@@ -210,33 +210,26 @@ function Nav() {
     <nav className="sticky top-0 z-50 border-b border-hairline bg-white/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-8">
         <Logo />
-        <div className="hidden items-center gap-8 md:flex">
-          <a href="#hosting" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">
-            Web Hosting
-          </a>
-          <a href="#vps" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">
-            Cloud VPS
-          </a>
-          <a href="#network" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">
-            Datacenters
-          </a>
-          <a href="#faq" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">
-            FAQ
-          </a>
+        <div className="hidden items-center gap-7 md:flex">
+          <Link to="/hosting" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">Web Hosting</Link>
+          <Link to="/vps" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">Cloud VPS</Link>
+          <Link to="/plan-finder" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">Plan Finder</Link>
+          <Link to="/dns-guide" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">DNS Guide</Link>
+          <a href="#faq" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">FAQ</a>
         </div>
         <div className="flex items-center gap-3">
-          <a
-            href="#"
+          <Link
+            to="/auth"
             className="hidden text-sm font-semibold text-ink-soft transition-colors hover:text-brand sm:block"
           >
             Login
-          </a>
-          <a
-            href="#hosting"
+          </Link>
+          <Link
+            to="/dashboard"
             className="rounded-full bg-brand-dark px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-brand"
           >
             Client Portal
-          </a>
+          </Link>
         </div>
       </div>
     </nav>
@@ -268,18 +261,18 @@ function Hero() {
               login credentials and nameservers delivered the moment you pay.
             </p>
             <div className="mt-10 flex flex-wrap gap-4">
-              <a
-                href="#hosting"
+              <Link
+                to="/hosting"
                 className="rounded-xl bg-brand px-8 py-4 font-bold text-white shadow-brand transition-all hover:-translate-y-0.5"
               >
                 Get Started Now
-              </a>
-              <a
-                href="#vps"
+              </Link>
+              <Link
+                to="/plan-finder"
                 className="rounded-xl border border-hairline bg-white px-8 py-4 font-bold text-brand-dark transition-all hover:bg-surface-muted"
               >
-                View Pricing
-              </a>
+                Find My Plan
+              </Link>
             </div>
             <div className="mt-10 flex flex-wrap items-center gap-6 text-xs font-semibold uppercase tracking-wider text-ink-mute">
               <div className="flex items-center gap-2">
@@ -451,8 +444,8 @@ function HostingCard({ plan }: { plan: Plan }) {
           </li>
         ))}
       </ul>
-      <a
-        href="#"
+      <Link
+        to="/hosting"
         className={`mt-auto rounded-lg py-3 text-center font-bold transition-all ${
           featured
             ? "bg-brand text-white shadow-brand hover:bg-brand-dark"
@@ -460,7 +453,7 @@ function HostingCard({ plan }: { plan: Plan }) {
         }`}
       >
         {plan.cta}
-      </a>
+      </Link>
     </div>
   );
 }
@@ -514,8 +507,8 @@ function VpsCard({ plan }: { plan: VpsPlan }) {
         <Spec icon={Wifi} label={plan.bandwidth} />
         <Spec icon={Globe2} label={plan.location} />
       </ul>
-      <a
-        href="#"
+      <Link
+        to="/vps"
         className={`mt-auto flex items-center justify-center gap-2 rounded-lg py-3 text-sm font-bold transition-all ${
           featured
             ? "bg-brand text-white shadow-brand hover:bg-brand-dark"
@@ -523,7 +516,7 @@ function VpsCard({ plan }: { plan: VpsPlan }) {
         }`}
       >
         Deploy Now <ArrowRight className="size-4" />
-      </a>
+      </Link>
     </div>
   );
 }
@@ -644,18 +637,18 @@ function CtaBand() {
           Pay once, credentials arrive instantly. No waiting on tickets, no manual setup.
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
-          <a
-            href="#hosting"
+          <Link
+            to="/hosting"
             className="rounded-xl bg-white px-8 py-4 font-bold text-brand-dark transition-all hover:-translate-y-0.5"
           >
             Order Hosting
-          </a>
-          <a
-            href="#vps"
+          </Link>
+          <Link
+            to="/vps"
             className="rounded-xl border border-white/20 bg-white/5 px-8 py-4 font-bold text-white backdrop-blur transition-all hover:bg-white/10"
           >
             Deploy a VPS
-          </a>
+          </Link>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-6 text-xs font-semibold uppercase tracking-wider text-slate-400">
           <span className="flex items-center gap-2">
