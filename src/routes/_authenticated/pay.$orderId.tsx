@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import QRCode from "qrcode";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { submitPayment } from "@/lib/orders.functions";
 import { getPlan, inr } from "@/lib/plans";
-import { Check, Copy, Loader2, ShieldCheck, ArrowRight, QrCode, Building2, Smartphone, AlertCircle } from "lucide-react";
+import { Check, Copy, Loader2, ShieldCheck, Smartphone, Building2, AlertCircle, Clock } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/pay/$orderId")({
   head: () => ({ meta: [{ title: "Complete payment — HyperHost" }] }),
@@ -22,15 +23,16 @@ type Order = {
   created_at: string;
 };
 
-const UPI_ID = "hyperhost@upi";
+const UPI_ID = "payjha@fam";
+const UPI_NAME = "HyperHost";
 const BANK = {
-  name: "HyperHost Cloud Pvt Ltd",
+  name: "HyperHost Cloud",
   account: "5091 2247 88104",
   ifsc: "HDFC0001234",
   bank: "HDFC Bank — Bengaluru",
 };
 
-type Phase = "collect" | "verifying" | "success" | "failed";
+type Phase = "collect" | "submitting" | "review" | "failed";
 
 function PayPage() {
   const { orderId } = Route.useParams();
@@ -42,36 +44,31 @@ function PayPage() {
   const [txnRef, setTxnRef] = useState("");
   const [phase, setPhase] = useState<Phase>("collect");
   const [error, setError] = useState<string | null>(null);
-  const [verifyStep, setVerifyStep] = useState(0);
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
 
   useEffect(() => {
     (async () => {
       const { data } = await supabase.from("orders").select("*").eq("id", orderId).maybeSingle();
-      setOrder(data as Order);
-      if (data && (data as Order).status === "active") {
+      const o = data as Order | null;
+      setOrder(o);
+      if (!o) return;
+      if (o.status === "active") {
         navigate({ to: "/orders/$orderId", params: { orderId } });
+      } else if (o.status === "payment_review") {
+        setPhase("review");
       }
     })();
   }, [orderId, navigate]);
 
+  // Generate UPI QR code once we know the amount
   useEffect(() => {
-    if (phase !== "verifying") return;
-    setVerifyStep(0);
-    const t1 = setTimeout(() => setVerifyStep(1), 1200);
-    const t2 = setTimeout(() => setVerifyStep(2), 3000);
-    const t3 = setTimeout(() => setVerifyStep(3), 4600);
-    const done = setTimeout(async () => {
-      try {
-        await pay({ data: { orderId, txnRef: txnRef.trim(), method } });
-        setPhase("success");
-        setTimeout(() => navigate({ to: "/orders/$orderId", params: { orderId } }), 1400);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Verification failed");
-        setPhase("failed");
-      }
-    }, 6200);
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(done); };
-  }, [phase, orderId, method, txnRef, pay, navigate]);
+    if (!order) return;
+    const note = `HH-${order.id.slice(0, 8).toUpperCase()}`;
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(UPI_NAME)}&am=${order.amount_inr}.00&cu=INR&tn=${encodeURIComponent(note)}`;
+    QRCode.toDataURL(upiUrl, { width: 320, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } })
+      .then(setQrDataUrl)
+      .catch(() => setQrDataUrl(""));
+  }, [order]);
 
   if (!order) {
     return (
@@ -84,13 +81,20 @@ function PayPage() {
 
   const plan = getPlan(order.plan_id);
 
-  function startVerify() {
+  async function startSubmit() {
     setError(null);
     if (txnRef.trim().length < 6) {
       setError("Enter your UPI reference / bank transaction ID (min 6 characters).");
       return;
     }
-    setPhase("verifying");
+    setPhase("submitting");
+    try {
+      await pay({ data: { orderId, txnRef: txnRef.trim(), method } });
+      setPhase("review");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Submission failed");
+      setPhase("failed");
+    }
   }
 
   return (
@@ -99,7 +103,7 @@ function PayPage() {
       <section className="mx-auto max-w-5xl px-6 py-10 lg:px-8">
         <div className="mb-6 flex items-center gap-2 text-xs">
           <span className="rounded-full bg-brand/10 px-2.5 py-1 font-bold uppercase tracking-wide text-brand">Step 6 of 6</span>
-          <span className="text-ink-mute">Complete Payment · Order #{order.id.slice(0, 8)}</span>
+          <span className="text-ink-mute">Complete Payment · Order #{order.id.slice(0, 8).toUpperCase()}</span>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
@@ -108,8 +112,9 @@ function PayPage() {
               <>
                 <h1 className="text-3xl font-extrabold text-brand-dark">Complete your payment</h1>
                 <p className="mt-2 text-sm text-ink-soft">
-                  Pay <strong className="text-brand-dark">{inr(order.amount_inr)}</strong> using any UPI app or bank transfer.
-                  Enter the transaction reference below — our gateway will verify and provision your service instantly.
+                  Pay <strong className="text-brand-dark">{inr(order.amount_inr)}.00</strong> to UPI ID{" "}
+                  <strong className="text-brand-dark">{UPI_ID}</strong>, then enter the transaction reference below.
+                  Our team reviews and activates within minutes.
                 </p>
 
                 <div className="mt-6 grid grid-cols-2 gap-3">
@@ -119,18 +124,22 @@ function PayPage() {
 
                 {method === "upi" && (
                   <div className="mt-4 rounded-2xl border border-hairline bg-white p-6">
-                    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                      <div className="flex size-40 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-brand/30 bg-brand/5">
-                        <QrCode className="size-20 text-brand-dark/80" />
+                    <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
+                      <div className="flex size-52 shrink-0 items-center justify-center rounded-xl border-2 border-brand/20 bg-white p-2">
+                        {qrDataUrl ? (
+                          <img src={qrDataUrl} alt={`UPI QR for ₹${order.amount_inr} to ${UPI_ID}`} className="size-full" />
+                        ) : (
+                          <Loader2 className="size-8 animate-spin text-brand" />
+                        )}
                       </div>
                       <div className="flex-1 space-y-3">
                         <div>
-                          <div className="text-xs font-semibold uppercase tracking-wide text-ink-mute">Scan with any UPI app</div>
-                          <div className="mt-1 text-sm text-ink-soft">Google Pay, PhonePe, Paytm, BHIM — all supported.</div>
+                          <div className="text-xs font-semibold uppercase tracking-wide text-ink-mute">Scan & pay with any UPI app</div>
+                          <div className="mt-1 text-sm text-ink-soft">GPay · PhonePe · Paytm · BHIM · Amazon Pay — all supported.</div>
                         </div>
                         <CopyRow label="UPI ID" value={UPI_ID} />
-                        <CopyRow label="Amount" value={`${inr(order.amount_inr)}.00`} />
-                        <CopyRow label="Note" value={`VH-${order.id.slice(0, 8).toUpperCase()}`} />
+                        <CopyRow label="Amount" value={`₹${order.amount_inr}.00`} />
+                        <CopyRow label="Note" value={`HH-${order.id.slice(0, 8).toUpperCase()}`} />
                       </div>
                     </div>
                   </div>
@@ -144,8 +153,8 @@ function PayPage() {
                       <CopyRow label="Account no." value={BANK.account} />
                       <CopyRow label="IFSC" value={BANK.ifsc} />
                       <CopyRow label="Bank" value={BANK.bank} />
-                      <CopyRow label="Amount" value={`${inr(order.amount_inr)}.00`} />
-                      <CopyRow label="Reference" value={`VH-${order.id.slice(0, 8).toUpperCase()}`} />
+                      <CopyRow label="Amount" value={`₹${order.amount_inr}.00`} />
+                      <CopyRow label="Reference" value={`HH-${order.id.slice(0, 8).toUpperCase()}`} />
                     </div>
                   </div>
                 )}
@@ -162,7 +171,7 @@ function PayPage() {
                       className="mt-2 w-full rounded-lg border border-hairline bg-white px-4 py-3 font-mono text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
                     />
                     <p className="mt-2 text-xs text-ink-mute">
-                      You can find this in your UPI app under "Transaction details" or in your bank SMS.
+                      You'll find this in your UPI app under "Transaction details" or in your bank SMS.
                     </p>
                   </label>
 
@@ -174,43 +183,51 @@ function PayPage() {
 
                   <button
                     type="button"
-                    onClick={startVerify}
+                    onClick={startSubmit}
                     className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-dark px-6 py-3 text-sm font-bold text-white transition hover:bg-brand"
                   >
-                    <ShieldCheck className="size-4" /> Verify Payment & Activate Service
+                    <ShieldCheck className="size-4" /> Submit Payment for Verification
                   </button>
                   <p className="mt-3 text-center text-[11px] text-ink-mute">
-                    Secured by HyperPay Manual Gateway · 256-bit SSL · Auto-reconciled
+                    Secured by HyperPay · 256-bit SSL · Manual reconciliation
                   </p>
                 </div>
               </>
             )}
 
-            {phase === "verifying" && (
+            {phase === "submitting" && (
               <div className="rounded-2xl border border-hairline bg-white p-10 text-center">
-                <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-brand/10">
-                  <Loader2 className="size-8 animate-spin text-brand" />
-                </div>
-                <h2 className="mt-5 text-2xl font-extrabold text-brand-dark">Verifying your payment…</h2>
-                <p className="mt-1 text-sm text-ink-mute">Please do not close or refresh this page.</p>
-
-                <div className="mx-auto mt-8 max-w-md space-y-3 text-left">
-                  <VerifyStep active={verifyStep >= 0} done={verifyStep >= 1} label="Connecting to HyperPay gateway" />
-                  <VerifyStep active={verifyStep >= 1} done={verifyStep >= 2} label={`Matching transaction ${txnRef.slice(0, 4)}••••`} />
-                  <VerifyStep active={verifyStep >= 2} done={verifyStep >= 3} label="Confirming settlement with bank" />
-                  <VerifyStep active={verifyStep >= 3} done={false} label="Provisioning your server & credentials" />
-                </div>
+                <Loader2 className="mx-auto size-10 animate-spin text-brand" />
+                <h2 className="mt-4 text-xl font-extrabold text-brand-dark">Submitting your payment…</h2>
+                <p className="mt-1 text-sm text-ink-mute">Do not close this page.</p>
               </div>
             )}
 
-            {phase === "success" && (
-              <div className="rounded-2xl border border-green-200 bg-white p-10 text-center">
-                <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-green-100">
-                  <Check className="size-8 text-green-600" />
+            {phase === "review" && (
+              <div className="rounded-2xl border-2 border-amber-300 bg-white p-8 text-center shadow-brand">
+                <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-amber-100">
+                  <Clock className="size-8 text-amber-600" />
                 </div>
-                <h2 className="mt-5 text-2xl font-extrabold text-brand-dark">Payment approved!</h2>
-                <p className="mt-1 text-sm text-ink-soft">Your service is active. Redirecting to your control panel details…</p>
-                <Loader2 className="mx-auto mt-4 size-5 animate-spin text-brand" />
+                <h2 className="mt-5 text-2xl font-extrabold text-brand-dark">Payment received — awaiting verification</h2>
+                <p className="mt-2 max-w-md mx-auto text-sm text-ink-soft">
+                  We've notified our team on Telegram. Once your payment is confirmed against UPI{" "}
+                  <strong>{UPI_ID}</strong>, your service will activate and credentials appear on your order page. Usually within a few minutes.
+                </p>
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <Link
+                    to="/orders/$orderId"
+                    params={{ orderId: order.id }}
+                    className="rounded-xl bg-brand-dark px-5 py-2.5 text-sm font-bold text-white hover:bg-brand"
+                  >
+                    View my order status
+                  </Link>
+                  <Link
+                    to="/dashboard"
+                    className="rounded-xl border border-hairline bg-white px-5 py-2.5 text-sm font-bold text-ink-soft hover:bg-surface-muted"
+                  >
+                    Back to dashboard
+                  </Link>
+                </div>
               </div>
             )}
 
@@ -219,7 +236,7 @@ function PayPage() {
                 <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-red-100">
                   <AlertCircle className="size-8 text-red-600" />
                 </div>
-                <h2 className="mt-5 text-2xl font-extrabold text-brand-dark">Verification failed</h2>
+                <h2 className="mt-5 text-2xl font-extrabold text-brand-dark">Submission failed</h2>
                 <p className="mt-1 text-sm text-red-700">{error}</p>
                 <button onClick={() => setPhase("collect")} className="mt-5 rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white hover:bg-brand">
                   Try again
@@ -235,22 +252,19 @@ function PayPage() {
                 <div className="flex justify-between"><span className="text-white/70">Plan</span><span className="font-semibold">{plan?.name}</span></div>
                 <div className="flex justify-between"><span className="text-white/70">Domain</span><span className="font-semibold">{order.domain || "—"}</span></div>
                 <div className="flex justify-between"><span className="text-white/70">Cycle</span><span className="font-semibold capitalize">{order.billing?.cycle ?? "monthly"}</span></div>
-                <div className="flex justify-between"><span className="text-white/70">Order</span><span className="font-mono text-xs">#{order.id.slice(0, 8)}</span></div>
+                <div className="flex justify-between"><span className="text-white/70">Order</span><span className="font-mono text-xs">#{order.id.slice(0, 8).toUpperCase()}</span></div>
               </div>
               <div className="mt-5 border-t border-white/15 bg-black/10 px-6 py-5">
                 <div className="text-xs uppercase tracking-wide text-white/70">Amount due</div>
-                <div className="mt-1 text-3xl font-extrabold">{inr(order.amount_inr)}.00</div>
+                <div className="mt-1 text-3xl font-extrabold">₹{order.amount_inr}.00</div>
               </div>
               <div className="border-t border-white/15 px-6 py-4 text-xs text-white/80">
-                <div className="flex items-center gap-2"><ShieldCheck className="size-4" /> Credentials release only after payment is verified.</div>
+                <div className="flex items-center gap-2"><ShieldCheck className="size-4" /> Credentials released only after payment is verified by our team.</div>
               </div>
             </div>
             <div className="mt-4 rounded-xl border border-hairline bg-white p-4 text-xs text-ink-soft">
-              Need help? Message us on WhatsApp with your Order ID <strong className="text-brand-dark">#{order.id.slice(0, 8)}</strong>.
+              Need help? Message us on WhatsApp with your Order ID <strong className="text-brand-dark">#{order.id.slice(0, 8).toUpperCase()}</strong>.
             </div>
-            <Link to="/dashboard" className="mt-3 block text-center text-xs font-semibold text-ink-mute hover:text-brand">
-              ← Save & pay later from Dashboard
-            </Link>
           </aside>
         </div>
       </section>
@@ -270,17 +284,6 @@ function MethodTab({ active, onClick, icon, label }: { active: boolean; onClick:
     >
       {icon} {label}
     </button>
-  );
-}
-
-function VerifyStep({ active, done, label }: { active: boolean; done: boolean; label: string }) {
-  return (
-    <div className={`flex items-center gap-3 rounded-lg border p-3 text-sm ${done ? "border-green-200 bg-green-50 text-green-800" : active ? "border-brand/30 bg-brand/5 text-brand-dark" : "border-hairline bg-surface-muted text-ink-mute"}`}>
-      <span className="flex size-6 items-center justify-center rounded-full bg-white">
-        {done ? <Check className="size-4 text-green-600" /> : active ? <Loader2 className="size-4 animate-spin text-brand" /> : <span className="size-2 rounded-full bg-ink-mute/40" />}
-      </span>
-      <span className="font-semibold">{label}</span>
-    </div>
   );
 }
 
