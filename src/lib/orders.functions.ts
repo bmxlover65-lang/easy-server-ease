@@ -53,6 +53,7 @@ function randIp() {
   return `103.${Math.floor(Math.random() * 240 + 10)}.${Math.floor(Math.random() * 240 + 10)}.${Math.floor(Math.random() * 240 + 10)}`;
 }
 
+// Creates a PENDING order. No credentials are generated until payment is verified.
 export const createOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => CreateOrderSchema.parse(input))
@@ -61,7 +62,6 @@ export const createOrder = createServerFn({ method: "POST" })
     if (!plan) throw new Error("Plan not found");
 
     const { supabase, userId } = context;
-
     const totalInr = cycleTotal(plan.priceInr, data.cycle);
     const fullName = `${data.billing.firstName} ${data.billing.lastName}`.trim();
 
@@ -81,12 +81,42 @@ export const createOrder = createServerFn({ method: "POST" })
           paymentMethod: data.paymentMethod,
         },
         domain: data.domain,
-        status: "provisioning",
+        status: "pending_payment",
       })
       .select("id")
       .single();
     if (orderErr || !order) throw new Error(orderErr?.message ?? "Failed to create order");
 
+    return { orderId: order.id as string };
+  });
+
+const SubmitPaymentSchema = z.object({
+  orderId: z.string().uuid(),
+  txnRef: z.string().min(6).max(64),
+  method: z.string().min(1).max(60),
+});
+
+// Simulates a manual payment gateway verifying payment, then provisions credentials.
+export const submitPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => SubmitPaymentSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+
+    const { data: order, error: oErr } = await supabase
+      .from("orders")
+      .select("id, user_id, plan_id, status, billing, domain")
+      .eq("id", data.orderId)
+      .maybeSingle();
+    if (oErr || !order) throw new Error("Order not found");
+    if (order.user_id !== userId) throw new Error("Forbidden");
+    if (order.status === "active") return { orderId: order.id, status: "active" };
+
+    const plan = PLANS.find((p) => p.id === order.plan_id);
+    if (!plan) throw new Error("Plan unavailable");
+
+    // Simulated gateway verification: accept any txn ref >= 6 chars (validated by schema).
+    // In production this would call the gateway/settlement API.
     const isVps = plan.category === "vps";
     const username = isVps ? "root" : `velo_${randStr(4).toLowerCase()}`;
     const password = `${randStr(4)}-${randStr(4)}-${randStr(4)}`;
@@ -104,12 +134,28 @@ export const createOrder = createServerFn({ method: "POST" })
       nameservers,
       control_panel: isVps ? "SSH / Virtualizor" : "cPanel",
       notes: isVps
-        ? "Root SSH access. Use `ssh root@IP` and the password below. Change immediately after first login."
+        ? "Root SSH access. Change the password immediately after first login."
         : "Log in to cPanel with the credentials below. Point your domain to the nameservers to go live.",
     });
     if (credErr) throw new Error(credErr.message);
 
-    await supabase.from("orders").update({ status: "active", activated_at: new Date().toISOString() }).eq("id", order.id);
+    const billing = (order.billing ?? {}) as Record<string, unknown>;
+    await supabase
+      .from("orders")
+      .update({
+        status: "active",
+        activated_at: new Date().toISOString(),
+        billing: {
+          ...billing,
+          payment: {
+            method: data.method,
+            txnRef: data.txnRef,
+            verifiedAt: new Date().toISOString(),
+            status: "verified",
+          },
+        },
+      })
+      .eq("id", order.id);
 
-    return { orderId: order.id as string };
+    return { orderId: order.id, status: "active" as const };
   });
