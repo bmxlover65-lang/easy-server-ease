@@ -177,10 +177,12 @@ function AdminConsole() {
               <OrderRow
                 key={o.id}
                 order={o}
+                existingCred={credByOrder[o.id]}
                 expanded={expanded === o.id}
                 onToggle={() => setExpanded(expanded === o.id ? null : o.id)}
                 busy={busyId === o.id}
                 onApprove={(creds) => doApprove(o.id, creds)}
+                onUpdate={(creds) => doUpdateCreds(o.id, creds)}
                 onReject={() => doReject(o.id)}
               />
             ))}
