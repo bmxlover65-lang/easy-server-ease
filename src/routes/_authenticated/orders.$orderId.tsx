@@ -66,7 +66,7 @@ function OrderDetail() {
   }
 
   function whatsappLink() {
-    if (!cred || !plan) return "#";
+    if (!cred || !plan || !order) return "#";
     const wa = (order.billing?.whatsapp || "").replace(/[^\d]/g, "");
     const msg = encodeURIComponent(
       `Hello ${order.billing?.fullName ?? ""},\n\nYour VeloHost ${plan.name} is ready:\n\nLogin URL: ${cred.login_url}\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\n– VeloHost`
@@ -75,7 +75,7 @@ function OrderDetail() {
   }
 
   function mailLink() {
-    if (!cred || !plan) return "#";
+    if (!cred || !plan || !order) return "#";
     const to = order.billing?.email ?? "";
     const subject = encodeURIComponent(`Your VeloHost ${plan.name} credentials`);
     const body = encodeURIComponent(
