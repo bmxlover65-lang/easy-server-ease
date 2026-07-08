@@ -292,6 +292,55 @@ export const adminListUsers = createServerFn({ method: "GET" })
     };
   });
 
+// Admin edits credentials on an already-active order (password rotation, IP change, etc.)
+const UpdateCredsSchema = z.object({
+  orderId: z.string().uuid(),
+  credentials: z.object({
+    loginUrl: z.string().min(3).max(300),
+    username: z.string().min(1).max(120),
+    password: z.string().min(4).max(120),
+    serverIp: z.string().min(3).max(60),
+    nameservers: z.array(z.string().min(3).max(120)).min(1).max(6),
+    controlPanel: z.string().min(1).max(80),
+    notes: z.string().max(1000).optional().or(z.literal("")),
+  }),
+});
+
+export const adminUpdateCredentials = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => UpdateCredsSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Forbidden: admin only");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const c = data.credentials;
+
+    const { data: order } = await supabaseAdmin.from("orders").select("user_id").eq("id", data.orderId).maybeSingle();
+    if (!order) throw new Error("Order not found");
+
+    await supabaseAdmin.from("credentials").delete().eq("order_id", data.orderId);
+    const { error } = await supabaseAdmin.from("credentials").insert({
+      order_id: data.orderId,
+      user_id: order.user_id,
+      login_url: c.loginUrl,
+      username: c.username,
+      password: c.password,
+      server_ip: c.serverIp,
+      nameservers: c.nameservers,
+      control_panel: c.controlPanel,
+      notes: c.notes || "",
+    });
+    if (error) throw new Error(error.message);
+
+    await sendTelegram(
+      `🔧 <b>Credentials updated</b>\nOrder <code>#${data.orderId.slice(0, 8).toUpperCase()}</code>\nNew user: <code>${c.username}</code>\nNew IP: <code>${c.serverIp}</code>`
+    );
+    return { ok: true };
+  });
+
+
 
 // Admin rejects payment (reverts to pending_payment so customer can retry).
 export const adminRejectOrder = createServerFn({ method: "POST" })

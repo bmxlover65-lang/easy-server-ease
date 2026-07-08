@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import React, { useEffect, useState, useCallback } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { adminApproveOrder, adminRejectOrder, adminListUsers, bootstrapAdmin } from "@/lib/orders.functions";
+import { adminApproveOrder, adminRejectOrder, adminListUsers, adminUpdateCredentials, bootstrapAdmin } from "@/lib/orders.functions";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan, inr } from "@/lib/plans";
 import {
@@ -42,11 +42,13 @@ function AdminConsole() {
   const navigate = useNavigate();
   const approve = useServerFn(adminApproveOrder);
   const reject = useServerFn(adminRejectOrder);
+  const updateCreds = useServerFn(adminUpdateCredentials);
   const listUsers = useServerFn(adminListUsers);
 
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [email, setEmail] = useState("");
   const [orders, setOrders] = useState<Order[] | null>(null);
+  const [credByOrder, setCredByOrder] = useState<Record<string, any>>({});
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("review");
@@ -56,6 +58,10 @@ function AdminConsole() {
   const load = useCallback(async () => {
     const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
     setOrders((data as Order[]) ?? []);
+    const { data: creds } = await supabase.from("credentials").select("*");
+    const map: Record<string, any> = {};
+    (creds ?? []).forEach((c: any) => { map[c.order_id] = c; });
+    setCredByOrder(map);
     try {
       const u = await listUsers({});
       setUsers(u.users as UserRow[]);
@@ -92,6 +98,16 @@ function AdminConsole() {
     setBusyId(id);
     try {
       await approve({ data: { orderId: id, credentials } });
+      setExpanded(null);
+      await load();
+    } catch (e) { alert(e instanceof Error ? e.message : "Failed"); }
+    finally { setBusyId(null); }
+  }
+
+  async function doUpdateCreds(id: string, credentials: any) {
+    setBusyId(id);
+    try {
+      await updateCreds({ data: { orderId: id, credentials } });
       setExpanded(null);
       await load();
     } catch (e) { alert(e instanceof Error ? e.message : "Failed"); }
@@ -161,10 +177,12 @@ function AdminConsole() {
               <OrderRow
                 key={o.id}
                 order={o}
+                existingCred={credByOrder[o.id]}
                 expanded={expanded === o.id}
                 onToggle={() => setExpanded(expanded === o.id ? null : o.id)}
                 busy={busyId === o.id}
                 onApprove={(creds) => doApprove(o.id, creds)}
+                onUpdate={(creds) => doUpdateCreds(o.id, creds)}
                 onReject={() => doReject(o.id)}
               />
             ))}
@@ -176,16 +194,25 @@ function AdminConsole() {
   );
 }
 
-function OrderRow({ order: o, expanded, onToggle, busy, onApprove, onReject }: {
-  order: Order; expanded: boolean; onToggle: () => void; busy: boolean;
-  onApprove: (c?: any) => void; onReject: () => void;
+function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove, onUpdate, onReject }: {
+  order: Order; existingCred?: any; expanded: boolean; onToggle: () => void; busy: boolean;
+  onApprove: (c?: any) => void; onUpdate: (c: any) => void; onReject: () => void;
 }) {
   const plan = getPlan(o.plan_id);
   const p = o.billing?.payment ?? {};
   const isVps = plan?.category === "vps";
+  const isActive = o.status === "active";
   const canProvision = o.status === "payment_review" || o.status === "pending_payment";
 
-  const [creds, setCreds] = useState(() => ({
+  const [creds, setCreds] = useState(() => existingCred ? {
+    loginUrl: existingCred.login_url ?? "",
+    username: existingCred.username ?? "",
+    password: existingCred.password ?? "",
+    serverIp: existingCred.server_ip ?? "",
+    nameservers: (existingCred.nameservers ?? []).join("\n"),
+    controlPanel: existingCred.control_panel ?? (isVps ? "SSH / Virtualizor" : "cPanel"),
+    notes: existingCred.notes ?? "",
+  } : {
     loginUrl: isVps ? "https://SERVER-IP:22" : "https://panel.hyperhost.tech:2083",
     username: isVps ? "root" : `hyper_${Math.random().toString(36).slice(2, 6)}`,
     password: `${rand(4)}-${rand(4)}-${rand(4)}`,
@@ -193,7 +220,9 @@ function OrderRow({ order: o, expanded, onToggle, busy, onApprove, onReject }: {
     nameservers: "ns1.hyperhost.tech\nns2.hyperhost.tech",
     controlPanel: isVps ? "SSH / Virtualizor" : "cPanel",
     notes: "",
-  }));
+  });
+
+  const payload = () => ({ ...creds, nameservers: creds.nameservers.split("\n").map((s: string) => s.trim()).filter(Boolean) });
 
   return (
     <div className="rounded-2xl border border-hairline bg-white p-5">
@@ -202,6 +231,7 @@ function OrderRow({ order: o, expanded, onToggle, busy, onApprove, onReject }: {
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs text-ink-mute">#{o.id.slice(0, 8).toUpperCase()}</span>
             <StatusBadge status={o.status} />
+            <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${isVps ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>{plan?.category}</span>
           </div>
           <div className="mt-1 text-lg font-bold text-brand-dark">{plan?.name}</div>
           <div className="text-xs text-ink-mute">{o.domain} · {new Date(o.created_at).toLocaleString()}</div>
@@ -224,16 +254,29 @@ function OrderRow({ order: o, expanded, onToggle, busy, onApprove, onReject }: {
         </InfoBlock>
       </div>
 
-      {canProvision && (
+      {isActive && existingCred && !expanded && (
+        <div className="mt-4 grid gap-3 rounded-xl border border-green-200 bg-green-50/50 p-3 text-xs md:grid-cols-4">
+          <div><div className="text-[10px] font-bold uppercase text-ink-mute">User</div><div className="font-mono text-brand-dark">{existingCred.username}</div></div>
+          <div><div className="text-[10px] font-bold uppercase text-ink-mute">Password</div><div className="font-mono text-brand-dark">{existingCred.password}</div></div>
+          <div><div className="text-[10px] font-bold uppercase text-ink-mute">Server IP</div><div className="font-mono text-brand-dark">{existingCred.server_ip}</div></div>
+          <div><div className="text-[10px] font-bold uppercase text-ink-mute">Panel</div><div className="text-brand-dark">{existingCred.control_panel}</div></div>
+        </div>
+      )}
+
+      {(canProvision || isActive) && (
         <div className="mt-4 border-t border-hairline pt-4">
           <button onClick={onToggle} className="flex w-full items-center justify-between rounded-lg bg-brand/5 px-4 py-2.5 text-sm font-bold text-brand-dark hover:bg-brand/10">
-            <span className="inline-flex items-center gap-2"><Key className="size-4" /> Set credentials & approve</span>
+            <span className="inline-flex items-center gap-2">
+              <Key className="size-4" /> {canProvision ? "Set credentials & approve" : "Edit credentials (password / IP / panel)"}
+            </span>
             {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
           </button>
 
           {expanded && (
             <div className="mt-4 space-y-3 rounded-xl border border-brand/20 bg-brand/5 p-4">
-              <div className="text-xs font-bold uppercase tracking-wide text-brand-dark">Provision details (sent to customer on approval)</div>
+              <div className="text-xs font-bold uppercase tracking-wide text-brand-dark">
+                {isActive ? "Edit live credentials — customer sees this immediately" : "Provision details (sent to customer on approval)"}
+              </div>
               <div className="grid gap-3 md:grid-cols-2">
                 <Field label="Login URL" icon={<Globe className="size-3.5" />} value={creds.loginUrl} onChange={(v) => setCreds({ ...creds, loginUrl: v })} />
                 <Field label="Control Panel" value={creds.controlPanel} onChange={(v) => setCreds({ ...creds, controlPanel: v })} />
@@ -244,19 +287,18 @@ function OrderRow({ order: o, expanded, onToggle, busy, onApprove, onReject }: {
               </div>
               <Field label="Notes (optional)" multiline value={creds.notes} onChange={(v) => setCreds({ ...creds, notes: v })} />
               <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-                <button onClick={onReject} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
-                  <XCircle className="size-4" /> Reject
-                </button>
+                {canProvision && (
+                  <button onClick={onReject} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
+                    <XCircle className="size-4" /> Reject
+                  </button>
+                )}
                 <button
-                  onClick={() => onApprove({
-                    ...creds,
-                    nameservers: creds.nameservers.split("\n").map((s) => s.trim()).filter(Boolean),
-                  })}
+                  onClick={() => isActive ? onUpdate(payload()) : onApprove(payload())}
                   disabled={busy}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700 disabled:opacity-50"
                 >
                   {busy ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
-                  Approve & send credentials
+                  {isActive ? "Save credential changes" : "Approve & send credentials"}
                 </button>
               </div>
             </div>
@@ -264,16 +306,17 @@ function OrderRow({ order: o, expanded, onToggle, busy, onApprove, onReject }: {
         </div>
       )}
 
-      {o.status === "active" && (
-        <div className="mt-4 border-t border-hairline pt-3 text-xs text-green-700">
+      {isActive && (
+        <div className="mt-3 text-xs text-green-700">
           ✓ Activated {o.activated_at ? new Date(o.activated_at).toLocaleString() : ""}
           {" · "}
-          <Link to="/orders/$orderId" params={{ orderId: o.id }} className="font-bold text-brand hover:underline">View credentials</Link>
+          <Link to="/orders/$orderId" params={{ orderId: o.id }} className="font-bold text-brand hover:underline">Open customer view</Link>
         </div>
       )}
     </div>
   );
 }
+
 
 function UsersTab({ users, orders, expandedUser, setExpandedUser }: {
   users: UserRow[] | null; orders: Order[];
