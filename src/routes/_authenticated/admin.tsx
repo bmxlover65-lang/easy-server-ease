@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import React, { useEffect, useState, useCallback } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { adminApproveOrder, adminRejectOrder, adminListUsers, bootstrapAdmin } from "@/lib/orders.functions";
+import { adminApproveOrder, adminRejectOrder, adminListUsers, adminUpdateCredentials, bootstrapAdmin } from "@/lib/orders.functions";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan, inr } from "@/lib/plans";
 import {
