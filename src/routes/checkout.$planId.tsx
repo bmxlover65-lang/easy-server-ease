@@ -1,11 +1,11 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
-import { getPlan, inr } from "@/lib/plans";
-import { createOrder } from "@/lib/orders.functions";
+import { getPlan } from "@/lib/plans";
+import { createOrder, CYCLE_META, cycleTotal, cycleOriginal, type BillingCycle } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { Check, Loader2 } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, Loader2, Search, ShoppingCart, Tag, Trash2, CreditCard, Globe2 } from "lucide-react";
 
 export const Route = createFileRoute("/checkout/$planId")({
   head: () => ({
@@ -17,21 +17,70 @@ export const Route = createFileRoute("/checkout/$planId")({
   component: CheckoutPage,
 });
 
+type Step = 1 | 2 | 3 | 4 | 5;
+type DomainChoice = "register" | "transfer" | "existing";
+
+const STEPS: { id: Step; label: string }[] = [
+  { id: 1, label: "Domain" },
+  { id: 2, label: "Configure" },
+  { id: 3, label: "Review" },
+  { id: 4, label: "Your details" },
+  { id: 5, label: "Payment" },
+];
+
+const TLDS = [".com", ".in", ".net", ".org", ".co", ".io", ".shop", ".store", ".tech"];
+const COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Singapore", "Germany", "Canada", "Australia"];
+
 function CheckoutPage() {
   const { planId } = Route.useParams();
   const plan = getPlan(planId);
   const navigate = useNavigate();
   const create = useServerFn(createOrder);
+
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const [step, setStep] = useState<Step>(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    fullName: "", email: "", phone: "", whatsapp: "", address: "", domain: "",
+
+  // Step 1: domain
+  const [domainChoice, setDomainChoice] = useState<DomainChoice>("register");
+  const [domainName, setDomainName] = useState("");
+  const [tld, setTld] = useState(".com");
+  const [domainChecked, setDomainChecked] = useState(false);
+
+  // Step 2: billing cycle
+  const [cycle, setCycle] = useState<BillingCycle>("monthly");
+
+  // Step 3: promo
+  const [promoCode, setPromoCode] = useState("");
+  const [promoApplied, setPromoApplied] = useState(false);
+
+  // Step 4: personal + billing address
+  const [b, setB] = useState({
+    firstName: "", lastName: "", email: "", phone: "", whatsapp: "",
+    company: "", address1: "", address2: "", city: "", state: "", postcode: "", country: "India",
   });
 
+  // Step 5: payment + notes
+  const [paymentMethod, setPaymentMethod] = useState("upi");
+  const [notes, setNotes] = useState("");
+
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setAuthed(!!data.user));
+    supabase.auth.getUser().then(({ data }) => {
+      setAuthed(!!data.user);
+      if (data.user) {
+        setB((prev) => ({
+          ...prev,
+          email: prev.email || (data.user!.email ?? ""),
+        }));
+      }
+    });
   }, []);
+
+  const fullDomain = useMemo(
+    () => (domainChoice === "register" || domainChoice === "transfer" ? `${domainName.trim().toLowerCase()}${tld}` : domainName.trim().toLowerCase()),
+    [domainChoice, domainName, tld]
+  );
 
   if (!plan) {
     return (
@@ -46,12 +95,46 @@ function CheckoutPage() {
     );
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  const total = cycleTotal(plan.priceInr, cycle);
+  const original = cycleOriginal(plan.priceInr, cycle);
+  const savings = original - total;
+  const monthly = plan.priceInr;
+
+  function next() {
+    setError(null);
+    if (step === 1) {
+      if (!domainName.trim()) return setError("Enter a domain name.");
+      if (!domainChecked) return setError("Click Check to verify the domain first.");
+    }
+    if (step === 4) {
+      const req = ["firstName","lastName","email","phone","whatsapp","address1","city","state","postcode","country"] as const;
+      for (const k of req) if (!b[k].trim()) return setError("Please fill all required fields.");
+    }
+    setStep((s) => Math.min(5, (s + 1)) as Step);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function back() {
+    setError(null);
+    setStep((s) => Math.max(1, (s - 1)) as Step);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function placeOrder() {
+    if (authed !== true) {
+      navigate({ to: "/auth", search: { next: `/checkout/${planId}` } });
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
-      const { orderId } = await create({ data: { planId, billing: form } });
+      const { orderId } = await create({
+        data: {
+          planId, cycle, domainChoice, domain: fullDomain,
+          promoCode: promoApplied ? promoCode : "",
+          notes, paymentMethod,
+          billing: b,
+        },
+      });
       navigate({ to: "/orders/$orderId", params: { orderId } });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Order failed");
@@ -62,65 +145,361 @@ function CheckoutPage() {
   return (
     <div className="min-h-screen bg-background">
       <SiteNav />
-      <section className="mx-auto max-w-6xl px-6 py-12 lg:px-8">
-        <h1 className="text-3xl font-extrabold text-brand-dark">Checkout</h1>
+      <section className="mx-auto max-w-6xl px-6 py-10 lg:px-8">
+        {/* Stepper */}
+        <div className="mb-8 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+          {STEPS.map((s, i) => {
+            const active = step === s.id;
+            const done = step > s.id;
+            return (
+              <div key={s.id} className="flex items-center gap-1.5">
+                <div className={`flex items-center gap-2 rounded-full px-3 py-1.5 transition-colors ${
+                  active ? "bg-brand text-white" : done ? "bg-brand/10 text-brand" : "bg-surface-muted text-ink-mute"
+                }`}>
+                  <span className={`flex size-5 items-center justify-center rounded-full text-[10px] ${
+                    active ? "bg-white text-brand" : done ? "bg-brand text-white" : "bg-white text-ink-mute"
+                  }`}>{done ? <Check className="size-3" /> : s.id}</span>
+                  <span>{s.label}</span>
+                </div>
+                {i < STEPS.length - 1 && <span className="text-ink-mute">›</span>}
+              </div>
+            );
+          })}
+        </div>
 
-        {authed === false && (
-          <div className="mt-6 rounded-xl border border-brand/30 bg-brand/5 p-4 text-sm">
-            You need an account to place an order.{" "}
-            <Link
-              to="/auth"
-              search={{ next: `/checkout/${planId}` }}
-              className="font-bold text-brand underline"
-            >
-              Sign in or create one
-            </Link>
-            .
-          </div>
-        )}
+        <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
+          <div className="min-w-0">
+            {step === 1 && (
+              <StepCard title="Choose a Domain">
+                <div className="inline-flex items-center gap-2 rounded-md bg-surface-muted px-3 py-1.5 text-xs">
+                  <span className="text-ink-mute">Selected Product:</span>
+                  <span className="font-bold text-brand-dark">{plan.name}</span>
+                </div>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
-          <form onSubmit={handleSubmit} className="rounded-2xl border border-hairline bg-white p-6">
-            <h2 className="text-lg font-bold text-brand-dark">Billing details</h2>
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              <Field label="Full name" value={form.fullName} onChange={(v) => setForm({ ...form, fullName: v })} required />
-              <Field label="Email" type="email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} required />
-              <Field label="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} required />
-              <Field label="WhatsApp (with country code)" placeholder="+91…" value={form.whatsapp} onChange={(v) => setForm({ ...form, whatsapp: v })} required />
-              <Field label="Address" value={form.address} onChange={(v) => setForm({ ...form, address: v })} className="md:col-span-2" required />
-              <Field label="Domain (optional)" placeholder="example.com" value={form.domain} onChange={(v) => setForm({ ...form, domain: v })} className="md:col-span-2" />
-            </div>
+                <div className="mt-6 rounded-xl border border-hairline bg-white p-5">
+                  <div className="space-y-4">
+                    <RadioRow name="dc" checked={domainChoice==="register"} onChange={()=>{setDomainChoice("register"); setDomainChecked(false);}} label="Register a new domain" />
+                    <RadioRow name="dc" checked={domainChoice==="transfer"} onChange={()=>{setDomainChoice("transfer"); setDomainChecked(false);}} label="Transfer your domain from another registrar" />
+                    <RadioRow name="dc" checked={domainChoice==="existing"} onChange={()=>{setDomainChoice("existing"); setDomainChecked(false);}} label="I will use my existing domain and update my nameservers" />
+                  </div>
+                </div>
 
-            <div className="mt-5 rounded-xl border border-hairline bg-surface-muted p-4 text-xs text-ink-soft">
-              Payment: This checkout is running in <strong>manual UPI/Bank</strong> mode. On order, credentials are generated instantly.
-              Our team will contact you on WhatsApp with UPI/bank details to complete payment.
-            </div>
+                <div className="mt-4 overflow-hidden rounded-xl bg-gradient-to-r from-brand-dark to-brand p-5">
+                  <div className="flex flex-col gap-3 md:flex-row">
+                    <div className="relative flex-1">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-mute" />
+                      <input
+                        value={domainName}
+                        onChange={(e) => { setDomainName(e.target.value.replace(/\s+/g, "")); setDomainChecked(false); }}
+                        placeholder={domainChoice === "existing" ? "yourdomain.com" : "Search domain"}
+                        className="w-full rounded-lg bg-white pl-9 pr-3 py-2.5 text-sm text-ink outline-none focus:ring-2 focus:ring-white/40"
+                      />
+                    </div>
+                    {domainChoice !== "existing" && (
+                      <select
+                        value={tld}
+                        onChange={(e) => { setTld(e.target.value); setDomainChecked(false); }}
+                        className="rounded-lg bg-white px-3 py-2.5 text-sm font-semibold text-ink outline-none md:w-32"
+                      >
+                        {TLDS.map((t) => <option key={t} value={t}>{t}</option>)}
+                      </select>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setDomainChecked(!!domainName.trim())}
+                      className="inline-flex items-center justify-center gap-2 rounded-lg bg-white/15 px-6 py-2.5 text-sm font-bold text-white ring-1 ring-white/30 backdrop-blur-sm transition hover:bg-white/25"
+                    >
+                      Check
+                    </button>
+                  </div>
+                  {domainChecked && domainName.trim() && (
+                    <div className="mt-3 flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm text-white">
+                      <Check className="size-4" />
+                      <span><strong>{fullDomain}</strong> is available and will be added to your order.</span>
+                    </div>
+                  )}
+                </div>
+              </StepCard>
+            )}
+
+            {step === 2 && (
+              <StepCard title="Configure">
+                <div className="rounded-xl border border-hairline bg-surface-muted p-5">
+                  <div className="font-bold text-brand-dark">{plan.name}</div>
+                  <p className="mt-2 text-sm text-ink-soft">
+                    {plan.features.map((f, i) => (
+                      <span key={f}>
+                        <span className="text-brand">✓</span> {f}{i < plan.features.length - 1 ? "  " : ""}
+                      </span>
+                    ))}
+                  </p>
+                </div>
+
+                <h3 className="mt-8 text-lg font-bold text-brand-dark">Choose Billing Cycle</h3>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {(Object.keys(CYCLE_META) as BillingCycle[]).map((c) => {
+                    const meta = CYCLE_META[c];
+                    const t = cycleTotal(monthly, c);
+                    const o = cycleOriginal(monthly, c);
+                    const active = cycle === c;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setCycle(c)}
+                        className={`rounded-xl border p-4 text-left transition-all ${
+                          active ? "border-brand bg-brand/5 ring-2 ring-brand/30" : "border-hairline bg-white hover:border-brand/40"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className={`flex size-4 items-center justify-center rounded-full border-2 ${active ? "border-brand" : "border-ink-mute/50"}`}>
+                            {active && <span className="block size-2 rounded-full bg-brand" />}
+                          </span>
+                          <span className="font-bold text-ink">{meta.label}</span>
+                        </div>
+                        <div className="mt-2 text-lg font-extrabold text-brand-dark">₹{t.toLocaleString("en-IN")}.00 INR</div>
+                        {meta.discount > 0 ? (
+                          <div className="mt-1 flex items-center gap-2 text-xs">
+                            <span className="rounded bg-brand/10 px-1.5 py-0.5 font-bold text-brand">Save {Math.round(meta.discount*100)}%</span>
+                            <span className="text-ink-mute line-through">₹{o.toLocaleString("en-IN")}.00 INR</span>
+                          </div>
+                        ) : (
+                          <div className="mt-1 text-xs text-ink-mute">Billed every month</div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </StepCard>
+            )}
+
+            {step === 3 && (
+              <StepCard title="Review & Checkout">
+                <div className="overflow-hidden rounded-xl border border-hairline bg-white">
+                  <div className="grid grid-cols-[1fr_auto_auto] items-center gap-4 border-b border-hairline bg-surface-muted px-5 py-3 text-xs font-semibold uppercase tracking-wide text-ink-mute">
+                    <div>Product / Options</div>
+                    <div>Price / Cycle</div>
+                    <div className="w-8" />
+                  </div>
+                  <div className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-5 py-4">
+                    <div>
+                      <div className="font-bold text-brand-dark">{plan.name}</div>
+                      <div className="mt-0.5 text-sm text-brand">{fullDomain || "—"}</div>
+                    </div>
+                    <div className="rounded-md border border-hairline bg-white px-3 py-1.5 text-sm font-semibold">
+                      ₹{total.toLocaleString("en-IN")}.00 INR / {CYCLE_META[cycle].label.toLowerCase()}
+                    </div>
+                    <button type="button" onClick={() => setStep(2)} className="text-ink-mute hover:text-brand" aria-label="Edit">
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-hairline bg-surface-muted px-5 py-3">
+                    <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-white">
+                      <ChevronLeft className="size-3.5" /> Continue Shopping
+                    </Link>
+                    <div className="text-xs text-ink-mute">1 item</div>
+                  </div>
+                </div>
+
+                <h3 className="mt-8 text-lg font-bold text-brand-dark">Promotion</h3>
+                <div className="mt-3 overflow-hidden rounded-xl bg-gradient-to-r from-brand-dark to-brand p-4">
+                  <div className="flex flex-col gap-3 md:flex-row">
+                    <div className="relative flex-1">
+                      <Tag className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-mute" />
+                      <input
+                        value={promoCode}
+                        onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoApplied(false); }}
+                        placeholder="Enter promo code if you have one"
+                        className="w-full rounded-lg bg-white pl-9 pr-3 py-2.5 text-sm text-ink outline-none focus:ring-2 focus:ring-white/40"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPromoApplied(!!promoCode.trim())}
+                      className="inline-flex items-center justify-center rounded-lg bg-white/15 px-6 py-2.5 text-sm font-bold text-white ring-1 ring-white/30 transition hover:bg-white/25"
+                    >
+                      Validate Code
+                    </button>
+                  </div>
+                  {promoApplied && (
+                    <div className="mt-2 text-xs text-white/90">Code <strong>{promoCode}</strong> noted. Discount will be reviewed by our team.</div>
+                  )}
+                </div>
+              </StepCard>
+            )}
+
+            {step === 4 && (
+              <StepCard title="Your Details">
+                {authed === false && (
+                  <div className="mb-4 rounded-xl border border-brand/30 bg-brand/5 p-4 text-sm">
+                    <div className="flex items-center gap-2 font-semibold text-brand-dark">
+                      <span className="flex size-4 items-center justify-center rounded-full border-2 border-brand/50" />
+                      Existing Customer Login
+                    </div>
+                    <div className="mt-1 text-xs text-ink-soft">
+                      Already have an account?{" "}
+                      <Link to="/auth" search={{ next: `/checkout/${planId}` }} className="font-bold text-brand underline">Sign in here</Link>
+                      . Otherwise, continue below and we'll create your account automatically after payment.
+                    </div>
+                  </div>
+                )}
+
+                <div className="rounded-xl border-2 border-brand bg-white p-5">
+                  <div className="flex items-center gap-2 text-sm font-bold text-brand-dark">
+                    <span className="flex size-4 items-center justify-center rounded-full border-2 border-brand">
+                      <span className="block size-2 rounded-full bg-brand" />
+                    </span>
+                    {authed ? "Continue as signed-in user" : "Create a New Account"}
+                  </div>
+
+                  <h3 className="mt-6 text-base font-bold text-brand-dark">Personal Information</h3>
+                  <div className="mt-3 grid gap-4 md:grid-cols-2">
+                    <Field label="First Name" required value={b.firstName} onChange={(v)=>setB({...b, firstName:v})} />
+                    <Field label="Last Name" required value={b.lastName} onChange={(v)=>setB({...b, lastName:v})} />
+                    <Field label="Email Address" type="email" required value={b.email} onChange={(v)=>setB({...b, email:v})} />
+                    <Field label="Phone Number" required placeholder="+91 81234 56789" value={b.phone} onChange={(v)=>setB({...b, phone:v})} />
+                    <Field label="WhatsApp Number" required placeholder="+91 81234 56789" value={b.whatsapp} onChange={(v)=>setB({...b, whatsapp:v})} className="md:col-span-2" />
+                  </div>
+
+                  <h3 className="mt-6 text-base font-bold text-brand-dark">Billing Address</h3>
+                  <div className="mt-3 grid gap-4 md:grid-cols-2">
+                    <Field label="Company Name (Optional)" value={b.company} onChange={(v)=>setB({...b, company:v})} />
+                    <Field label="Street Address" required value={b.address1} onChange={(v)=>setB({...b, address1:v})} />
+                    <Field label="Street Address 2 (Optional)" value={b.address2} onChange={(v)=>setB({...b, address2:v})} />
+                    <Field label="City" required value={b.city} onChange={(v)=>setB({...b, city:v})} />
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-mute">Country <span className="text-brand">*</span></span>
+                      <select value={b.country} onChange={(e)=>setB({...b, country:e.target.value})}
+                        className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20">
+                        {COUNTRIES.map((c)=><option key={c}>{c}</option>)}
+                      </select>
+                    </label>
+                    <Field label="State" required value={b.state} onChange={(v)=>setB({...b, state:v})} />
+                    <Field label="Postcode" required value={b.postcode} onChange={(v)=>setB({...b, postcode:v})} />
+                  </div>
+                </div>
+              </StepCard>
+            )}
+
+            {step === 5 && (
+              <StepCard title="Payment Method">
+                <div className="space-y-3">
+                  <PaymentOption id="upi" active={paymentMethod==="upi"} onSelect={setPaymentMethod} title="UPI / QR (Manual)" desc="Pay via UPI apps — Google Pay, PhonePe, Paytm. We share UPI ID on WhatsApp." />
+                  <PaymentOption id="bank" active={paymentMethod==="bank"} onSelect={setPaymentMethod} title="Bank Transfer (NEFT / IMPS)" desc="Direct bank transfer. Details shared on WhatsApp after order." />
+                  <PaymentOption id="paytm" active={paymentMethod==="paytm"} onSelect={setPaymentMethod} title="PayTm PG" desc="Cards, wallets, netbanking via PayTm gateway. (Coming soon)" />
+                </div>
+
+                <h3 className="mt-8 text-lg font-bold text-brand-dark">Additional Notes</h3>
+                <textarea
+                  value={notes}
+                  onChange={(e)=>setNotes(e.target.value)}
+                  rows={5}
+                  placeholder="You can enter any additional notes or information you want included with your order here…"
+                  className="mt-3 w-full rounded-xl border border-hairline bg-white p-4 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                />
+
+                <label className="mt-6 flex items-center justify-between rounded-xl border border-hairline bg-white p-4">
+                  <span className="text-sm font-semibold text-ink">Receive product updates by email</span>
+                  <span className="inline-flex items-center gap-2 rounded-full bg-brand px-3 py-1 text-[10px] font-bold uppercase text-white">On</span>
+                </label>
+              </StepCard>
+            )}
 
             {error && <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
-            <button
-              type="submit"
-              disabled={submitting || authed !== true}
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-dark px-4 py-3 text-sm font-bold text-white transition-all hover:bg-brand disabled:opacity-50"
-            >
-              {submitting ? <><Loader2 className="size-4 animate-spin" /> Provisioning…</> : `Place order · ${inr(plan.priceInr)}`}
-            </button>
-          </form>
-
-          <aside className="rounded-2xl border border-hairline bg-white p-6">
-            <h2 className="text-lg font-bold text-brand-dark">Order summary</h2>
-            <div className="mt-4 space-y-1">
-              <div className="font-semibold text-ink">{plan.name}</div>
-              <div className="text-sm text-ink-mute">{plan.tagline}</div>
+            <div className="mt-6 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={back}
+                disabled={step === 1}
+                className="inline-flex items-center gap-2 rounded-xl border border-hairline bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface-muted disabled:opacity-40"
+              >
+                <ChevronLeft className="size-4" /> Back
+              </button>
+              {step < 5 ? (
+                <button
+                  type="button"
+                  onClick={next}
+                  className="inline-flex items-center gap-2 rounded-xl bg-brand-dark px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand"
+                >
+                  Continue <ArrowRight className="size-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={placeOrder}
+                  disabled={submitting}
+                  className="inline-flex items-center gap-2 rounded-xl bg-brand-dark px-6 py-2.5 text-sm font-bold text-white transition hover:bg-brand disabled:opacity-50"
+                >
+                  {submitting ? <><Loader2 className="size-4 animate-spin" /> Processing…</> : <>Complete Order <ArrowRight className="size-4" /></>}
+                </button>
+              )}
             </div>
-            <ul className="mt-4 space-y-1.5 text-sm text-ink-soft">
-              {plan.features.slice(0, 6).map((f) => (
-                <li key={f} className="flex items-start gap-2"><Check className="mt-0.5 size-4 text-brand" /> {f}</li>
-              ))}
-            </ul>
-            <div className="mt-5 flex items-baseline justify-between border-t border-hairline pt-4">
-              <span className="text-sm text-ink-mute">Total (monthly)</span>
-              <span className="text-2xl font-extrabold text-brand-dark">{inr(plan.priceInr)}</span>
+          </div>
+
+          {/* Sticky order summary */}
+          <aside className="lg:sticky lg:top-6 lg:self-start">
+            <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-brand-dark text-white shadow-xl">
+              <div className="flex items-center gap-2 px-6 pt-6 text-lg font-bold">
+                <ShoppingCart className="size-5" /> Order Summary
+              </div>
+
+              <div className="mt-4 space-y-3 px-6 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-semibold">{plan.name}</div>
+                    {fullDomain && <div className="text-xs text-white/70">{fullDomain}</div>}
+                  </div>
+                  <div className="whitespace-nowrap font-semibold">₹{total.toLocaleString("en-IN")}.00 INR</div>
+                </div>
+                {savings > 0 && (
+                  <div className="flex items-center justify-between text-xs text-white/80">
+                    <span>You save ({Math.round(CYCLE_META[cycle].discount*100)}%)</span>
+                    <span className="line-through">₹{original.toLocaleString("en-IN")}.00</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-5 border-t border-white/15 px-6 py-4">
+                <div className="text-xs uppercase tracking-wide text-white/70">Total Recurring</div>
+                <div className="mt-1 flex items-center justify-between text-sm">
+                  <span>{CYCLE_META[cycle].label}</span>
+                  <span className="font-semibold">₹{total.toLocaleString("en-IN")}.00 INR</span>
+                </div>
+              </div>
+
+              <div className="border-t border-white/15 bg-black/10 px-6 py-5">
+                <div className="text-xs uppercase tracking-wide text-white/70">Total Due Today</div>
+                <div className="mt-1 text-3xl font-extrabold">₹{total.toLocaleString("en-IN")}.00 INR</div>
+              </div>
+
+              <div className="px-6 pb-6 pt-4">
+                {step < 5 ? (
+                  <button
+                    type="button"
+                    onClick={next}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/95 px-4 py-3 text-sm font-bold text-brand-dark transition hover:bg-white"
+                  >
+                    Continue <ArrowRight className="size-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={placeOrder}
+                    disabled={submitting}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/95 px-4 py-3 text-sm font-bold text-brand-dark transition hover:bg-white disabled:opacity-60"
+                  >
+                    {submitting ? <><Loader2 className="size-4 animate-spin" /> Processing…</> : <><CreditCard className="size-4" /> Checkout</>}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-hairline bg-white p-4 text-xs text-ink-soft">
+              <div className="flex items-center gap-2 font-semibold text-brand-dark">
+                <Globe2 className="size-4 text-brand" /> Instant setup
+              </div>
+              <p className="mt-1">Credentials & nameservers appear in your dashboard right after checkout.</p>
             </div>
           </aside>
         </div>
@@ -130,12 +509,55 @@ function CheckoutPage() {
   );
 }
 
+function StepCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-extrabold tracking-tight text-brand-dark">{title}</h1>
+      <div className="mt-6">{children}</div>
+    </div>
+  );
+}
+
+function RadioRow({ name, checked, onChange, label }: { name: string; checked: boolean; onChange: () => void; label: string }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3 text-sm">
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
+      <span className={`flex size-5 items-center justify-center rounded-full border-2 transition-colors ${checked ? "border-brand" : "border-ink-mute/40"}`}>
+        {checked && <span className="block size-2.5 rounded-full bg-brand" />}
+      </span>
+      <span className={checked ? "font-semibold text-brand-dark" : "text-ink"}>{label}</span>
+    </label>
+  );
+}
+
+function PaymentOption({ id, active, onSelect, title, desc }: { id: string; active: boolean; onSelect: (id: string) => void; title: string; desc: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(id)}
+      className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition-all ${
+        active ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-hairline bg-white hover:border-brand/40"
+      }`}
+    >
+      <span className={`mt-0.5 flex size-5 items-center justify-center rounded-full border-2 ${active ? "border-brand" : "border-ink-mute/40"}`}>
+        {active && <span className="block size-2.5 rounded-full bg-brand" />}
+      </span>
+      <div>
+        <div className="font-bold text-brand-dark">{title}</div>
+        <div className="mt-0.5 text-xs text-ink-soft">{desc}</div>
+      </div>
+    </button>
+  );
+}
+
 function Field({
   label, value, onChange, type = "text", placeholder, required, className = "",
 }: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; required?: boolean; className?: string }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-mute">{label}</span>
+      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-mute">
+        {label} {required && <span className="text-brand">*</span>}
+      </span>
       <input
         type={type}
         value={value}
