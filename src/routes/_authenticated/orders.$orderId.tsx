@@ -326,6 +326,7 @@ function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; cls: string }> = {
     active:           { label: "Active",             cls: "bg-green-100 text-green-700" },
     pending_payment:  { label: "Payment Pending",    cls: "bg-amber-100 text-amber-800" },
+    payment_review:   { label: "Verifying Payment",  cls: "bg-blue-100 text-blue-700" },
     provisioning:     { label: "Provisioning",       cls: "bg-blue-100 text-blue-700" },
     cancelled:        { label: "Cancelled",          cls: "bg-red-100 text-red-700" },
   };
