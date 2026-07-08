@@ -3,14 +3,17 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan, inr } from "@/lib/plans";
-import { Copy, Check, Eye, EyeOff, Download, MessageCircle, Mail, ArrowLeft } from "lucide-react";
+import {
+  Copy, Check, Eye, EyeOff, Download, MessageCircle, Mail, ArrowLeft,
+  ExternalLink, Server, Globe, Cloud, Info, Clock, ShieldCheck,
+} from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
   head: () => ({ meta: [{ title: "Order details — VeloHost" }] }),
   component: OrderDetail,
 });
 
-type Order = { id: string; plan_id: string; status: string; amount_inr: number; billing: any; domain: string | null; created_at: string };
+type Order = { id: string; plan_id: string; status: string; amount_inr: number; billing: any; domain: string | null; created_at: string; activated_at: string | null };
 type Cred = { login_url: string; username: string; password: string; server_ip: string | null; nameservers: string[]; control_panel: string | null; notes: string | null };
 
 function OrderDetail() {
@@ -24,7 +27,7 @@ function OrderDetail() {
       const { data: o } = await supabase.from("orders").select("*").eq("id", orderId).maybeSingle();
       setOrder(o as Order);
       const { data: c } = await supabase.from("credentials").select("*").eq("order_id", orderId).maybeSingle();
-      setCred(c as Cred);
+      setCred(c as Cred | null);
     })();
   }, [orderId]);
 
@@ -38,9 +41,11 @@ function OrderDetail() {
   }
 
   const plan = getPlan(order.plan_id);
+  const isActive = order.status === "active";
+  const isPending = !isActive;
 
   function download() {
-    if (!cred || !plan || !order) return;
+    if (!cred || !plan) return;
     const text = [
       `VeloHost — ${plan.name}`,
       `Order ID: ${order.id}`,
@@ -66,20 +71,20 @@ function OrderDetail() {
   }
 
   function whatsappLink() {
-    if (!cred || !plan || !order) return "#";
+    if (!cred || !plan) return "#";
     const wa = (order.billing?.whatsapp || "").replace(/[^\d]/g, "");
     const msg = encodeURIComponent(
-      `Hello ${order.billing?.fullName ?? ""},\n\nYour VeloHost ${plan.name} is ready:\n\nLogin URL: ${cred.login_url}\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\n– VeloHost`
+      `Hello ${order.billing?.fullName ?? ""},\n\nYour VeloHost ${plan.name} is ready:\n\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\n– VeloHost`
     );
     return `https://wa.me/${wa}?text=${msg}`;
   }
 
   function mailLink() {
-    if (!cred || !plan || !order) return "#";
+    if (!cred || !plan) return "#";
     const to = order.billing?.email ?? "";
     const subject = encodeURIComponent(`Your VeloHost ${plan.name} credentials`);
     const body = encodeURIComponent(
-      `Hi ${order.billing?.fullName ?? ""},\n\nYour service is ready.\n\nLogin URL: ${cred.login_url}\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\nDNS setup guide: ${window.location.origin}/dns-guide\n\n– VeloHost`
+      `Hi ${order.billing?.fullName ?? ""},\n\nYour service is ready.\n\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\nDNS setup guide: ${window.location.origin}/dns-guide\n\n– VeloHost`
     );
     return `mailto:${to}?subject=${subject}&body=${body}`;
   }
@@ -87,7 +92,7 @@ function OrderDetail() {
   return (
     <div className="min-h-screen bg-background">
       <SiteNav />
-      <section className="mx-auto max-w-4xl px-6 py-10 lg:px-8">
+      <section className="mx-auto max-w-5xl px-6 py-10 lg:px-8">
         <Link to="/dashboard" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-mute hover:text-brand">
           <ArrowLeft className="size-4" /> Back to dashboard
         </Link>
@@ -96,56 +101,170 @@ function OrderDetail() {
           <div>
             <h1 className="text-3xl font-extrabold text-brand-dark">{plan?.name}</h1>
             <p className="mt-1 text-sm text-ink-mute">
-              Order #{order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleString()}
+              Order #{order.id.slice(0, 8).toUpperCase()} · {new Date(order.created_at).toLocaleString()}
             </p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${order.status === "active" ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
-            {order.status}
-          </span>
+          <StatusBadge status={order.status} />
         </div>
 
-        {cred && (
+        {/* PENDING PAYMENT STATE */}
+        {isPending && (
+          <div className="mt-8 overflow-hidden rounded-2xl border-2 border-amber-300 bg-white shadow-brand">
+            <div className="flex items-center gap-3 border-b border-amber-200 bg-amber-50 px-6 py-4">
+              <Clock className="size-6 text-amber-600" />
+              <div>
+                <div className="font-bold text-amber-900">Payment pending verification</div>
+                <div className="text-xs text-amber-800/80">
+                  Your credentials, server IP and login access will unlock the moment your payment is verified.
+                </div>
+              </div>
+            </div>
+            <div className="grid gap-4 p-6 sm:grid-cols-[1fr_auto] sm:items-center">
+              <div className="text-sm text-ink-soft">
+                <div className="text-xs uppercase tracking-wide text-ink-mute">Amount due</div>
+                <div className="text-2xl font-extrabold text-brand-dark">{inr(order.amount_inr)}.00</div>
+                <div className="mt-1">Domain: <strong>{order.domain}</strong></div>
+              </div>
+              <Link
+                to="/pay/$orderId"
+                params={{ orderId: order.id }}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-dark px-6 py-3 text-sm font-bold text-white transition hover:bg-brand"
+              >
+                Complete Payment <ExternalLink className="size-4" />
+              </Link>
+            </div>
+            <div className="border-t border-amber-100 bg-amber-50/40 px-6 py-3 text-xs text-amber-900/80">
+              <ShieldCheck className="mr-1 inline size-3.5" />
+              For your safety, we never reveal server credentials before payment reconciliation completes.
+            </div>
+          </div>
+        )}
+
+        {/* ACTIVE STATE — credentials + Cloudflare + nameservers */}
+        {isActive && cred && (
           <>
-            <div className="mt-8 rounded-2xl border border-brand/30 bg-white p-6 shadow-brand">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-bold text-brand-dark">Login credentials</h2>
-                <div className="flex flex-wrap gap-2">
+            {/* Login button + username/password/panel */}
+            <div className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_1fr]">
+              <div className="rounded-2xl border-2 border-brand/40 bg-white p-6 shadow-brand">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-brand">
+                  <Server className="size-4" /> Your Control Panel
+                </div>
+                <h2 className="mt-1 text-xl font-extrabold text-brand-dark">
+                  {cred.control_panel} Access
+                </h2>
+                <p className="mt-1 text-sm text-ink-mute">
+                  Click the button to log in — credentials auto-fill in your browser. URL is hidden for security.
+                </p>
+
+                <a
+                  href={cred.login_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-dark px-6 py-4 text-base font-bold text-white transition hover:bg-brand"
+                >
+                  <ExternalLink className="size-5" /> Login to {cred.control_panel}
+                </a>
+
+                <div className="mt-5 flex flex-wrap gap-2">
                   <button onClick={download} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-semibold hover:bg-surface-muted">
                     <Download className="size-3.5" /> Download .txt
                   </button>
                   <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700">
-                    <MessageCircle className="size-3.5" /> Send on WhatsApp
+                    <MessageCircle className="size-3.5" /> WhatsApp
                   </a>
                   <a href={mailLink()} className="inline-flex items-center gap-1 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand">
-                    <Mail className="size-3.5" /> Email me
+                    <Mail className="size-3.5" /> Email
                   </a>
                 </div>
               </div>
 
-              <div className="mt-4 grid gap-2">
-                <CredRow label="Login URL" value={cred.login_url} />
-                <CredRow label="Username" value={cred.username} />
-                <CredRow label="Password" value={showPw ? cred.password : "••••••••••••••"} raw={cred.password}
-                  action={
-                    <button onClick={() => setShowPw((s) => !s)} className="rounded p-1 hover:bg-surface-muted">
-                      {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    </button>
-                  }
-                />
-                {cred.server_ip && <CredRow label="Server IP" value={cred.server_ip} />}
-                {cred.control_panel && <CredRow label="Panel" value={cred.control_panel} />}
+              <div className="rounded-2xl border border-hairline bg-white p-6">
+                <div className="text-xs font-bold uppercase tracking-wide text-ink-mute">Credentials</div>
+                <div className="mt-3 space-y-2">
+                  <CredRow label="Username" value={cred.username} />
+                  <CredRow
+                    label="Password"
+                    value={showPw ? cred.password : "••••••••••••••"}
+                    raw={cred.password}
+                    action={
+                      <button onClick={() => setShowPw((s) => !s)} className="rounded p-1 hover:bg-surface-muted">
+                        {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    }
+                  />
+                  {cred.server_ip && <CredRow label="Server IP" value={cred.server_ip} />}
+                  <CredRow label="Panel" value={cred.control_panel ?? "cPanel"} />
+                </div>
+                {cred.notes && <div className="mt-4 rounded-lg bg-surface-muted p-3 text-xs text-ink-soft">{cred.notes}</div>}
               </div>
-
-              {cred.notes && <div className="mt-4 rounded-lg bg-surface-muted p-3 text-xs text-ink-soft">{cred.notes}</div>}
             </div>
 
+            {/* Cloudflare setup — HIGHLIGHTED FIRST */}
+            {cred.server_ip && (
+              <div className="mt-6 overflow-hidden rounded-2xl border-2 border-orange-300 bg-white shadow-brand">
+                <div className="flex items-center gap-3 border-b border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50 px-6 py-4">
+                  <div className="flex size-10 items-center justify-center rounded-xl bg-orange-500 text-white">
+                    <Cloud className="size-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-wide text-orange-700">Recommended — Do this first</div>
+                    <div className="text-lg font-extrabold text-brand-dark">Point <span className="text-orange-600">{order.domain}</span> via Cloudflare</div>
+                  </div>
+                </div>
+                <div className="p-6">
+                  <p className="text-sm text-ink-soft">
+                    Cloudflare gives you free SSL, CDN caching and DDoS protection. Add these DNS records inside Cloudflare, then set your domain's nameservers to Cloudflare's at your registrar.
+                  </p>
+
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-surface-muted text-xs uppercase tracking-wide text-ink-mute">
+                        <tr>
+                          <th className="rounded-l-lg px-3 py-2">Type</th>
+                          <th className="px-3 py-2">Name</th>
+                          <th className="px-3 py-2">Content</th>
+                          <th className="rounded-r-lg px-3 py-2">Proxy</th>
+                        </tr>
+                      </thead>
+                      <tbody className="font-mono text-xs">
+                        <DnsRow type="A" name="@" content={cred.server_ip} proxy="Proxied ☁︎" />
+                        <DnsRow type="A" name="www" content={cred.server_ip} proxy="Proxied ☁︎" />
+                        <DnsRow type="A" name="mail" content={cred.server_ip} proxy="DNS only" />
+                        <DnsRow type="MX" name="@" content={`mail.${order.domain} (priority 10)`} proxy="DNS only" />
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                    <StepBox n={1} title="Add site to Cloudflare" body={`Go to dash.cloudflare.com → Add a Site → enter ${order.domain} → Free plan.`} />
+                    <StepBox n={2} title="Add the DNS records" body="Copy each row above into Cloudflare DNS. Turn the orange cloud ON for @ and www." />
+                    <StepBox n={3} title="Copy Cloudflare nameservers" body="Cloudflare will show you 2 nameservers (e.g. dana.ns.cloudflare.com)." />
+                    <StepBox n={4} title="Update at your registrar" body="Log in to GoDaddy / Namecheap / BigRock and replace the nameservers with Cloudflare's. Propagation ~30 min." />
+                  </div>
+
+                  <a
+                    href="https://dash.cloudflare.com/sign-up"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-600"
+                  >
+                    <ExternalLink className="size-4" /> Open Cloudflare Dashboard
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {/* Direct nameservers (fallback) */}
             <div className="mt-6 rounded-2xl border border-hairline bg-white p-6">
-              <h2 className="text-lg font-bold text-brand-dark">Nameservers / DNS</h2>
+              <div className="flex items-center gap-2 text-brand-dark">
+                <Globe className="size-5 text-brand" />
+                <h2 className="text-lg font-bold">Or — Point nameservers directly</h2>
+              </div>
               <p className="mt-1 text-sm text-ink-mute">
-                Point your domain to these nameservers, or follow the{" "}
+                Prefer not to use Cloudflare? Set these two nameservers at your registrar. See the{" "}
                 <Link to="/dns-guide" className="font-bold text-brand hover:underline">DNS setup guide</Link>.
               </p>
-              <div className="mt-4 space-y-2">
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
                 {cred.nameservers.map((ns, i) => (
                   <CredRow key={ns} label={`NS${i + 1}`} value={ns} />
                 ))}
@@ -154,20 +273,69 @@ function OrderDetail() {
           </>
         )}
 
+        {/* Billing summary */}
         <div className="mt-6 rounded-2xl border border-hairline bg-white p-6">
           <h2 className="text-lg font-bold text-brand-dark">Billing</h2>
           <div className="mt-3 grid gap-2 text-sm text-ink-soft md:grid-cols-2">
-            <div><span className="text-ink-mute">Amount:</span> <strong>{inr(order.amount_inr)}/mo</strong></div>
+            <div><span className="text-ink-mute">Amount:</span> <strong>{inr(order.amount_inr)}</strong> / {order.billing?.cycle ?? "monthly"}</div>
             <div><span className="text-ink-mute">Domain:</span> {order.domain ?? "—"}</div>
             <div><span className="text-ink-mute">Name:</span> {order.billing?.fullName}</div>
             <div><span className="text-ink-mute">Email:</span> {order.billing?.email}</div>
             <div><span className="text-ink-mute">Phone:</span> {order.billing?.phone}</div>
             <div><span className="text-ink-mute">WhatsApp:</span> {order.billing?.whatsapp}</div>
+            {order.billing?.payment?.txnRef && (
+              <div className="md:col-span-2 mt-2 rounded-lg bg-green-50 p-2 text-xs text-green-800">
+                <Check className="mr-1 inline size-3" /> Payment verified · Ref{" "}
+                <code className="font-mono">{order.billing.payment.txnRef}</code> · via {order.billing.payment.method?.toUpperCase()}
+              </div>
+            )}
           </div>
         </div>
       </section>
       <SiteFooter />
     </div>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const map: Record<string, { label: string; cls: string }> = {
+    active:           { label: "Active",             cls: "bg-green-100 text-green-700" },
+    pending_payment:  { label: "Payment Pending",    cls: "bg-amber-100 text-amber-800" },
+    provisioning:     { label: "Provisioning",       cls: "bg-blue-100 text-blue-700" },
+    cancelled:        { label: "Cancelled",          cls: "bg-red-100 text-red-700" },
+  };
+  const s = map[status] ?? { label: status, cls: "bg-slate-100 text-slate-700" };
+  return <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${s.cls}`}>{s.label}</span>;
+}
+
+function StepBox({ n, title, body }: { n: number; title: string; body: string }) {
+  return (
+    <div className="rounded-xl border border-hairline bg-surface-muted p-4">
+      <div className="flex items-center gap-2 text-xs font-bold text-brand-dark">
+        <span className="flex size-5 items-center justify-center rounded-full bg-orange-500 text-white">{n}</span>
+        {title}
+      </div>
+      <p className="mt-1 text-xs text-ink-soft">{body}</p>
+    </div>
+  );
+}
+
+function DnsRow({ type, name, content, proxy }: { type: string; name: string; content: string; proxy: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <tr className="border-b border-hairline last:border-0">
+      <td className="px-3 py-2"><span className="rounded bg-brand/10 px-2 py-0.5 font-bold text-brand">{type}</span></td>
+      <td className="px-3 py-2">{name}</td>
+      <td className="px-3 py-2">
+        <button
+          onClick={() => { navigator.clipboard.writeText(content); setCopied(true); setTimeout(() => setCopied(false), 1200); }}
+          className="inline-flex items-center gap-1.5 rounded border border-hairline bg-white px-2 py-1 hover:border-brand"
+        >
+          {content} {copied ? <Check className="size-3 text-green-600" /> : <Copy className="size-3 text-ink-mute" />}
+        </button>
+      </td>
+      <td className="px-3 py-2 text-ink-soft">{proxy}</td>
+    </tr>
   );
 }
 
@@ -179,11 +347,7 @@ function CredRow({ label, value, raw, action }: { label: string; value: string; 
       <code className="flex-1 truncate text-ink">{value}</code>
       {action}
       <button
-        onClick={() => {
-          navigator.clipboard.writeText(raw ?? value);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        }}
+        onClick={() => { navigator.clipboard.writeText(raw ?? value); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
         className="rounded p-1 text-brand-dark hover:bg-white"
       >
         {copied ? <Check className="size-4 text-green-600" /> : <Copy className="size-4" />}
