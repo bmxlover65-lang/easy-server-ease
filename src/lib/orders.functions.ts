@@ -170,10 +170,23 @@ export const submitPayment = createServerFn({ method: "POST" })
     return { orderId: order.id, status: "payment_review" as const };
   });
 
-// Admin approves: provisions credentials & activates the service.
+const ApproveSchema = z.object({
+  orderId: z.string().uuid(),
+  credentials: z.object({
+    loginUrl: z.string().min(3).max(300),
+    username: z.string().min(1).max(120),
+    password: z.string().min(4).max(120),
+    serverIp: z.string().min(3).max(60),
+    nameservers: z.array(z.string().min(3).max(120)).min(1).max(6),
+    controlPanel: z.string().min(1).max(80),
+    notes: z.string().max(1000).optional().or(z.literal("")),
+  }).optional(),
+});
+
+// Admin approves: provisions credentials (manual or auto) & activates the service.
 export const adminApproveOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ orderId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => ApproveSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
@@ -193,11 +206,16 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
     if (!plan) throw new Error("Plan unavailable");
 
     const isVps = plan.category === "vps";
-    const username = isVps ? "root" : `hyper_${randStr(4).toLowerCase()}`;
-    const password = `${randStr(4)}-${randStr(4)}-${randStr(4)}`;
-    const ip = randIp();
-    const nameservers = ["ns1.hyperhost.tech", "ns2.hyperhost.tech"];
-    const loginUrl = isVps ? `https://${ip}:22` : `https://panel.hyperhost.tech:2083`;
+    const c = data.credentials;
+    const username = c?.username ?? (isVps ? "root" : `hyper_${randStr(4).toLowerCase()}`);
+    const password = c?.password ?? `${randStr(4)}-${randStr(4)}-${randStr(4)}`;
+    const ip = c?.serverIp ?? randIp();
+    const nameservers = c?.nameservers ?? ["ns1.hyperhost.tech", "ns2.hyperhost.tech"];
+    const controlPanel = c?.controlPanel ?? (isVps ? "SSH / Virtualizor" : "cPanel");
+    const loginUrl = c?.loginUrl ?? (isVps ? `https://${ip}:22` : `https://panel.hyperhost.tech:2083`);
+    const notes = c?.notes || (isVps
+      ? "Root SSH access. Change the password immediately after first login."
+      : "Log in to cPanel with the credentials. Point your domain to the nameservers to go live.");
 
     const { error: credErr } = await supabaseAdmin.from("credentials").insert({
       order_id: order.id,
@@ -207,10 +225,8 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
       password,
       server_ip: ip,
       nameservers,
-      control_panel: isVps ? "SSH / Virtualizor" : "cPanel",
-      notes: isVps
-        ? "Root SSH access. Change the password immediately after first login."
-        : "Log in to cPanel with the credentials below. Point your domain to the nameservers to go live.",
+      control_panel: controlPanel,
+      notes,
     });
     if (credErr) throw new Error(credErr.message);
 
@@ -233,11 +249,49 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
       `Order: <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
       `Plan: ${plan.name}\n` +
       `Server IP: <code>${ip}</code>\n` +
-      `User: ${username}`
+      `User: <code>${username}</code>`
     );
 
     return { orderId: order.id, status: "active" as const };
   });
+
+// Admin lists every user with profile + order stats.
+export const adminListUsers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Forbidden: admin only");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: authList, error: authErr } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
+    if (authErr) throw new Error(authErr.message);
+
+    const { data: orders } = await supabaseAdmin.from("orders").select("id, user_id, status, amount_inr, plan_id, created_at, domain");
+    const byUser = new Map<string, { total: number; active: number; pending: number; review: number; revenue: number; last: string | null }>();
+    (orders ?? []).forEach((o) => {
+      const b = byUser.get(o.user_id) ?? { total: 0, active: 0, pending: 0, review: 0, revenue: 0, last: null };
+      b.total += 1;
+      if (o.status === "active") { b.active += 1; b.revenue += o.amount_inr ?? 0; }
+      if (o.status === "pending_payment") b.pending += 1;
+      if (o.status === "payment_review") b.review += 1;
+      if (!b.last || (o.created_at && o.created_at > b.last)) b.last = o.created_at;
+      byUser.set(o.user_id, b);
+    });
+
+    return {
+      users: authList.users.map((u) => ({
+        id: u.id,
+        email: u.email ?? "",
+        fullName: (u.user_metadata as Record<string, unknown> | null)?.full_name as string | undefined ?? "",
+        createdAt: u.created_at,
+        lastSignInAt: u.last_sign_in_at ?? null,
+        stats: byUser.get(u.id) ?? { total: 0, active: 0, pending: 0, review: 0, revenue: 0, last: null },
+      })),
+      totalOrders: orders?.length ?? 0,
+    };
+  });
+
 
 // Admin rejects payment (reverts to pending_payment so customer can retry).
 export const adminRejectOrder = createServerFn({ method: "POST" })
