@@ -107,6 +107,10 @@ function OrderDetail() {
           <StatusBadge status={order.status} />
         </div>
 
+        <StatusTimeline order={order} />
+
+
+
         {/* PENDING PAYMENT (customer needs to pay) */}
         {isPending && order.status === "pending_payment" && (
           <div className="mt-8 overflow-hidden rounded-2xl border-2 border-amber-300 bg-white shadow-brand">
