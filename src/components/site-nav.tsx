@@ -51,6 +51,7 @@ export function SiteFooter() {
             <Link to="/hosting" className="hover:text-brand">Hosting</Link>
             <Link to="/vps" className="hover:text-brand">VPS</Link>
             <Link to="/dns-guide" className="hover:text-brand">DNS</Link>
+            <Link to="/admin-login" className="text-ink-mute/60 hover:text-brand">Staff</Link>
           </div>
         </div>
       </div>
