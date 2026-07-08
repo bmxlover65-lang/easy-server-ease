@@ -2,10 +2,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { adminApproveOrder, adminRejectOrder, bootstrapAdmin } from "@/lib/orders.functions";
+import { adminApproveOrder, adminRejectOrder, adminListUsers, bootstrapAdmin } from "@/lib/orders.functions";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan, inr } from "@/lib/plans";
-import { CheckCircle2, XCircle, Loader2, ShieldCheck, Server, User, LogOut, RefreshCw, Wrench } from "lucide-react";
+import {
+  CheckCircle2, XCircle, Loader2, ShieldCheck, Server, User, LogOut, RefreshCw,
+  Wrench, Users as UsersIcon, ChevronDown, ChevronUp, Key, Globe, Cpu, Copy,
+} from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Admin Console — HyperHost" }] }),
@@ -24,23 +27,40 @@ type Order = {
   activated_at: string | null;
 };
 
+type UserRow = {
+  id: string;
+  email: string;
+  fullName: string;
+  createdAt: string;
+  lastSignInAt: string | null;
+  stats: { total: number; active: number; pending: number; review: number; revenue: number; last: string | null };
+};
+
+type Tab = "review" | "pending" | "active" | "all" | "users";
+
 function AdminConsole() {
   const navigate = useNavigate();
   const approve = useServerFn(adminApproveOrder);
   const reject = useServerFn(adminRejectOrder);
+  const listUsers = useServerFn(adminListUsers);
+
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [email, setEmail] = useState("");
   const [orders, setOrders] = useState<Order[] | null>(null);
+  const [users, setUsers] = useState<UserRow[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"review" | "active" | "pending" | "all">("review");
+  const [tab, setTab] = useState<Tab>("review");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [expandedUser, setExpandedUser] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase
-      .from("orders")
-      .select("*")
-      .order("created_at", { ascending: false });
+    const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
     setOrders((data as Order[]) ?? []);
-  }, []);
+    try {
+      const u = await listUsers({});
+      setUsers(u.users as UserRow[]);
+    } catch (e) { console.error(e); }
+  }, [listUsers]);
 
   useEffect(() => {
     (async () => {
@@ -58,46 +78,44 @@ function AdminConsole() {
     navigate({ to: "/admin-login" });
   }
 
-  async function doApprove(id: string) {
-    setBusyId(id);
-    try {
-      await approve({ data: { orderId: id } });
-      await load();
-    } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed");
-    } finally { setBusyId(null); }
-  }
   async function doReject(id: string) {
     const reason = prompt("Reason for rejecting (optional):") ?? "";
     setBusyId(id);
     try {
       await reject({ data: { orderId: id, reason } });
       await load();
-    } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed");
-    } finally { setBusyId(null); }
+    } catch (e) { alert(e instanceof Error ? e.message : "Failed"); }
+    finally { setBusyId(null); }
   }
 
-  if (isAdmin === null) {
-    return <div className="min-h-screen bg-background"><SiteNav /><div className="p-20 text-center text-ink-mute">Checking access…</div></div>;
+  async function doApprove(id: string, credentials?: any) {
+    setBusyId(id);
+    try {
+      await approve({ data: { orderId: id, credentials } });
+      setExpanded(null);
+      await load();
+    } catch (e) { alert(e instanceof Error ? e.message : "Failed"); }
+    finally { setBusyId(null); }
   }
 
-  if (!isAdmin) {
-    return <NotAdmin email={email} onOut={signOut} />;
-  }
+  if (isAdmin === null) return <div className="min-h-screen bg-background"><SiteNav /><div className="p-20 text-center text-ink-mute">Checking access…</div></div>;
+  if (!isAdmin) return <NotAdmin email={email} onOut={signOut} />;
 
   const filtered = (orders ?? []).filter((o) => {
     if (tab === "review") return o.status === "payment_review";
     if (tab === "active") return o.status === "active";
     if (tab === "pending") return o.status === "pending_payment";
-    return true;
+    if (tab === "all") return true;
+    return false;
   });
   const counts = {
     review: (orders ?? []).filter((o) => o.status === "payment_review").length,
     active: (orders ?? []).filter((o) => o.status === "active").length,
     pending: (orders ?? []).filter((o) => o.status === "pending_payment").length,
     all: (orders ?? []).length,
+    users: users?.length ?? 0,
   };
+  const revenue = (orders ?? []).filter((o) => o.status === "active").reduce((s, o) => s + (o.amount_inr ?? 0), 0);
 
   return (
     <div className="min-h-screen bg-background">
@@ -109,7 +127,7 @@ function AdminConsole() {
               <ShieldCheck className="size-4" /> Admin Console
             </div>
             <h1 className="mt-1 text-3xl font-extrabold text-brand-dark">HyperHost Operations</h1>
-            <p className="mt-1 text-sm text-ink-mute">Signed in as <strong>{email}</strong></p>
+            <p className="mt-1 text-sm text-ink-mute">Signed in as <strong>{email}</strong> · Total revenue <strong>{inr(revenue)}</strong></p>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={load} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
@@ -121,100 +139,236 @@ function AdminConsole() {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-3 md:grid-cols-4">
-          <TabCard active={tab === "review"} onClick={() => setTab("review")} label="Awaiting Verification" count={counts.review} accent="amber" />
-          <TabCard active={tab === "pending"} onClick={() => setTab("pending")} label="Pending Payment" count={counts.pending} accent="slate" />
-          <TabCard active={tab === "active"} onClick={() => setTab("active")} label="Active Services" count={counts.active} accent="green" />
+        <div className="mt-6 grid gap-3 md:grid-cols-5">
+          <TabCard active={tab === "review"} onClick={() => setTab("review")} label="Verify Payment" count={counts.review} accent="amber" />
+          <TabCard active={tab === "pending"} onClick={() => setTab("pending")} label="Pending Pay" count={counts.pending} accent="slate" />
+          <TabCard active={tab === "active"} onClick={() => setTab("active")} label="Active" count={counts.active} accent="green" />
           <TabCard active={tab === "all"} onClick={() => setTab("all")} label="All Orders" count={counts.all} accent="brand" />
+          <TabCard active={tab === "users"} onClick={() => setTab("users")} label="Users" count={counts.users} accent="violet" />
         </div>
 
-        <div className="mt-6 space-y-3">
-          {orders === null && <div className="text-sm text-ink-mute">Loading…</div>}
-          {orders && filtered.length === 0 && (
-            <div className="rounded-xl border border-dashed border-hairline bg-white p-10 text-center text-sm text-ink-mute">
-              No orders in this bucket.
-            </div>
-          )}
-          {filtered.map((o) => {
-            const plan = getPlan(o.plan_id);
-            const p = o.billing?.payment ?? {};
-            return (
-              <div key={o.id} className="rounded-2xl border border-hairline bg-white p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs text-ink-mute">#{o.id.slice(0, 8).toUpperCase()}</span>
-                      <StatusBadge status={o.status} />
-                    </div>
-                    <div className="mt-1 text-lg font-bold text-brand-dark">{plan?.name}</div>
-                    <div className="text-xs text-ink-mute">
-                      {o.domain} · {new Date(o.created_at).toLocaleString()}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-xs text-ink-mute">Amount</div>
-                    <div className="text-xl font-extrabold text-brand-dark">{inr(o.amount_inr)}</div>
-                  </div>
-                </div>
-
-                <div className="mt-4 grid gap-3 text-xs md:grid-cols-3">
-                  <InfoBlock icon={<User className="size-3.5" />} title="Customer">
-                    {o.billing?.fullName}<br />
-                    {o.billing?.email}<br />
-                    WA: {o.billing?.whatsapp}
-                  </InfoBlock>
-                  <InfoBlock icon={<Server className="size-3.5" />} title="Service">
-                    {plan?.category?.toUpperCase()}<br />
-                    Cycle: {o.billing?.cycle}<br />
-                    Method: {o.billing?.paymentMethod?.toUpperCase()}
-                  </InfoBlock>
-                  <InfoBlock icon={<Wrench className="size-3.5" />} title="Payment claim">
-                    {p.txnRef ? (
-                      <>
-                        Ref: <code className="font-mono">{p.txnRef}</code><br />
-                        Via: {p.method?.toUpperCase()}<br />
-                        {p.submittedAt && <>At: {new Date(p.submittedAt).toLocaleString()}</>}
-                      </>
-                    ) : (
-                      <span className="text-ink-mute">Not yet submitted</span>
-                    )}
-                  </InfoBlock>
-                </div>
-
-                {o.status === "payment_review" && (
-                  <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-hairline pt-4">
-                    <button
-                      onClick={() => doReject(o.id)}
-                      disabled={busyId === o.id}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                    >
-                      <XCircle className="size-4" /> Reject
-                    </button>
-                    <button
-                      onClick={() => doApprove(o.id)}
-                      disabled={busyId === o.id}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700 disabled:opacity-50"
-                    >
-                      {busyId === o.id ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
-                      Approve & Provision
-                    </button>
-                  </div>
-                )}
-
-                {o.status === "active" && (
-                  <div className="mt-4 border-t border-hairline pt-3 text-xs text-green-700">
-                    ✓ Activated {o.activated_at ? new Date(o.activated_at).toLocaleString() : ""}
-                    {" · "}
-                    <Link to="/orders/$orderId" params={{ orderId: o.id }} className="font-bold text-brand hover:underline">View credentials</Link>
-                  </div>
-                )}
+        {tab === "users" ? (
+          <UsersTab users={users} orders={orders ?? []} expandedUser={expandedUser} setExpandedUser={setExpandedUser} />
+        ) : (
+          <div className="mt-6 space-y-3">
+            {orders === null && <div className="text-sm text-ink-mute">Loading…</div>}
+            {orders && filtered.length === 0 && (
+              <div className="rounded-xl border border-dashed border-hairline bg-white p-10 text-center text-sm text-ink-mute">
+                No orders in this bucket.
               </div>
-            );
-          })}
-        </div>
+            )}
+            {filtered.map((o) => (
+              <OrderRow
+                key={o.id}
+                order={o}
+                expanded={expanded === o.id}
+                onToggle={() => setExpanded(expanded === o.id ? null : o.id)}
+                busy={busyId === o.id}
+                onApprove={(creds) => doApprove(o.id, creds)}
+                onReject={() => doReject(o.id)}
+              />
+            ))}
+          </div>
+        )}
       </section>
       <SiteFooter />
     </div>
+  );
+}
+
+function OrderRow({ order: o, expanded, onToggle, busy, onApprove, onReject }: {
+  order: Order; expanded: boolean; onToggle: () => void; busy: boolean;
+  onApprove: (c?: any) => void; onReject: () => void;
+}) {
+  const plan = getPlan(o.plan_id);
+  const p = o.billing?.payment ?? {};
+  const isVps = plan?.category === "vps";
+  const canProvision = o.status === "payment_review" || o.status === "pending_payment";
+
+  const [creds, setCreds] = useState(() => ({
+    loginUrl: isVps ? "https://SERVER-IP:22" : "https://panel.hyperhost.tech:2083",
+    username: isVps ? "root" : `hyper_${Math.random().toString(36).slice(2, 6)}`,
+    password: `${rand(4)}-${rand(4)}-${rand(4)}`,
+    serverIp: `103.${ri(10, 240)}.${ri(10, 240)}.${ri(10, 240)}`,
+    nameservers: "ns1.hyperhost.tech\nns2.hyperhost.tech",
+    controlPanel: isVps ? "SSH / Virtualizor" : "cPanel",
+    notes: "",
+  }));
+
+  return (
+    <div className="rounded-2xl border border-hairline bg-white p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs text-ink-mute">#{o.id.slice(0, 8).toUpperCase()}</span>
+            <StatusBadge status={o.status} />
+          </div>
+          <div className="mt-1 text-lg font-bold text-brand-dark">{plan?.name}</div>
+          <div className="text-xs text-ink-mute">{o.domain} · {new Date(o.created_at).toLocaleString()}</div>
+        </div>
+        <div className="text-right">
+          <div className="text-xs text-ink-mute">Amount</div>
+          <div className="text-xl font-extrabold text-brand-dark">{inr(o.amount_inr)}</div>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-3 text-xs md:grid-cols-3">
+        <InfoBlock icon={<User className="size-3.5" />} title="Customer">
+          {o.billing?.fullName}<br />{o.billing?.email}<br />WA: {o.billing?.whatsapp}
+        </InfoBlock>
+        <InfoBlock icon={<Server className="size-3.5" />} title="Service">
+          {plan?.category?.toUpperCase()}<br />Cycle: {o.billing?.cycle}<br />Method: {o.billing?.paymentMethod?.toUpperCase()}
+        </InfoBlock>
+        <InfoBlock icon={<Wrench className="size-3.5" />} title="Payment claim">
+          {p.txnRef ? <>Ref: <code className="font-mono">{p.txnRef}</code><br />Via: {p.method?.toUpperCase()}<br />{p.submittedAt && <>At: {new Date(p.submittedAt).toLocaleString()}</>}</> : <span className="text-ink-mute">Not yet submitted</span>}
+        </InfoBlock>
+      </div>
+
+      {canProvision && (
+        <div className="mt-4 border-t border-hairline pt-4">
+          <button onClick={onToggle} className="flex w-full items-center justify-between rounded-lg bg-brand/5 px-4 py-2.5 text-sm font-bold text-brand-dark hover:bg-brand/10">
+            <span className="inline-flex items-center gap-2"><Key className="size-4" /> Set credentials & approve</span>
+            {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+          </button>
+
+          {expanded && (
+            <div className="mt-4 space-y-3 rounded-xl border border-brand/20 bg-brand/5 p-4">
+              <div className="text-xs font-bold uppercase tracking-wide text-brand-dark">Provision details (sent to customer on approval)</div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <Field label="Login URL" icon={<Globe className="size-3.5" />} value={creds.loginUrl} onChange={(v) => setCreds({ ...creds, loginUrl: v })} />
+                <Field label="Control Panel" value={creds.controlPanel} onChange={(v) => setCreds({ ...creds, controlPanel: v })} />
+                <Field label="Username" value={creds.username} onChange={(v) => setCreds({ ...creds, username: v })} />
+                <Field label="Password" value={creds.password} onChange={(v) => setCreds({ ...creds, password: v })} />
+                <Field label="Server IP" icon={<Cpu className="size-3.5" />} value={creds.serverIp} onChange={(v) => setCreds({ ...creds, serverIp: v })} />
+                <Field label="Nameservers (one per line)" multiline value={creds.nameservers} onChange={(v) => setCreds({ ...creds, nameservers: v })} />
+              </div>
+              <Field label="Notes (optional)" multiline value={creds.notes} onChange={(v) => setCreds({ ...creds, notes: v })} />
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                <button onClick={onReject} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
+                  <XCircle className="size-4" /> Reject
+                </button>
+                <button
+                  onClick={() => onApprove({
+                    ...creds,
+                    nameservers: creds.nameservers.split("\n").map((s) => s.trim()).filter(Boolean),
+                  })}
+                  disabled={busy}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700 disabled:opacity-50"
+                >
+                  {busy ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
+                  Approve & send credentials
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {o.status === "active" && (
+        <div className="mt-4 border-t border-hairline pt-3 text-xs text-green-700">
+          ✓ Activated {o.activated_at ? new Date(o.activated_at).toLocaleString() : ""}
+          {" · "}
+          <Link to="/orders/$orderId" params={{ orderId: o.id }} className="font-bold text-brand hover:underline">View credentials</Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UsersTab({ users, orders, expandedUser, setExpandedUser }: {
+  users: UserRow[] | null; orders: Order[];
+  expandedUser: string | null; setExpandedUser: (id: string | null) => void;
+}) {
+  if (!users) return <div className="mt-6 text-sm text-ink-mute">Loading users…</div>;
+  if (users.length === 0) return <div className="mt-6 text-sm text-ink-mute">No users yet.</div>;
+
+  const sorted = [...users].sort((a, b) => (b.stats.total - a.stats.total) || (a.email.localeCompare(b.email)));
+
+  return (
+    <div className="mt-6 overflow-hidden rounded-2xl border border-hairline bg-white">
+      <table className="w-full text-left text-sm">
+        <thead className="bg-surface-muted text-xs uppercase tracking-wide text-ink-mute">
+          <tr>
+            <th className="px-4 py-3">User</th>
+            <th className="px-4 py-3">Orders</th>
+            <th className="px-4 py-3">Revenue</th>
+            <th className="px-4 py-3">Last activity</th>
+            <th className="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-hairline">
+          {sorted.map((u) => {
+            const uOrders = orders.filter((o) => o.user_id === u.id);
+            const open = expandedUser === u.id;
+            return (
+              <>
+                <tr key={u.id} className="hover:bg-surface-muted/50">
+                  <td className="px-4 py-3">
+                    <div className="font-semibold text-brand-dark">{u.fullName || u.email.split("@")[0]}</div>
+                    <div className="text-xs text-ink-mute">{u.email}</div>
+                    <div className="mt-1 flex items-center gap-1 text-[10px] text-ink-mute">
+                      <code className="rounded bg-surface-muted px-1 py-0.5 font-mono">{u.id.slice(0, 8)}</code>
+                      <button onClick={() => navigator.clipboard.writeText(u.id)} className="rounded p-0.5 hover:bg-brand/10"><Copy className="size-3" /></button>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-xs">
+                    <div><b>{u.stats.total}</b> total</div>
+                    <div className="text-green-700">{u.stats.active} active</div>
+                    {u.stats.review > 0 && <div className="text-amber-700">{u.stats.review} pending review</div>}
+                    {u.stats.pending > 0 && <div className="text-slate-600">{u.stats.pending} unpaid</div>}
+                  </td>
+                  <td className="px-4 py-3 font-bold text-brand-dark">{inr(u.stats.revenue)}</td>
+                  <td className="px-4 py-3 text-xs text-ink-mute">
+                    {u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleDateString() : "Never signed in"}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {uOrders.length > 0 && (
+                      <button onClick={() => setExpandedUser(open ? null : u.id)} className="inline-flex items-center gap-1 rounded-lg border border-hairline px-2 py-1 text-xs font-semibold hover:bg-surface-muted">
+                        {open ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+                        Orders
+                      </button>
+                    )}
+                  </td>
+                </tr>
+                {open && uOrders.map((o) => {
+                  const plan = getPlan(o.plan_id);
+                  return (
+                    <tr key={o.id} className="bg-brand/5">
+                      <td colSpan={5} className="px-4 py-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                          <div>
+                            <StatusBadge status={o.status} /> <span className="ml-2 font-mono">#{o.id.slice(0, 8).toUpperCase()}</span>
+                            <span className="ml-2 font-semibold text-brand-dark">{plan?.name}</span>
+                            <span className="ml-2 text-ink-mute">{o.domain}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-brand-dark">{inr(o.amount_inr)}</span>
+                            <Link to="/orders/$orderId" params={{ orderId: o.id }} className="rounded-lg bg-brand-dark px-3 py-1 font-bold text-white hover:bg-brand">Open</Link>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Field({ label, icon, value, onChange, multiline }: { label: string; icon?: React.ReactNode; value: string; onChange: (v: string) => void; multiline?: boolean }) {
+  return (
+    <label className="block">
+      <span className="mb-1 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-ink-mute">{icon} {label}</span>
+      {multiline ? (
+        <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={2} className="w-full rounded-lg border border-hairline bg-white px-3 py-2 font-mono text-xs focus:border-brand focus:outline-none" />
+      ) : (
+        <input value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded-lg border border-hairline bg-white px-3 py-2 font-mono text-xs focus:border-brand focus:outline-none" />
+      )}
+    </label>
   );
 }
 
@@ -225,34 +379,26 @@ function NotAdmin({ email, onOut }: { email: string; onOut: () => void }) {
       <div className="mx-auto max-w-md px-6 py-20 text-center">
         <ShieldCheck className="mx-auto size-12 text-brand/30" />
         <h1 className="mt-4 text-2xl font-extrabold text-brand-dark">Admin access required</h1>
-        <p className="mt-2 text-sm text-ink-mute">
-          You're signed in as <strong>{email || "guest"}</strong>. This account does not have admin privileges.
-        </p>
+        <p className="mt-2 text-sm text-ink-mute">You're signed in as <strong>{email || "guest"}</strong>. This account does not have admin privileges.</p>
         <div className="mt-6 flex justify-center gap-2">
-          <button onClick={onOut} className="rounded-lg border border-hairline bg-white px-4 py-2 text-sm font-semibold hover:bg-surface-muted">
-            Sign out
-          </button>
-          <Link to="/admin-login" className="rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white hover:bg-brand">
-            Admin login
-          </Link>
+          <button onClick={onOut} className="rounded-lg border border-hairline bg-white px-4 py-2 text-sm font-semibold hover:bg-surface-muted">Sign out</button>
+          <Link to="/admin-login" className="rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white hover:bg-brand">Admin login</Link>
         </div>
       </div>
     </div>
   );
 }
 
-function TabCard({ active, onClick, label, count, accent }: { active: boolean; onClick: () => void; label: string; count: number; accent: "amber" | "slate" | "green" | "brand" }) {
+function TabCard({ active, onClick, label, count, accent }: { active: boolean; onClick: () => void; label: string; count: number; accent: "amber" | "slate" | "green" | "brand" | "violet" }) {
   const accentCls = {
     amber: "border-amber-300 bg-amber-50 text-amber-800",
     slate: "border-slate-300 bg-slate-50 text-slate-700",
     green: "border-green-300 bg-green-50 text-green-800",
     brand: "border-brand/40 bg-brand/5 text-brand-dark",
+    violet: "border-violet-300 bg-violet-50 text-violet-800",
   }[accent];
   return (
-    <button
-      onClick={onClick}
-      className={`rounded-xl border-2 p-4 text-left transition ${active ? accentCls : "border-hairline bg-white text-ink-soft hover:border-brand/30"}`}
-    >
+    <button onClick={onClick} className={`rounded-xl border-2 p-4 text-left transition ${active ? accentCls : "border-hairline bg-white text-ink-soft hover:border-brand/30"}`}>
       <div className="text-xs font-semibold uppercase tracking-wide">{label}</div>
       <div className="mt-1 text-3xl font-extrabold">{count}</div>
     </button>
@@ -270,16 +416,18 @@ function InfoBlock({ icon, title, children }: { icon: React.ReactNode; title: st
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; cls: string }> = {
-    active:          { label: "Active",          cls: "bg-green-100 text-green-700" },
-    payment_review:  { label: "Verify Payment",  cls: "bg-amber-100 text-amber-800" },
-    pending_payment: { label: "Pending",         cls: "bg-slate-100 text-slate-700" },
-    provisioning:    { label: "Provisioning",    cls: "bg-blue-100 text-blue-700" },
+    active: { label: "Active", cls: "bg-green-100 text-green-700" },
+    payment_review: { label: "Verify Payment", cls: "bg-amber-100 text-amber-800" },
+    pending_payment: { label: "Pending", cls: "bg-slate-100 text-slate-700" },
+    provisioning: { label: "Provisioning", cls: "bg-blue-100 text-blue-700" },
   };
   const s = map[status] ?? { label: status, cls: "bg-slate-100 text-slate-700" };
   return <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${s.cls}`}>{s.label}</span>;
 }
 
-// Bootstrap button is exposed on /admin-login route below.
+function rand(n: number) { const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = ""; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+function ri(min: number, max: number) { return Math.floor(Math.random() * (max - min) + min); }
+
 export function _BootstrapProbe() {
   const boot = useServerFn(bootstrapAdmin);
   return <button onClick={() => boot({})}>bootstrap</button>;
