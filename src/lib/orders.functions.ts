@@ -165,13 +165,24 @@ export const submitPayment = createServerFn({ method: "POST" })
       .eq("id", order.id);
     if (updErr) throw new Error(updErr.message);
 
+    const planInfo = PLANS.find((p) => p.id === order.plan_id);
+    const kind = planInfo?.category === "vps" ? "🖥 VPS" : "🌐 Hosting";
+    const bill = billing as any;
     await sendTelegram(
-      `💰 <b>Payment submitted — verify now</b>\n` +
-      `Order: <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
-      `Amount: ₹${order.amount_inr}\n` +
-      `Method: ${data.method.toUpperCase()}\n` +
-      `Txn Ref: <code>${data.txnRef}</code>\n\n` +
-      `Open admin panel to approve.`
+      `💰 <b>PAYMENT SUBMITTED — verify now</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🧾 <b>Order:</b> <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `📦 <b>Plan:</b> ${planInfo?.name ?? order.plan_id}  <i>(${kind})</i>\n` +
+      `🌍 <b>Domain:</b> ${order.domain}\n` +
+      `💳 <b>Amount:</b> ₹${order.amount_inr}\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `👤 <b>From:</b> ${bill.fullName ?? "—"} (${bill.email ?? "—"})\n` +
+      `📱 WA: <code>${bill.whatsapp ?? "—"}</code>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🏦 <b>Method:</b> ${data.method.toUpperCase()}\n` +
+      `🔖 <b>UTR/Ref:</b> <code>${data.txnRef}</code>\n` +
+      `⏳ <b>Status:</b> PAYMENT_REVIEW\n\n` +
+      `👉 Open admin panel to approve.`
     );
 
     return { orderId: order.id, status: "payment_review" as const };
