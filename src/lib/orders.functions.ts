@@ -279,6 +279,19 @@ export const adminListUsers = createServerFn({ method: "GET" })
       byUser.set(o.user_id, b);
     });
 
+    return {
+      users: authList.users.map((u) => ({
+        id: u.id,
+        email: u.email ?? "",
+        fullName: (u.user_metadata as Record<string, unknown> | null)?.full_name as string | undefined ?? "",
+        createdAt: u.created_at,
+        lastSignInAt: u.last_sign_in_at ?? null,
+        stats: byUser.get(u.id) ?? { total: 0, active: 0, pending: 0, review: 0, revenue: 0, last: null },
+      })),
+      totalOrders: orders?.length ?? 0,
+    };
+  });
+
 // Admin edits credentials on an already-active order (password rotation, IP change, etc.)
 const UpdateCredsSchema = z.object({
   orderId: z.string().uuid(),
@@ -304,11 +317,10 @@ export const adminUpdateCredentials = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const c = data.credentials;
 
-    // upsert-style: delete any existing cred rows for this order, insert the fresh one
-    await supabaseAdmin.from("credentials").delete().eq("order_id", data.orderId);
     const { data: order } = await supabaseAdmin.from("orders").select("user_id").eq("id", data.orderId).maybeSingle();
     if (!order) throw new Error("Order not found");
 
+    await supabaseAdmin.from("credentials").delete().eq("order_id", data.orderId);
     const { error } = await supabaseAdmin.from("credentials").insert({
       order_id: data.orderId,
       user_id: order.user_id,
@@ -328,19 +340,6 @@ export const adminUpdateCredentials = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-
-    return {
-      users: authList.users.map((u) => ({
-        id: u.id,
-        email: u.email ?? "",
-        fullName: (u.user_metadata as Record<string, unknown> | null)?.full_name as string | undefined ?? "",
-        createdAt: u.created_at,
-        lastSignInAt: u.last_sign_in_at ?? null,
-        stats: byUser.get(u.id) ?? { total: 0, active: 0, pending: 0, review: 0, revenue: 0, last: null },
-      })),
-      totalOrders: orders?.length ?? 0,
-    };
-  });
 
 
 // Admin rejects payment (reverts to pending_payment so customer can retry).
