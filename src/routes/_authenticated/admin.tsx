@@ -351,7 +351,8 @@ function UsersTab({ users, orders, expandedUser, setExpandedUser }: {
                     </tr>
                   );
                 })}
-              </>
+              </React.Fragment>
+
             );
           })}
         </tbody>
