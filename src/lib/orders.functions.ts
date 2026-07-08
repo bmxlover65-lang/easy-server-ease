@@ -393,7 +393,15 @@ export const adminRejectOrder = createServerFn({ method: "POST" })
       })
       .eq("id", order.id);
 
-    await sendTelegram(`❌ Order <code>#${order.id.slice(0, 8).toUpperCase()}</code> payment rejected.`);
+    const b = billing as any;
+    await sendTelegram(
+      `❌ <b>PAYMENT REJECTED</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🧾 <b>Order:</b> <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `👤 ${b.fullName ?? "—"} (${b.email ?? "—"})\n` +
+      (data.reason ? `📝 Reason: ${data.reason}\n` : "") +
+      `⏳ <b>Status:</b> PENDING_PAYMENT (customer can retry)`
+    );
     return { ok: true };
   });
 
