@@ -6,9 +6,9 @@ import { PLANS } from "@/lib/plans";
 export const Route = createFileRoute("/hosting")({
   head: () => ({
     meta: [
-      { title: "Web Hosting Plans — VeloHost cPanel & NVMe Cloud" },
+      { title: "Web Hosting Plans — HyperHost cPanel & NVMe Cloud" },
       { name: "description", content: "Affordable cPanel shared hosting from ₹49/mo and NVMe LiteSpeed cloud hosting from ₹149/mo. Free SSL, daily backups, 99.99% uptime." },
-      { property: "og:title", content: "Web Hosting — VeloHost" },
+      { property: "og:title", content: "Web Hosting — HyperHost" },
       { property: "og:description", content: "cPanel & NVMe Cloud hosting starting at ₹49/mo." },
     ],
   }),

@@ -7,7 +7,7 @@ export function Logo({ light = false }: { light?: boolean }) {
         <div className="size-3.5 rotate-45 rounded-[3px] bg-white" />
       </div>
       <span className={`text-xl font-extrabold tracking-tight ${light ? "text-white" : "text-brand-dark"}`}>
-        VeloHost
+        HyperHost
       </span>
     </Link>
   );
@@ -46,11 +46,12 @@ export function SiteFooter() {
       <div className="mx-auto max-w-7xl px-6 py-10 text-sm text-ink-mute lg:px-8">
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
           <Logo />
-          <p>© {new Date().getFullYear()} VeloHost. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} HyperHost. All rights reserved.</p>
           <div className="flex gap-5">
             <Link to="/hosting" className="hover:text-brand">Hosting</Link>
             <Link to="/vps" className="hover:text-brand">VPS</Link>
             <Link to="/dns-guide" className="hover:text-brand">DNS</Link>
+            <Link to="/admin-login" className="text-ink-mute/60 hover:text-brand">Staff</Link>
           </div>
         </div>
       </div>

@@ -199,7 +199,7 @@ function Logo({ light = false }: { light?: boolean }) {
         <div className="size-3.5 rotate-45 rounded-[3px] bg-white" />
       </div>
       <span className={`text-xl font-extrabold tracking-tight ${light ? "text-white" : "text-brand-dark"}`}>
-        VeloHost
+        HyperHost
       </span>
     </div>
   );
@@ -328,11 +328,11 @@ function CredentialsCard() {
             </Field>
           </div>
           <Field label="Nameservers" column>
-            <div className="font-mono text-xs text-slate-300">ns1.velohost.tech</div>
-            <div className="font-mono text-xs text-slate-300">ns2.velohost.tech</div>
+            <div className="font-mono text-xs text-slate-300">ns1.hyperhost.tech</div>
+            <div className="font-mono text-xs text-slate-300">ns2.hyperhost.tech</div>
           </Field>
           <Field label="Login URL" simple>
-            <span className="font-mono text-sm text-brand-accent">panel.velohost.tech</span>
+            <span className="font-mono text-sm text-brand-accent">panel.hyperhost.tech</span>
           </Field>
         </div>
       </div>
@@ -535,7 +535,7 @@ function FeatureGrid() {
     <section className="bg-white py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <SectionHeader
-          eyebrow="Why VeloHost"
+          eyebrow="Why HyperHost"
           title="Built for developers, agencies and businesses"
           sub="Every plan ships with production-grade infrastructure and a real human on the other end."
         />
@@ -674,7 +674,7 @@ function Footer() {
           <div className="md:col-span-2">
             <Logo light />
             <p className="mt-4 max-w-sm text-sm leading-relaxed">
-              VeloHost sells high-performance VPS and shared web hosting. Credentials, IP and
+              HyperHost sells high-performance VPS and shared web hosting. Credentials, IP and
               nameservers are delivered the moment you pay.
             </p>
           </div>
@@ -688,7 +688,7 @@ function Footer() {
           />
         </div>
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-8 text-xs sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} VeloHost Cloud Solutions. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} HyperHost Cloud Solutions. All rights reserved.</p>
           <div className="flex items-center gap-4">
             <span className="font-mono uppercase tracking-widest">All systems operational</span>
             <span className="relative flex size-2">

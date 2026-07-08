@@ -6,9 +6,9 @@ import { PLANS, inr } from "@/lib/plans";
 export const Route = createFileRoute("/vps")({
   head: () => ({
     meta: [
-      { title: "NVMe Cloud VPS — VeloHost KVM VPS Hosting" },
+      { title: "NVMe Cloud VPS — HyperHost KVM VPS Hosting" },
       { name: "description", content: "Full root SSH KVM VPS with NVMe SSD from ₹499/mo. Up to 12 vCPU, 64 GB RAM, 1 TB NVMe. India / Singapore / Germany locations." },
-      { property: "og:title", content: "NVMe Cloud VPS — VeloHost" },
+      { property: "og:title", content: "NVMe Cloud VPS — HyperHost" },
       { property: "og:description", content: "KVM NVMe VPS from ₹499/mo. Full root, 60-second deploy." },
     ],
   }),

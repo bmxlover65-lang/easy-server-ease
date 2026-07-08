@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
-  head: () => ({ meta: [{ title: "Order details — VeloHost" }] }),
+  head: () => ({ meta: [{ title: "Order details — HyperHost" }] }),
   component: OrderDetail,
 });
 
@@ -47,7 +47,7 @@ function OrderDetail() {
   function download() {
     if (!cred || !plan || !order) return;
     const text = [
-      `VeloHost — ${plan.name}`,
+      `HyperHost — ${plan.name}`,
       `Order ID: ${order.id}`,
       `Domain: ${order.domain ?? "—"}`,
       "",
@@ -66,7 +66,7 @@ function OrderDetail() {
     const blob = new Blob([text], { type: "text/plain" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `velohost-${order.id.slice(0, 8)}.txt`;
+    a.download = `hyperhost-${order.id.slice(0, 8)}.txt`;
     a.click();
   }
 
@@ -74,7 +74,7 @@ function OrderDetail() {
     if (!cred || !plan || !order) return "#";
     const wa = (order.billing?.whatsapp || "").replace(/[^\d]/g, "");
     const msg = encodeURIComponent(
-      `Hello ${order.billing?.fullName ?? ""},\n\nYour VeloHost ${plan.name} is ready:\n\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\n– VeloHost`
+      `Hello ${order.billing?.fullName ?? ""},\n\nYour HyperHost ${plan.name} is ready:\n\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\n– HyperHost`
     );
     return `https://wa.me/${wa}?text=${msg}`;
   }
@@ -82,9 +82,9 @@ function OrderDetail() {
   function mailLink() {
     if (!cred || !plan || !order) return "#";
     const to = order.billing?.email ?? "";
-    const subject = encodeURIComponent(`Your VeloHost ${plan.name} credentials`);
+    const subject = encodeURIComponent(`Your HyperHost ${plan.name} credentials`);
     const body = encodeURIComponent(
-      `Hi ${order.billing?.fullName ?? ""},\n\nYour service is ready.\n\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\nDNS setup guide: ${window.location.origin}/dns-guide\n\n– VeloHost`
+      `Hi ${order.billing?.fullName ?? ""},\n\nYour service is ready.\n\nUsername: ${cred.username}\nPassword: ${cred.password}\nServer IP: ${cred.server_ip}\nNameservers: ${cred.nameservers.join(", ")}\n\nDNS setup guide: ${window.location.origin}/dns-guide\n\n– HyperHost`
     );
     return `mailto:${to}?subject=${subject}&body=${body}`;
   }
@@ -107,13 +107,13 @@ function OrderDetail() {
           <StatusBadge status={order.status} />
         </div>
 
-        {/* PENDING PAYMENT STATE */}
-        {isPending && (
+        {/* PENDING PAYMENT (customer needs to pay) */}
+        {isPending && order.status === "pending_payment" && (
           <div className="mt-8 overflow-hidden rounded-2xl border-2 border-amber-300 bg-white shadow-brand">
             <div className="flex items-center gap-3 border-b border-amber-200 bg-amber-50 px-6 py-4">
               <Clock className="size-6 text-amber-600" />
               <div>
-                <div className="font-bold text-amber-900">Payment pending verification</div>
+                <div className="font-bold text-amber-900">Payment not yet completed</div>
                 <div className="text-xs text-amber-800/80">
                   Your credentials, server IP and login access will unlock the moment your payment is verified.
                 </div>
@@ -136,6 +136,31 @@ function OrderDetail() {
             <div className="border-t border-amber-100 bg-amber-50/40 px-6 py-3 text-xs text-amber-900/80">
               <ShieldCheck className="mr-1 inline size-3.5" />
               For your safety, we never reveal server credentials before payment reconciliation completes.
+            </div>
+          </div>
+        )}
+
+        {/* AWAITING ADMIN APPROVAL */}
+        {order.status === "payment_review" && (
+          <div className="mt-8 overflow-hidden rounded-2xl border-2 border-blue-300 bg-white shadow-brand">
+            <div className="flex items-center gap-3 border-b border-blue-200 bg-blue-50 px-6 py-4">
+              <ShieldCheck className="size-6 text-blue-600" />
+              <div>
+                <div className="font-bold text-blue-900">Payment received — awaiting verification</div>
+                <div className="text-xs text-blue-800/80">
+                  Our team has been notified. Once we confirm your payment against UPI <strong>payjha@fam</strong>, your service activates automatically and your credentials will appear right here.
+                </div>
+              </div>
+            </div>
+            <div className="grid gap-4 p-6 sm:grid-cols-2">
+              <div className="rounded-lg bg-surface-muted p-3 text-xs">
+                <div className="text-ink-mute">Payment reference</div>
+                <div className="mt-1 font-mono text-sm text-brand-dark">{order.billing?.payment?.txnRef ?? "—"}</div>
+              </div>
+              <div className="rounded-lg bg-surface-muted p-3 text-xs">
+                <div className="text-ink-mute">Method</div>
+                <div className="mt-1 font-semibold text-brand-dark uppercase">{order.billing?.payment?.method ?? "—"}</div>
+              </div>
             </div>
           </div>
         )}
@@ -301,6 +326,7 @@ function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; cls: string }> = {
     active:           { label: "Active",             cls: "bg-green-100 text-green-700" },
     pending_payment:  { label: "Payment Pending",    cls: "bg-amber-100 text-amber-800" },
+    payment_review:   { label: "Verifying Payment",  cls: "bg-blue-100 text-blue-700" },
     provisioning:     { label: "Provisioning",       cls: "bg-blue-100 text-blue-700" },
     cancelled:        { label: "Cancelled",          cls: "bg-red-100 text-red-700" },
   };
