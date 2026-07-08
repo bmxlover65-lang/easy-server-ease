@@ -42,11 +42,13 @@ function AdminConsole() {
   const navigate = useNavigate();
   const approve = useServerFn(adminApproveOrder);
   const reject = useServerFn(adminRejectOrder);
+  const updateCreds = useServerFn(adminUpdateCredentials);
   const listUsers = useServerFn(adminListUsers);
 
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [email, setEmail] = useState("");
   const [orders, setOrders] = useState<Order[] | null>(null);
+  const [credByOrder, setCredByOrder] = useState<Record<string, any>>({});
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("review");
@@ -56,6 +58,10 @@ function AdminConsole() {
   const load = useCallback(async () => {
     const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
     setOrders((data as Order[]) ?? []);
+    const { data: creds } = await supabase.from("credentials").select("*");
+    const map: Record<string, any> = {};
+    (creds ?? []).forEach((c: any) => { map[c.order_id] = c; });
+    setCredByOrder(map);
     try {
       const u = await listUsers({});
       setUsers(u.users as UserRow[]);
@@ -92,6 +98,16 @@ function AdminConsole() {
     setBusyId(id);
     try {
       await approve({ data: { orderId: id, credentials } });
+      setExpanded(null);
+      await load();
+    } catch (e) { alert(e instanceof Error ? e.message : "Failed"); }
+    finally { setBusyId(null); }
+  }
+
+  async function doUpdateCreds(id: string, credentials: any) {
+    setBusyId(id);
+    try {
+      await updateCreds({ data: { orderId: id, credentials } });
       setExpanded(null);
       await load();
     } catch (e) { alert(e instanceof Error ? e.message : "Failed"); }
