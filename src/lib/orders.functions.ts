@@ -102,14 +102,21 @@ export const createOrder = createServerFn({ method: "POST" })
       .single();
     if (orderErr || !order) throw new Error(orderErr?.message ?? "Failed to create order");
 
+    const kind = plan.category === "vps" ? "🖥 VPS" : "🌐 Hosting";
     await sendTelegram(
-      `🆕 <b>New Order — awaiting payment</b>\n` +
-      `Order: <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
-      `Plan: ${plan.name}\n` +
-      `Domain: ${data.domain}\n` +
-      `Amount: ₹${totalInr}\n` +
-      `Customer: ${fullName} (${data.billing.email})\n` +
-      `WhatsApp: ${data.billing.whatsapp}`
+      `🆕 <b>NEW ORDER — awaiting payment</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🧾 <b>Order:</b> <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `📦 <b>Plan:</b> ${plan.name}  <i>(${kind})</i>\n` +
+      `🌍 <b>Domain:</b> ${data.domain}\n` +
+      `💳 <b>Amount:</b> ₹${totalInr}  <i>(${CYCLE_META[data.cycle].label})</i>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `👤 <b>Customer:</b> ${fullName}\n` +
+      `✉️ ${data.billing.email}\n` +
+      `📱 WhatsApp: <code>${data.billing.whatsapp}</code>\n` +
+      `🏙 ${data.billing.city}, ${data.billing.state}, ${data.billing.country}\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `⏳ <b>Status:</b> PENDING_PAYMENT`
     );
 
     return { orderId: order.id as string };
@@ -158,13 +165,24 @@ export const submitPayment = createServerFn({ method: "POST" })
       .eq("id", order.id);
     if (updErr) throw new Error(updErr.message);
 
+    const planInfo = PLANS.find((p) => p.id === order.plan_id);
+    const kind = planInfo?.category === "vps" ? "🖥 VPS" : "🌐 Hosting";
+    const bill = billing as any;
     await sendTelegram(
-      `💰 <b>Payment submitted — verify now</b>\n` +
-      `Order: <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
-      `Amount: ₹${order.amount_inr}\n` +
-      `Method: ${data.method.toUpperCase()}\n` +
-      `Txn Ref: <code>${data.txnRef}</code>\n\n` +
-      `Open admin panel to approve.`
+      `💰 <b>PAYMENT SUBMITTED — verify now</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🧾 <b>Order:</b> <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `📦 <b>Plan:</b> ${planInfo?.name ?? order.plan_id}  <i>(${kind})</i>\n` +
+      `🌍 <b>Domain:</b> ${order.domain}\n` +
+      `💳 <b>Amount:</b> ₹${order.amount_inr}\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `👤 <b>From:</b> ${bill.fullName ?? "—"} (${bill.email ?? "—"})\n` +
+      `📱 WA: <code>${bill.whatsapp ?? "—"}</code>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🏦 <b>Method:</b> ${data.method.toUpperCase()}\n` +
+      `🔖 <b>UTR/Ref:</b> <code>${data.txnRef}</code>\n` +
+      `⏳ <b>Status:</b> PAYMENT_REVIEW\n\n` +
+      `👉 Open admin panel to approve.`
     );
 
     return { orderId: order.id, status: "payment_review" as const };
@@ -244,12 +262,22 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
       })
       .eq("id", order.id);
 
+    const kind2 = plan.category === "vps" ? "🖥 VPS" : "🌐 Hosting";
+    const bill2 = (order.billing ?? {}) as any;
     await sendTelegram(
-      `✅ <b>Order activated</b>\n` +
-      `Order: <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
-      `Plan: ${plan.name}\n` +
-      `Server IP: <code>${ip}</code>\n` +
-      `User: <code>${username}</code>`
+      `✅ <b>ORDER ACTIVATED</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🧾 <b>Order:</b> <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `📦 <b>Plan:</b> ${plan.name}  <i>(${kind2})</i>\n` +
+      `🌍 <b>Domain:</b> ${order.domain}\n` +
+      `👤 <b>Customer:</b> ${bill2.fullName ?? "—"} (${bill2.email ?? "—"})\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🌐 <b>Server IP:</b> <code>${ip}</code>\n` +
+      `👤 <b>Login user:</b> <code>${username}</code>\n` +
+      `🔑 <b>Password:</b> <code>${password}</code>\n` +
+      `🖥 <b>Panel:</b> ${controlPanel}\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `✅ <b>Status:</b> ACTIVE  ·  Payment VERIFIED`
     );
 
     return { orderId: order.id, status: "active" as const };
@@ -365,7 +393,15 @@ export const adminRejectOrder = createServerFn({ method: "POST" })
       })
       .eq("id", order.id);
 
-    await sendTelegram(`❌ Order <code>#${order.id.slice(0, 8).toUpperCase()}</code> payment rejected.`);
+    const b = billing as any;
+    await sendTelegram(
+      `❌ <b>PAYMENT REJECTED</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `🧾 <b>Order:</b> <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `👤 ${b.fullName ?? "—"} (${b.email ?? "—"})\n` +
+      (data.reason ? `📝 Reason: ${data.reason}\n` : "") +
+      `⏳ <b>Status:</b> PENDING_PAYMENT (customer can retry)`
+    );
     return { ok: true };
   });
 
