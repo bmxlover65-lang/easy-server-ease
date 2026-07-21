@@ -26,15 +26,109 @@ function Index() {
     <div className="min-h-screen bg-surface text-ink">
       <SiteNav />
       <Hero />
+      <TrustMarquee />
       <TechStrip />
       <PricingSection />
       <VpsSection />
+      <ComparisonTable />
       <FeatureGrid />
+      <Testimonials />
       <Datacenters />
       <Faq />
       <CtaBand />
       <SiteFooter />
     </div>
+  );
+}
+
+/* ------------------------------ TRUST MARQUEE ------------------------------ */
+
+function TrustMarquee() {
+  const items = ["cPanel", "LiteSpeed", "CloudLinux", "Imunify360", "JetBackup", "Cloudflare", "WordPress", "Softaculous", "KVM", "AlmaLinux"];
+  return (
+    <div className="border-y border-hairline bg-white overflow-hidden">
+      <div className="mx-auto max-w-7xl px-6 py-6 lg:px-8 flex items-center gap-8">
+        <div className="shrink-0 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">Powered by</div>
+        <div className="relative flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+          <div className="flex gap-12 animate-[marquee_35s_linear_infinite] whitespace-nowrap">
+            {[...items, ...items].map((n, i) => (
+              <span key={i} className="text-lg font-black tracking-tight text-brand-dark/40 hover:text-brand-dark transition-colors">{n}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <style>{`@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}`}</style>
+    </div>
+  );
+}
+
+/* ------------------------------ COMPARISON --------------------------------- */
+
+function ComparisonTable() {
+  const rows = [
+    { f: "NVMe Gen4 storage", hh: true, others: "SATA SSD" },
+    { f: "LiteSpeed Enterprise", hh: true, others: "Apache / Nginx" },
+    { f: "Mumbai datacenter", hh: true, others: "US / EU only" },
+    { f: "UPI + Autopay", hh: true, others: "Cards only" },
+    { f: "60-second provisioning", hh: true, others: "2–24 hours" },
+    { f: "WhatsApp support 24×7", hh: true, others: "Email only" },
+    { f: "Free daily backups", hh: true, others: "Paid add-on" },
+  ];
+  return (
+    <section className="bg-white py-24">
+      <div className="mx-auto max-w-5xl px-6 lg:px-8">
+        <SectionHeader eyebrow="Comparison" title="Why teams switch to HyperHost" sub="A quick side-by-side against typical Indian hosting providers." />
+        <div className="mt-12 overflow-hidden rounded-2xl border border-hairline">
+          <div className="grid grid-cols-[1.5fr_1fr_1fr] bg-surface-muted">
+            <div className="px-6 py-4 text-[11px] font-bold uppercase tracking-wider text-ink-mute">Feature</div>
+            <div className="px-6 py-4 text-center">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-brand">HyperHost</div>
+            </div>
+            <div className="px-6 py-4 text-center text-[11px] font-bold uppercase tracking-wider text-ink-mute">Typical host</div>
+          </div>
+          {rows.map((r, i) => (
+            <div key={r.f} className={`grid grid-cols-[1.5fr_1fr_1fr] items-center ${i % 2 ? "bg-surface/50" : "bg-white"}`}>
+              <div className="px-6 py-4 text-sm font-semibold text-brand-dark">{r.f}</div>
+              <div className="px-6 py-4 text-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-xs font-bold text-brand">
+                  <Check className="size-3" strokeWidth={3} /> Included
+                </span>
+              </div>
+              <div className="px-6 py-4 text-center text-xs text-ink-mute">{r.others}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------ TESTIMONIALS ------------------------------- */
+
+function Testimonials() {
+  const quotes = [
+    { q: "Migrated from Hostinger — LiteSpeed + NVMe cut our TTFB by 4×. Support responds on WhatsApp in minutes.", n: "Rohan Mehta", r: "Founder, ShopKart" },
+    { q: "The VPS deploys in literally 40 seconds. IP, panel, root password — all in the dashboard. Feels like DigitalOcean but INR-billed.", n: "Priya Sharma", r: "Full-stack dev, Bengaluru" },
+    { q: "Ran a Diwali flash sale on Storm Cloud — 12k concurrent users, zero downtime. This is what Indian hosting should look like.", n: "Arjun Kapoor", r: "CTO, LocalCart" },
+  ];
+  return (
+    <section className="bg-surface py-24">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        <SectionHeader eyebrow="Customers" title="Built for developers &amp; teams" sub="2,400+ Indian creators run production workloads on HyperHost." />
+        <div className="mt-14 grid gap-6 md:grid-cols-3">
+          {quotes.map((t) => (
+            <figure key={t.n} className="flex flex-col rounded-2xl border border-hairline bg-white p-8 transition-all hover:-translate-y-1 hover:shadow-xl">
+              <svg className="size-8 text-brand/30" viewBox="0 0 32 32" fill="currentColor"><path d="M10 8c-3.3 0-6 2.7-6 6v10h10V14H8c0-1.1.9-2 2-2V8zm14 0c-3.3 0-6 2.7-6 6v10h10V14h-6c0-1.1.9-2 2-2V8z"/></svg>
+              <blockquote className="mt-4 flex-1 text-[15px] leading-relaxed text-ink-soft">"{t.q}"</blockquote>
+              <figcaption className="mt-6 border-t border-hairline pt-4">
+                <div className="text-sm font-bold text-brand-dark">{t.n}</div>
+                <div className="text-xs text-ink-mute">{t.r}</div>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
