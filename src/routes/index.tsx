@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { PLANS, inr, type Plan } from "@/lib/plans";
+import { WORLD_LAND_PATH } from "@/lib/world-map";
 
 export const Route = createFileRoute("/")({
   head: () => ({
