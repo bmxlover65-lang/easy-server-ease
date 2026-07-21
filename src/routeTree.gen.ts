@@ -18,6 +18,7 @@ import { Route as AdminLoginRouteImport } from './routes/admin-login'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheckoutPlanIdRouteImport } from './routes/checkout.$planId'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedPayOrderIdRouteImport } from './routes/_authenticated/pay.$orderId'
@@ -67,6 +68,11 @@ const CheckoutPlanIdRoute = CheckoutPlanIdRouteImport.update({
   path: '/checkout/$planId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/vps': typeof VpsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
@@ -113,6 +120,7 @@ export interface FileRoutesByTo {
   '/vps': typeof VpsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
@@ -129,6 +137,7 @@ export interface FileRoutesById {
   '/vps': typeof VpsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/_authenticated/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
@@ -145,6 +154,7 @@ export interface FileRouteTypes {
     | '/vps'
     | '/admin'
     | '/dashboard'
+    | '/api/chat'
     | '/checkout/$planId'
     | '/orders/$orderId'
     | '/pay/$orderId'
@@ -159,6 +169,7 @@ export interface FileRouteTypes {
     | '/vps'
     | '/admin'
     | '/dashboard'
+    | '/api/chat'
     | '/checkout/$planId'
     | '/orders/$orderId'
     | '/pay/$orderId'
@@ -174,6 +185,7 @@ export interface FileRouteTypes {
     | '/vps'
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
+    | '/api/chat'
     | '/checkout/$planId'
     | '/_authenticated/orders/$orderId'
     | '/_authenticated/pay/$orderId'
@@ -188,6 +200,7 @@ export interface RootRouteChildren {
   HostingRoute: typeof HostingRoute
   PlanFinderRoute: typeof PlanFinderRoute
   VpsRoute: typeof VpsRoute
+  ApiChatRoute: typeof ApiChatRoute
   CheckoutPlanIdRoute: typeof CheckoutPlanIdRoute
 }
 
@@ -256,6 +269,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutPlanIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -313,18 +333,9 @@ const rootRouteChildren: RootRouteChildren = {
   HostingRoute: HostingRoute,
   PlanFinderRoute: PlanFinderRoute,
   VpsRoute: VpsRoute,
+  ApiChatRoute: ApiChatRoute,
   CheckoutPlanIdRoute: CheckoutPlanIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

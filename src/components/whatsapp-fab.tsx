@@ -8,6 +8,17 @@ const DEFAULT_MSG = "Hi HyperHost 👋, I need help with hosting/VPS.";
 export const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(DEFAULT_MSG)}`;
 export { WHATSAPP_DISPLAY, WHATSAPP_NUMBER };
 
+const QUICK_TEMPLATES: { label: string; msg: string }[] = [
+  { label: "🚀 Buy VPS", msg: "Hi HyperHost, I want to buy a VPS plan. Please guide me." },
+  { label: "🌐 Shared Hosting", msg: "Hi HyperHost, I'm interested in shared hosting. Kaunsa plan best rahega?" },
+  { label: "💳 Payment help", msg: "Hi HyperHost, mujhe payment/UPI ke baare mein help chahiye." },
+  { label: "🛠️ DNS / Setup", msg: "Hi HyperHost, mujhe DNS / nameserver setup mein help chahiye." },
+];
+
+function waLink(msg: string) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+}
+
 /** Floating WhatsApp button + tooltip popup. WhatsApp only — no calls. */
 export function WhatsAppFab() {
   const [open, setOpen] = useState(false);
