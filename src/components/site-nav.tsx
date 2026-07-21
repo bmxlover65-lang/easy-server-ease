@@ -1,18 +1,21 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Menu, X, Phone } from "lucide-react";
-
-export const SUPPORT_PHONE = "+91 90652 10128";
-export const SUPPORT_PHONE_HREF = "tel:+919065210128";
+import { Menu, X, MessageCircle } from "lucide-react";
+import { WHATSAPP_HREF, WHATSAPP_DISPLAY } from "@/components/whatsapp-fab";
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2">
-      <div className="grid size-8 place-items-center rounded-lg bg-brand shadow-brand">
-        <div className="size-3.5 rotate-45 rounded-[3px] bg-white" />
-      </div>
+    <Link to="/" className="group flex items-center gap-2.5">
+      <span className="relative grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand-dark to-brand shadow-brand transition-transform group-hover:-rotate-6">
+        <svg viewBox="0 0 24 24" className="size-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+          <path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z" />
+          <path d="M12 22 L12 12" opacity="0.6" />
+          <path d="M12 12 L3 7" opacity="0.6" />
+          <path d="M12 12 L21 7" opacity="0.6" />
+        </svg>
+      </span>
       <span className={`text-lg font-extrabold tracking-tight sm:text-xl ${light ? "text-white" : "text-brand-dark"}`}>
-        HyperHost
+        Hyper<span className="text-brand">Host</span>
       </span>
     </Link>
   );
@@ -33,28 +36,37 @@ export function SiteNav() {
         <Logo />
         <div className="hidden items-center gap-7 md:flex">
           {NAV_LINKS.map((l) => (
-            <Link key={l.to} to={l.to} className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">
+            <Link
+              key={l.to}
+              to={l.to}
+              className="relative text-sm font-semibold text-ink-soft transition-colors hover:text-brand after:absolute after:bottom-[-6px] after:left-0 after:h-[2px] after:w-0 after:bg-brand after:transition-all hover:after:w-full"
+            >
               {l.label}
             </Link>
           ))}
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <a href={SUPPORT_PHONE_HREF} className="hidden items-center gap-1.5 text-sm font-semibold text-ink-soft transition-colors hover:text-brand lg:inline-flex">
-            <Phone className="size-3.5" /> {SUPPORT_PHONE}
+          <a
+            href={WHATSAPP_HREF}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-1.5 text-xs font-bold text-emerald-700 transition-all hover:bg-emerald-500 hover:text-white lg:inline-flex"
+          >
+            <MessageCircle className="size-3.5" /> WhatsApp
           </a>
           <Link to="/auth" className="hidden text-sm font-semibold text-ink-soft transition-colors hover:text-brand md:block">
             Login
           </Link>
           <Link
             to="/dashboard"
-            className="rounded-full bg-brand-dark px-4 py-2 text-xs font-bold text-white transition-all hover:bg-brand sm:px-5 sm:py-2.5 sm:text-sm"
+            className="rounded-full bg-brand-dark px-4 py-2 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-brand hover:shadow-brand sm:px-5 sm:py-2.5 sm:text-sm"
           >
             Client Portal
           </Link>
           <button
             aria-label="Toggle menu"
             onClick={() => setOpen((o) => !o)}
-            className="grid size-9 shrink-0 place-items-center rounded-lg border border-hairline text-brand-dark md:hidden"
+            className="grid size-9 shrink-0 place-items-center rounded-lg border border-hairline text-brand-dark transition-colors hover:border-brand hover:text-brand md:hidden"
           >
             {open ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
@@ -76,9 +88,17 @@ export function SiteNav() {
             <Link to="/auth" onClick={() => setOpen(false)} className="py-3 text-sm font-semibold text-ink-soft">
               Login
             </Link>
-            <a href={SUPPORT_PHONE_HREF} className="flex items-center gap-2 py-3 text-sm font-semibold text-brand">
-              <Phone className="size-4" /> {SUPPORT_PHONE}
+            <a
+              href={WHATSAPP_HREF}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-bold text-white shadow-md"
+            >
+              <MessageCircle className="size-4" /> Chat on WhatsApp
             </a>
+            <div className="pt-1 text-center text-[10px] font-semibold uppercase tracking-wider text-ink-mute">
+              WhatsApp only · calls not accepted
+            </div>
           </div>
         </div>
       )}
@@ -92,16 +112,25 @@ export function SiteFooter() {
       <div className="container-page py-10 text-sm text-ink-mute">
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
           <Logo />
-          <a href={SUPPORT_PHONE_HREF} className="inline-flex items-center gap-2 font-semibold text-brand-dark hover:text-brand">
-            <Phone className="size-4" /> 24×7 Support: {SUPPORT_PHONE}
+          <a
+            href={WHATSAPP_HREF}
+            target="_blank"
+            rel="noreferrer"
+            className="group inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-2 font-semibold text-emerald-700 transition-all hover:bg-emerald-500 hover:text-white"
+          >
+            <MessageCircle className="size-4" />
+            <span>24×7 WhatsApp: {WHATSAPP_DISPLAY}</span>
           </a>
           <p className="text-center">© {new Date().getFullYear()} HyperHost. All rights reserved.</p>
           <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
-            <Link to="/hosting" className="hover:text-brand">Hosting</Link>
-            <Link to="/vps" className="hover:text-brand">VPS</Link>
-            <Link to="/dns-guide" className="hover:text-brand">DNS</Link>
-            <Link to="/admin-login" className="text-ink-mute/60 hover:text-brand">Staff</Link>
+            <Link to="/hosting" className="transition-colors hover:text-brand">Hosting</Link>
+            <Link to="/vps" className="transition-colors hover:text-brand">VPS</Link>
+            <Link to="/dns-guide" className="transition-colors hover:text-brand">DNS</Link>
+            <Link to="/admin-login" className="text-ink-mute/60 transition-colors hover:text-brand">Staff</Link>
           </div>
+        </div>
+        <div className="mt-6 text-center text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute/70">
+          Support is WhatsApp-only — please chat instead of calling.
         </div>
       </div>
     </footer>
