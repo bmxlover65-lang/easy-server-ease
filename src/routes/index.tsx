@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { PLANS, inr, type Plan } from "@/lib/plans";
+import { WORLD_LAND_PATH } from "@/lib/world-map";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -654,17 +655,22 @@ function FeatureGrid() {
 /* -------------------------------- DATACENTERS -------------------------------- */
 
 function Datacenters() {
+  // lat/lon → equirectangular % on a 1000x500 map
+  const toXY = (lat: number, lon: number) => ({
+    left: `${((lon + 180) / 360) * 100}%`,
+    top: `${((90 - lat) / 180) * 100}%`,
+  });
   const nodes = [
-    { code: "BOM-01", city: "Mumbai", note: "Primary hub · 100 Gbps uplink", primary: true },
-    { code: "BLR-02", city: "Bengaluru", note: "South India · Low latency" },
-    { code: "DEL-01", city: "Delhi NCR", note: "North India gateway" },
-    { code: "SIN-01", city: "Singapore", note: "APAC edge" },
-    { code: "FRA-02", city: "Frankfurt", note: "EU distribution" },
-    { code: "NYC-03", city: "New York", note: "Americas edge" },
+    { code: "BOM-01", city: "Mumbai", note: "Primary hub · 100 Gbps uplink", lat: 19.07, lon: 72.87, primary: true },
+    { code: "BLR-02", city: "Bengaluru", note: "South India · Low latency", lat: 12.97, lon: 77.59 },
+    { code: "DEL-01", city: "Delhi NCR", note: "North India gateway", lat: 28.6, lon: 77.2 },
+    { code: "SIN-01", city: "Singapore", note: "APAC edge", lat: 1.35, lon: 103.8 },
+    { code: "FRA-02", city: "Frankfurt", note: "EU distribution", lat: 50.11, lon: 8.68 },
+    { code: "NYC-03", city: "New York", note: "Americas edge", lat: 40.71, lon: -74 },
   ];
   return (
     <section className="section-pad bg-white">
-      <div className="container-page grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-14">
+      <div className="container-page grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-14">
         <div>
           <div className="eyebrow">Global network</div>
           <h2 className="mt-3 h-section">Localized <span className="serif-accent text-brand">performance</span>.</h2>
@@ -682,47 +688,73 @@ function Datacenters() {
                   <div className="truncate text-xs text-ink-mute">{n.note}</div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
-                  <span className="size-1.5 rounded-full bg-emerald-500" /> <span className="hidden sm:inline">Online</span>
+                  <span className="relative flex size-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
+                  </span>
+                  <span className="hidden sm:inline">Online</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="relative order-first aspect-square overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark to-[oklch(0.28_0.06_265)] p-6 sm:p-8 lg:order-last">
-          <svg className="absolute inset-0 h-full w-full opacity-30" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
-                <circle cx="1" cy="1" r="1" fill="currentColor" className="text-white/40" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#dots)" />
-          </svg>
-          {[
-            { top: "58%", left: "62%", delay: "0s" },
-            { top: "70%", left: "60%", delay: ".4s" },
-            { top: "38%", left: "56%", delay: ".8s" },
-            { top: "62%", left: "70%", delay: "1.2s" },
-            { top: "34%", left: "44%", delay: ".2s" },
-            { top: "40%", left: "22%", delay: ".6s" },
-          ].map((n, i) => (
-            <div key={i} className="absolute" style={{ top: n.top, left: n.left }}>
-              <span className="absolute inset-0 -m-2 animate-ping rounded-full bg-brand-accent/50" style={{ animationDelay: n.delay }} />
-              <span className="relative block size-3 rounded-full bg-brand-accent shadow-[0_0_20px_var(--brand-accent)]" />
-            </div>
-          ))}
-          <div className="absolute bottom-4 left-4 right-4 rounded-xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur sm:bottom-6 sm:left-6 sm:right-6">
-            <div className="flex items-center justify-between text-white">
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-white/50">Total Network</div>
-                <div className="mt-1 font-mono text-base font-extrabold sm:text-lg">6 regions · 100 Gbps</div>
-              </div>
-              <Globe2 className="size-7 shrink-0 text-brand-accent sm:size-8" />
-            </div>
+        <div className="relative order-first overflow-hidden rounded-3xl border border-white/5 bg-gradient-to-br from-[oklch(0.18_0.05_265)] via-brand-dark to-[oklch(0.14_0.04_265)] p-5 shadow-[0_30px_80px_-30px_oklch(0.22_0.05_265/0.6)] sm:p-6 lg:order-last">
+          <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: "linear-gradient(to right, white 1px, transparent 1px), linear-gradient(to bottom, white 1px, transparent 1px)", backgroundSize: "44px 44px" }} />
+          <div className="relative flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">
+            <span className="font-mono">// hyperhost.net · anycast</span>
+            <span className="hidden items-center gap-1.5 font-mono text-emerald-400 sm:inline-flex">
+              <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> live
+            </span>
+          </div>
+
+          <div className="relative mt-3 aspect-[1000/500] w-full">
+            <svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid meet">
+              <path d={WORLD_LAND_PATH} fill="oklch(0.78 0.13 230 / 0.18)" stroke="oklch(0.78 0.13 230 / 0.4)" strokeWidth="0.4" strokeLinejoin="round" />
+              {nodes.slice(1).map((n, i) => {
+                const bx = ((72.87 + 180) / 360) * 1000;
+                const by = ((90 - 19.07) / 180) * 500;
+                const px = ((n.lon + 180) / 360) * 1000;
+                const py = ((90 - n.lat) / 180) * 500;
+                const mx = (bx + px) / 2;
+                const my = Math.min(by, py) - 60;
+                return (
+                  <path key={i} d={`M ${bx} ${by} Q ${mx} ${my} ${px} ${py}`} fill="none" stroke="oklch(0.78 0.13 230)" strokeOpacity="0.5" strokeWidth="1" strokeDasharray="3 4" />
+                );
+              })}
+            </svg>
+
+            {nodes.map((n) => {
+              const pos = toXY(n.lat, n.lon);
+              return (
+                <div key={n.code} className="group absolute -translate-x-1/2 -translate-y-1/2" style={pos}>
+                  <span className={`absolute inset-0 -m-3 animate-ping rounded-full ${n.primary ? "bg-white/50" : "bg-brand-accent/50"}`} />
+                  <span className={`relative block rounded-full ring-2 ring-white/25 ${n.primary ? "size-3.5 bg-white shadow-[0_0_24px_white]" : "size-2.5 bg-brand-accent shadow-[0_0_18px_var(--brand-accent)]"}`} />
+                  <div className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-black/70 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-white/90 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
+                    {n.code} · {n.city}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="relative mt-4 grid grid-cols-3 gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 backdrop-blur sm:p-4">
+            <Stat label="Regions" value="6" />
+            <Stat label="Uplink" value="100 Gbps" />
+            <Stat label="Latency" value="< 30 ms" accent />
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/50">{label}</div>
+      <div className={`mt-1 truncate font-mono text-sm font-extrabold sm:text-base ${accent ? "text-emerald-400" : "text-white"}`}>{value}</div>
+    </div>
   );
 }
 
