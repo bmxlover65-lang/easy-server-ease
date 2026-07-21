@@ -5,6 +5,7 @@ import {
   Headphones, ArrowRight, Server, Globe2, Lock, Activity, Star,
 } from "lucide-react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
+import { QuickPlanMatch } from "@/components/quick-plan-match";
 import { PLANS, inr, type Plan } from "@/lib/plans";
 import { WORLD_LAND_PATH } from "@/lib/world-map";
 
@@ -30,6 +31,7 @@ function Index() {
     <div className="min-h-screen bg-surface text-ink">
       <SiteNav />
       <Hero />
+      <QuickPlanMatch />
       <TrustBand />
       <TrustMarquee />
       <PricingSection />
