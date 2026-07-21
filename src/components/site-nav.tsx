@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, X, Phone } from "lucide-react";
+
+export const SUPPORT_PHONE = "+91 90652 10128";
+export const SUPPORT_PHONE_HREF = "tel:+919065210128";
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
