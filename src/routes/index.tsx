@@ -713,9 +713,9 @@ function Datacenters() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-6 lg:mt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-8">
+        <div className="mt-10 grid gap-6 lg:mt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start lg:gap-8">
           {/* MAP CARD */}
-          <div className="relative overflow-hidden rounded-3xl border border-hairline bg-gradient-to-br from-brand-dark via-brand-dark to-[oklch(0.16_0.05_265)] p-4 shadow-[0_30px_80px_-30px_oklch(0.22_0.05_265/0.55)] sm:p-6">
+          <div className="relative overflow-hidden rounded-3xl border border-hairline bg-gradient-to-br from-brand-dark via-brand-dark to-[oklch(0.16_0.05_265)] p-4 shadow-[0_30px_80px_-30px_oklch(0.22_0.05_265/0.55)] sm:p-6 lg:self-start">
             {/* dot pattern */}
             <div
               className="pointer-events-none absolute inset-0 opacity-[0.18]"
