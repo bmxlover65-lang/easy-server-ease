@@ -45,8 +45,100 @@
 
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Instrument Serif", "Plus Jakarta Sans", ui-serif, serif;
 
   --shadow-brand: 0 20px 45px -20px color-mix(in oklab, var(--brand) 55%, transparent);
+}
+
+/* ---------- Typography System ---------- */
+@utility container-page {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 80rem;
+  padding-inline: 1rem;
+  @media (min-width: 640px) { padding-inline: 1.5rem; }
+  @media (min-width: 1024px) { padding-inline: 2rem; }
+}
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--brand);
+}
+@utility h-display {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+  color: var(--brand-dark);
+  font-size: clamp(2.25rem, 6vw + 0.5rem, 4.75rem);
+}
+@utility h-section {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--brand-dark);
+  font-size: clamp(1.75rem, 3vw + 0.75rem, 3rem);
+}
+@utility h-card {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--brand-dark);
+  font-size: 1.125rem;
+}
+@utility serif-accent {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -0.01em;
+}
+@utility body-lg {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+@utility body-base {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+@utility section-pad {
+  padding-block: 4rem;
+  @media (min-width: 640px) { padding-block: 5rem; }
+  @media (min-width: 1024px) { padding-block: 6rem; }
+}
+@utility btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.9rem 1.5rem;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  background: var(--brand-dark);
+  color: #fff;
+  transition: all .2s ease;
+  box-shadow: var(--shadow-brand);
+  &:hover { background: var(--brand); transform: translateY(-1px); }
+}
+@utility btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.9rem 1.5rem;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  background: #fff;
+  color: var(--brand-dark);
+  border: 1px solid var(--hairline);
+  transition: all .2s ease;
+  &:hover { border-color: color-mix(in oklab, var(--brand) 40%, transparent); background: var(--surface-muted); }
 }
 
 :root {

@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   Check, Copy, ChevronDown, Cpu, HardDrive, Wifi, Shield, Zap, Terminal,
-  Headphones, ArrowRight, Server, Globe2, Clock, Award, Lock, Activity,
+  Headphones, ArrowRight, Server, Globe2, Lock, Activity, Star,
 } from "lucide-react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { PLANS, inr, type Plan } from "@/lib/plans";
@@ -21,13 +21,16 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+/* Annual = 20% off (2 months free effectively rounded) */
+const ANNUAL_DISCOUNT = 0.2;
+
 function Index() {
   return (
     <div className="min-h-screen bg-surface text-ink">
       <SiteNav />
       <Hero />
+      <TrustBand />
       <TrustMarquee />
-      <TechStrip />
       <PricingSection />
       <VpsSection />
       <ComparisonTable />
@@ -41,18 +44,50 @@ function Index() {
   );
 }
 
+/* ------------------------------ TRUST BAND ------------------------------- */
+
+function TrustBand() {
+  const stats = [
+    { k: "2,400+", v: "Active customers" },
+    { k: "99.99%", v: "Uptime last 12mo" },
+    { k: "< 60s", v: "Avg. provision time" },
+    { k: "4.9 / 5", v: "Google reviews" },
+  ];
+  return (
+    <section className="border-b border-hairline bg-white">
+      <div className="container-page grid grid-cols-2 gap-x-6 gap-y-8 py-10 sm:grid-cols-4 sm:py-12">
+        {stats.map((s, i) => (
+          <div
+            key={s.v}
+            className={`flex flex-col ${i > 0 ? "sm:border-l sm:border-hairline sm:pl-6" : ""}`}
+          >
+            <div className="text-2xl font-extrabold tracking-tight text-brand-dark sm:text-3xl">
+              {s.k}
+            </div>
+            <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-mute sm:text-[11px]">
+              {s.v}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /* ------------------------------ TRUST MARQUEE ------------------------------ */
 
 function TrustMarquee() {
   const items = ["cPanel", "LiteSpeed", "CloudLinux", "Imunify360", "JetBackup", "Cloudflare", "WordPress", "Softaculous", "KVM", "AlmaLinux"];
   return (
-    <div className="border-y border-hairline bg-white overflow-hidden">
-      <div className="mx-auto max-w-7xl px-6 py-6 lg:px-8 flex items-center gap-8">
-        <div className="shrink-0 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">Powered by</div>
-        <div className="relative flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-          <div className="flex gap-12 animate-[marquee_35s_linear_infinite] whitespace-nowrap">
+    <div className="border-b border-hairline bg-white overflow-hidden">
+      <div className="container-page flex items-center gap-6 py-5 sm:gap-8 sm:py-6">
+        <div className="shrink-0 text-[9px] font-bold uppercase tracking-[0.2em] text-ink-mute sm:text-[10px]">
+          Powered<br className="sm:hidden" /> by
+        </div>
+        <div className="relative flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+          <div className="flex gap-10 animate-[marquee_35s_linear_infinite] whitespace-nowrap sm:gap-12">
             {[...items, ...items].map((n, i) => (
-              <span key={i} className="text-lg font-black tracking-tight text-brand-dark/40 hover:text-brand-dark transition-colors">{n}</span>
+              <span key={i} className="text-base font-black tracking-tight text-brand-dark/40 hover:text-brand-dark transition-colors sm:text-lg">{n}</span>
             ))}
           </div>
         </div>
@@ -75,26 +110,24 @@ function ComparisonTable() {
     { f: "Free daily backups", hh: true, others: "Paid add-on" },
   ];
   return (
-    <section className="bg-white py-24">
-      <div className="mx-auto max-w-5xl px-6 lg:px-8">
+    <section className="section-pad bg-white">
+      <div className="container-page max-w-5xl">
         <SectionHeader eyebrow="Comparison" title="Why teams switch to HyperHost" sub="A quick side-by-side against typical Indian hosting providers." />
-        <div className="mt-12 overflow-hidden rounded-2xl border border-hairline">
-          <div className="grid grid-cols-[1.5fr_1fr_1fr] bg-surface-muted">
-            <div className="px-6 py-4 text-[11px] font-bold uppercase tracking-wider text-ink-mute">Feature</div>
-            <div className="px-6 py-4 text-center">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-brand">HyperHost</div>
-            </div>
-            <div className="px-6 py-4 text-center text-[11px] font-bold uppercase tracking-wider text-ink-mute">Typical host</div>
+        <div className="mt-10 overflow-hidden rounded-2xl border border-hairline sm:mt-12">
+          <div className="grid grid-cols-[1.4fr_1fr_1fr] bg-surface-muted">
+            <div className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-ink-mute sm:px-6 sm:py-4 sm:text-[11px]">Feature</div>
+            <div className="px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-brand sm:px-6 sm:py-4 sm:text-[11px]">HyperHost</div>
+            <div className="px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-ink-mute sm:px-6 sm:py-4 sm:text-[11px]">Typical host</div>
           </div>
           {rows.map((r, i) => (
-            <div key={r.f} className={`grid grid-cols-[1.5fr_1fr_1fr] items-center ${i % 2 ? "bg-surface/50" : "bg-white"}`}>
-              <div className="px-6 py-4 text-sm font-semibold text-brand-dark">{r.f}</div>
-              <div className="px-6 py-4 text-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-xs font-bold text-brand">
-                  <Check className="size-3" strokeWidth={3} /> Included
+            <div key={r.f} className={`grid grid-cols-[1.4fr_1fr_1fr] items-center ${i % 2 ? "bg-surface/50" : "bg-white"}`}>
+              <div className="px-4 py-3 text-xs font-semibold text-brand-dark sm:px-6 sm:py-4 sm:text-sm">{r.f}</div>
+              <div className="px-2 py-3 text-center sm:px-6 sm:py-4">
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-1 text-[10px] font-bold text-brand sm:gap-1.5 sm:px-3 sm:text-xs">
+                  <Check className="size-3" strokeWidth={3} /> <span className="hidden sm:inline">Included</span>
                 </span>
               </div>
-              <div className="px-6 py-4 text-center text-xs text-ink-mute">{r.others}</div>
+              <div className="px-2 py-3 text-center text-[11px] text-ink-mute sm:px-6 sm:py-4 sm:text-xs">{r.others}</div>
             </div>
           ))}
         </div>
@@ -112,13 +145,15 @@ function Testimonials() {
     { q: "Ran a Diwali flash sale on Storm Cloud — 12k concurrent users, zero downtime. This is what Indian hosting should look like.", n: "Arjun Kapoor", r: "CTO, LocalCart" },
   ];
   return (
-    <section className="bg-surface py-24">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <SectionHeader eyebrow="Customers" title="Built for developers &amp; teams" sub="2,400+ Indian creators run production workloads on HyperHost." />
-        <div className="mt-14 grid gap-6 md:grid-cols-3">
+    <section className="section-pad bg-surface">
+      <div className="container-page">
+        <SectionHeader eyebrow="Customers" title={<>Built for <span className="serif-accent text-brand">developers</span> &amp; teams</>} sub="2,400+ Indian creators run production workloads on HyperHost." />
+        <div className="mt-10 grid gap-5 sm:mt-14 sm:gap-6 md:grid-cols-3">
           {quotes.map((t) => (
-            <figure key={t.n} className="flex flex-col rounded-2xl border border-hairline bg-white p-8 transition-all hover:-translate-y-1 hover:shadow-xl">
-              <svg className="size-8 text-brand/30" viewBox="0 0 32 32" fill="currentColor"><path d="M10 8c-3.3 0-6 2.7-6 6v10h10V14H8c0-1.1.9-2 2-2V8zm14 0c-3.3 0-6 2.7-6 6v10h10V14h-6c0-1.1.9-2 2-2V8z"/></svg>
+            <figure key={t.n} className="flex flex-col rounded-2xl border border-hairline bg-white p-6 transition-all hover:-translate-y-1 hover:shadow-xl sm:p-8">
+              <div className="flex gap-0.5 text-brand-accent">
+                {[0,1,2,3,4].map((i) => <Star key={i} className="size-4 fill-current" />)}
+              </div>
               <blockquote className="mt-4 flex-1 text-[15px] leading-relaxed text-ink-soft">"{t.q}"</blockquote>
               <figcaption className="mt-6 border-t border-hairline pt-4">
                 <div className="text-sm font-bold text-brand-dark">{t.n}</div>
@@ -138,8 +173,8 @@ function Hero() {
   return (
     <header className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -left-40 top-20 h-[520px] w-[520px] rounded-full bg-brand/10 blur-3xl" />
-        <div className="absolute right-[-10%] top-40 h-[520px] w-[520px] rounded-full bg-brand-accent/10 blur-3xl" />
+        <div className="absolute -left-40 top-20 h-[420px] w-[420px] rounded-full bg-brand/10 blur-3xl lg:h-[520px] lg:w-[520px]" />
+        <div className="absolute right-[-10%] top-40 h-[420px] w-[420px] rounded-full bg-brand-accent/10 blur-3xl lg:h-[520px] lg:w-[520px]" />
         <svg className="absolute inset-0 h-full w-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -150,70 +185,65 @@ function Hero() {
         </svg>
       </div>
 
-      <div className="mx-auto max-w-7xl px-6 pt-14 pb-24 lg:px-8 lg:pt-20 lg:pb-28">
+      <div className="container-page pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-20 lg:pb-28">
         {/* Editorial top rail */}
-        <div className="mb-10 flex items-center justify-between border-b border-hairline pb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-mute">
+        <div className="mb-8 flex items-center justify-between gap-3 border-b border-hairline pb-3 font-mono text-[9px] uppercase tracking-[0.18em] text-ink-mute sm:mb-10 sm:pb-4 sm:text-[11px] sm:tracking-[0.2em]">
           <span>Doc / Home_01</span>
-          <span className="hidden sm:inline">Est. 2024 · Mumbai, IN</span>
+          <span className="hidden md:inline">Est. 2024 · Mumbai, IN</span>
           <span className="flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full bg-emerald-500" /> All systems operational
+            <span className="size-1.5 rounded-full bg-emerald-500" />
+            <span className="hidden xs:inline sm:inline">All systems operational</span>
+            <span className="xs:hidden sm:hidden">Online</span>
           </span>
         </div>
 
-        <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
           <div>
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-brand sm:mb-6 sm:text-[11px]">
               <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-75" />
                 <span className="relative inline-flex size-2 rounded-full bg-brand" />
               </span>
               India's fastest NVMe infrastructure
             </div>
-            <h1 className="text-[44px] font-extrabold leading-[0.98] tracking-[-0.03em] text-brand-dark sm:text-6xl lg:text-[76px]">
-              Deploy in <span className="italic font-black">seconds.</span>
+            <h1 className="h-display">
+              Deploy in <span className="serif-accent text-brand-dark">seconds.</span>
               <br />
-              Scale with <span className="relative inline-block text-brand">
+              Scale with{" "}
+              <span className="relative inline-block text-brand">
                 confidence
-                <svg className="absolute -bottom-2 left-0 h-3 w-full" viewBox="0 0 200 12" preserveAspectRatio="none">
+                <svg className="absolute -bottom-1.5 left-0 h-2.5 w-full sm:-bottom-2 sm:h-3" viewBox="0 0 200 12" preserveAspectRatio="none">
                   <path d="M2 8 Q 50 2, 100 6 T 198 6" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" />
                 </svg>
               </span>
               <span className="text-brand">.</span>
             </h1>
-            <p className="mt-8 max-w-xl text-lg leading-relaxed text-ink-soft">
+            <p className="mt-6 max-w-xl body-lg sm:mt-8">
               LiteSpeed-powered shared &amp; cloud hosting plus NVMe Gen4 root VPS —
               engineered for Indian developers. Instant provisioning, UPI billing,
-              cPanel &amp; full SSH. <span className="font-mono text-sm text-brand-dark">From ₹49/mo.</span>
+              cPanel &amp; full SSH.{" "}
+              <span className="font-mono text-sm text-brand-dark">From ₹49/mo.</span>
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link
-                to="/plan-finder"
-                className="group inline-flex items-center gap-2 rounded-xl bg-brand-dark px-7 py-4 font-bold text-white shadow-brand transition-all hover:-translate-y-0.5 hover:bg-brand"
-              >
+            <div className="mt-7 flex flex-wrap items-center gap-3 sm:mt-9 sm:gap-4">
+              <Link to="/plan-finder" className="btn-primary group">
                 Find my plan
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
-              <Link
-                to="/vps"
-                className="inline-flex items-center gap-2 rounded-xl border border-hairline bg-white px-7 py-4 font-bold text-brand-dark transition-all hover:border-brand/40 hover:bg-surface-muted"
-              >
+              <Link to="/vps" className="btn-secondary">
                 Compare VPS specs
               </Link>
-              <a href="#faq" className="ml-1 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-brand">
-                or read the FAQ <ArrowRight className="size-3.5" />
-              </a>
             </div>
 
-            <div className="mt-12 grid max-w-lg grid-cols-3 gap-4">
+            <div className="mt-10 grid max-w-lg grid-cols-3 gap-3 sm:mt-12 sm:gap-4">
               {[
                 { k: "99.99%", v: "Uptime SLA" },
                 { k: "< 60s", v: "Provisioning" },
-                { k: "24×7", v: "Human support" },
+                { k: "24×7", v: "Support" },
               ].map((s) => (
                 <div key={s.v} className="border-l-2 border-brand/40 pl-3">
-                  <div className="text-xl font-extrabold tracking-tight text-brand-dark">{s.k}</div>
-                  <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-mute">{s.v}</div>
+                  <div className="text-lg font-extrabold tracking-tight text-brand-dark sm:text-xl">{s.k}</div>
+                  <div className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-ink-mute sm:text-[10px]">{s.v}</div>
                 </div>
               ))}
             </div>
@@ -221,7 +251,6 @@ function Hero() {
 
           <div className="relative">
             <ServerConsole />
-            {/* Floating stat chips */}
             <div className="hidden lg:block absolute -left-6 top-16 rounded-xl border border-hairline bg-white p-3 shadow-xl">
               <div className="text-[9px] font-bold uppercase tracking-widest text-ink-mute">Latency</div>
               <div className="mt-0.5 font-mono text-sm font-black text-brand-dark">12 ms</div>
@@ -256,28 +285,27 @@ function ServerConsole() {
     <div className="relative">
       <div className="absolute -inset-6 rounded-[2rem] bg-gradient-to-tr from-brand/25 via-brand-accent/10 to-transparent blur-3xl" />
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-brand-dark shadow-2xl">
-        {/* Title bar */}
         <div className="flex items-center gap-2 border-b border-white/10 bg-white/5 px-4 py-2.5">
           <div className="size-2.5 rounded-full bg-red-500/70" />
           <div className="size-2.5 rounded-full bg-amber-500/70" />
           <div className="size-2.5 rounded-full bg-emerald-500/70" />
-          <div className="ml-3 font-mono text-[11px] tracking-wide text-white/40">
+          <div className="ml-3 truncate font-mono text-[10px] tracking-wide text-white/40 sm:text-[11px]">
             root@hyperhost-bom-01:~
           </div>
-          <div className="ml-auto flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-400 sm:text-[10px]">
             <span className="size-1.5 rounded-full bg-emerald-400" /> Online
           </div>
         </div>
 
-        <div className="space-y-4 p-5 font-mono text-[13px] leading-relaxed">
-          <div>
+        <div className="space-y-4 p-4 font-mono text-[12px] leading-relaxed sm:p-5 sm:text-[13px]">
+          <div className="break-all">
             <span className="text-brand-accent">$</span>{" "}
             <span className="text-white/80">hyperhost provision --plan vps-6c --region bom</span>
           </div>
-          <div className="text-emerald-400">✓ instance ready · 6 vCPU · 32 GB DDR4 · 500 GB NVMe</div>
+          <div className="text-emerald-400">✓ 6 vCPU · 32 GB DDR4 · 500 GB NVMe</div>
 
           <div className="grid grid-cols-2 gap-3">
-            <MetricTile label="CPU load" value={`${cpu}.${(tick * 3) % 10}%`} pct={cpu * 3} tone="brand" />
+            <MetricTile label="CPU" value={`${cpu}.${(tick * 3) % 10}%`} pct={cpu * 3} tone="brand" />
             <MetricTile label="NVMe I/O" value={`${io} MB/s`} pct={io} tone="accent" />
           </div>
 
@@ -288,11 +316,6 @@ function ServerConsole() {
             <FieldRow label="NS1" value="ns1.hyperhost.tech" />
             <FieldRow label="NS2" value="ns2.hyperhost.tech" last />
           </div>
-
-          <div className="flex items-center gap-2 text-white/60">
-            <span className="text-brand-accent">$</span>
-            <span className="inline-block h-4 w-2 animate-pulse bg-brand-accent/80" />
-          </div>
         </div>
       </div>
     </div>
@@ -302,15 +325,12 @@ function ServerConsole() {
 function MetricTile({ label, value, pct, tone }: { label: string; value: string; pct: number; tone: "brand" | "accent" }) {
   return (
     <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
-      <div className="flex items-baseline justify-between">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-white/40">{label}</div>
-        <div className={`text-sm font-bold ${tone === "brand" ? "text-brand-accent" : "text-emerald-300"}`}>{value}</div>
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="truncate text-[10px] font-bold uppercase tracking-wider text-white/40">{label}</div>
+        <div className={`shrink-0 text-xs font-bold sm:text-sm ${tone === "brand" ? "text-brand-accent" : "text-emerald-300"}`}>{value}</div>
       </div>
       <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
-        <div
-          className={`h-full transition-all duration-700 ${tone === "brand" ? "bg-brand" : "bg-brand-accent"}`}
-          style={{ width: `${Math.min(pct, 100)}%` }}
-        />
+        <div className={`h-full transition-all duration-700 ${tone === "brand" ? "bg-brand" : "bg-brand-accent"}`} style={{ width: `${Math.min(pct, 100)}%` }} />
       </div>
     </div>
   );
@@ -318,60 +338,72 @@ function MetricTile({ label, value, pct, tone }: { label: string; value: string;
 
 function FieldRow({ label, value, copyable, last }: { label: string; value: string; copyable?: boolean; last?: boolean }) {
   return (
-    <div className={`flex items-center justify-between py-1.5 ${last ? "" : "border-b border-white/5"}`}>
-      <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">{label}</span>
-      <span className="flex items-center gap-2 text-white/85">
-        {value}
-        {copyable && <Copy className="size-3 text-white/30" />}
+    <div className={`flex items-center justify-between gap-2 py-1.5 ${last ? "" : "border-b border-white/5"}`}>
+      <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-white/40">{label}</span>
+      <span className="flex min-w-0 items-center gap-2 text-white/85">
+        <span className="truncate">{value}</span>
+        {copyable && <Copy className="size-3 shrink-0 text-white/30" />}
       </span>
-    </div>
-  );
-}
-
-/* ------------------------------- TECH STRIP ------------------------------- */
-
-function TechStrip() {
-  const items = [
-    { k: "Technology", v: "LiteSpeed Enterprise" },
-    { k: "Storage", v: "PCIe Gen4 NVMe" },
-    { k: "Payments", v: "UPI · Cards · Netbanking" },
-    { k: "Control", v: "cPanel · SSH · KVM" },
-  ];
-  return (
-    <div className="border-y border-hairline bg-white">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-6 py-8 md:grid-cols-4 lg:px-8">
-        {items.map((i) => (
-          <div key={i.k} className="flex flex-col gap-1">
-            <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-mute">{i.k}</div>
-            <div className="text-sm font-bold text-brand-dark">{i.v}</div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
 
 /* ---------------------------------- PRICING ---------------------------------- */
 
+type Billing = "monthly" | "annual";
+
+function BillingToggle({ value, onChange }: { value: Billing; onChange: (v: Billing) => void }) {
+  return (
+    <div className="mt-6 flex flex-col items-center gap-2 sm:mt-8">
+      <div className="inline-flex items-center rounded-full border border-hairline bg-white p-1 shadow-sm">
+        {(["monthly", "annual"] as const).map((b) => (
+          <button
+            key={b}
+            onClick={() => onChange(b)}
+            className={`relative rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all sm:px-6 ${
+              value === b ? "bg-brand-dark text-white shadow-brand" : "text-ink-soft hover:text-brand-dark"
+            }`}
+          >
+            {b === "monthly" ? "Monthly" : "Annual"}
+            {b === "annual" && (
+              <span className="ml-2 rounded-full bg-brand-accent/90 px-1.5 py-0.5 text-[9px] font-black text-brand-dark">
+                −20%
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="text-[11px] text-ink-mute">
+        {value === "annual" ? "Save 2 months when paid yearly" : "Cancel any time"}
+      </div>
+    </div>
+  );
+}
+
+function priceFor(p: Plan, billing: Billing) {
+  return billing === "annual" ? Math.round(p.priceInr * (1 - ANNUAL_DISCOUNT)) : p.priceInr;
+}
+
 function PricingSection() {
   const [tab, setTab] = useState<"shared" | "cloud">("cloud");
+  const [billing, setBilling] = useState<Billing>("monthly");
   const list = PLANS.filter((p) => p.category === tab);
   return (
-    <section id="hosting" className="bg-surface py-24">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+    <section id="hosting" className="section-pad bg-surface">
+      <div className="container-page">
         <SectionHeader
           eyebrow="Web Hosting"
-          title="Pricing for every scale"
+          title={<>Pricing for <span className="serif-accent text-brand">every</span> scale</>}
           sub="Billed in INR. Transparent pricing. No hidden costs. Cancel anytime."
         />
 
-        <div className="mt-10 flex justify-center">
+        <div className="mt-8 flex justify-center sm:mt-10">
           <div className="inline-flex rounded-full border border-hairline bg-white p-1">
             {(["shared", "cloud"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`rounded-full px-5 py-2 text-xs font-bold uppercase tracking-wider transition-all ${
+                className={`rounded-full px-4 py-2 text-[11px] font-bold uppercase tracking-wider transition-all sm:px-5 sm:text-xs ${
                   tab === t ? "bg-brand-dark text-white shadow-brand" : "text-ink-soft hover:text-brand-dark"
                 }`}
               >
@@ -381,16 +413,19 @@ function PricingSection() {
           </div>
         </div>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {list.map((p) => <PlanCard key={p.id} plan={p} />)}
+        <BillingToggle value={billing} onChange={setBilling} />
+
+        <div className="mt-10 grid gap-5 sm:mt-12 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
+          {list.map((p) => <PlanCard key={p.id} plan={p} billing={billing} />)}
         </div>
       </div>
     </section>
   );
 }
 
-function PlanCard({ plan }: { plan: Plan }) {
+function PlanCard({ plan, billing }: { plan: Plan; billing: Billing }) {
   const featured = plan.popular;
+  const price = priceFor(plan, billing);
   return (
     <div
       className={`group relative flex flex-col rounded-2xl border p-6 transition-all ${
@@ -404,14 +439,22 @@ function PlanCard({ plan }: { plan: Plan }) {
           Most popular
         </div>
       )}
-      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand">{plan.category === "shared" ? "cPanel" : "Cloud NVMe"}</div>
-      <h3 className="mt-2 text-xl font-extrabold text-brand-dark">{plan.name}</h3>
+      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand">
+        {plan.category === "shared" ? "cPanel" : "Cloud NVMe"}
+      </div>
+      <h3 className="mt-2 h-card">{plan.name}</h3>
       <p className="mt-1 text-xs text-ink-mute">{plan.tagline}</p>
 
       <div className="mt-5 flex items-baseline gap-1">
-        <span className="text-4xl font-extrabold tracking-tight text-brand-dark">{inr(plan.priceInr)}</span>
+        <span className="text-[38px] font-extrabold leading-none tracking-tight text-brand-dark sm:text-4xl">{inr(price)}</span>
         <span className="text-sm text-ink-mute">/mo</span>
       </div>
+      {billing === "annual" && (
+        <div className="mt-1 flex items-center gap-2 text-[11px]">
+          <span className="text-ink-mute line-through">{inr(plan.priceInr)}</span>
+          <span className="rounded-full bg-brand/10 px-2 py-0.5 font-bold text-brand">Save 20%</span>
+        </div>
+      )}
 
       <div className="mt-5 grid grid-cols-2 gap-2 rounded-lg border border-hairline bg-surface-muted p-3 text-[11px]">
         <SpecCell label="Sites" value={String(plan.specs.websites ?? "—")} />
@@ -421,9 +464,11 @@ function PlanCard({ plan }: { plan: Plan }) {
       </div>
 
       <ul className="mt-5 flex-1 space-y-2">
-        {plan.features.slice(0, 5).map((f) => (
+        {plan.features.slice(0, 6).map((f) => (
           <li key={f} className="flex items-center gap-2 text-xs text-ink-soft">
-            <Check className="size-3.5 shrink-0 text-brand" strokeWidth={3} />
+            <span className="grid size-4 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
+              <Check className="size-2.5" strokeWidth={4} />
+            </span>
             {f}
           </li>
         ))}
@@ -432,13 +477,13 @@ function PlanCard({ plan }: { plan: Plan }) {
       <Link
         to="/checkout/$planId"
         params={{ planId: plan.id }}
-        className={`mt-6 rounded-lg py-3 text-center text-sm font-bold transition-all ${
+        className={`mt-6 rounded-xl py-3 text-center text-sm font-bold transition-all ${
           featured
             ? "bg-brand text-white hover:bg-brand-dark"
             : "border border-hairline text-brand-dark group-hover:border-brand group-hover:bg-brand group-hover:text-white"
         }`}
       >
-        Buy now
+        Get {plan.name.split(" ")[0]}
       </Link>
     </div>
   );
@@ -456,35 +501,55 @@ function SpecCell({ label, value }: { label: string; value: string }) {
 /* ---------------------------------- VPS ---------------------------------- */
 
 function VpsSection() {
+  const [billing, setBilling] = useState<Billing>("monthly");
   const vps = PLANS.filter((p) => p.category === "vps");
   return (
-    <section id="vps" className="relative bg-brand-dark py-24 text-white">
+    <section id="vps" className="section-pad relative overflow-hidden bg-brand-dark text-white">
       <div className="pointer-events-none absolute inset-0 opacity-30">
         <div className="absolute left-1/2 top-0 h-96 w-[600px] -translate-x-1/2 rounded-full bg-brand/30 blur-3xl" />
       </div>
-      <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
+      <div className="container-page relative">
         <div className="grid gap-6 md:grid-cols-2 md:items-end">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-accent">Premium VPS</div>
-            <h2 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-              Bare-metal power.<br />Cloud-grade flexibility.
+            <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+              Bare-metal power.<br />
+              <span className="serif-accent text-brand-accent">Cloud-grade</span> flexibility.
             </h2>
           </div>
-          <p className="text-white/60">
+          <p className="text-sm leading-relaxed text-white/60 sm:text-base">
             KVM virtualization on Intel Xeon Platinum. Dedicated vCPU, ECC RAM, NVMe Gen4 RAID-10 storage and a 1 Gbps port on every node. Deployed in Mumbai in under 60 seconds.
           </p>
         </div>
 
-        <div className="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {vps.map((p) => <VpsCard key={p.id} plan={p} />)}
+        <div className="mt-8 flex justify-center">
+          <div className="inline-flex items-center rounded-full border border-white/15 bg-white/5 p-1 backdrop-blur">
+            {(["monthly", "annual"] as const).map((b) => (
+              <button
+                key={b}
+                onClick={() => setBilling(b)}
+                className={`rounded-full px-4 py-2 text-[11px] font-bold uppercase tracking-wider transition-all sm:px-6 sm:text-xs ${
+                  billing === b ? "bg-brand-accent text-brand-dark" : "text-white/70 hover:text-white"
+                }`}
+              >
+                {b === "monthly" ? "Monthly" : "Annual"}
+                {b === "annual" && <span className="ml-2 text-[9px] font-black">−20%</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-10 grid gap-4 sm:mt-12 sm:gap-5 md:grid-cols-2 lg:grid-cols-4">
+          {vps.map((p) => <VpsCard key={p.id} plan={p} billing={billing} />)}
         </div>
       </div>
     </section>
   );
 }
 
-function VpsCard({ plan }: { plan: Plan }) {
+function VpsCard({ plan, billing }: { plan: Plan; billing: Billing }) {
   const featured = plan.popular;
+  const price = priceFor(plan, billing);
   return (
     <div
       className={`relative flex flex-col rounded-2xl border p-6 transition-all ${
@@ -503,9 +568,15 @@ function VpsCard({ plan }: { plan: Plan }) {
         <span className="text-[11px] font-bold uppercase tracking-wider">{plan.name}</span>
       </div>
       <div className="mt-4 flex items-baseline gap-1">
-        <span className="text-4xl font-extrabold tracking-tight">{inr(plan.priceInr)}</span>
+        <span className="text-[38px] font-extrabold leading-none tracking-tight sm:text-4xl">{inr(price)}</span>
         <span className="text-sm text-white/50">/mo</span>
       </div>
+      {billing === "annual" && (
+        <div className="mt-1 text-[11px] text-white/50">
+          <span className="line-through">{inr(plan.priceInr)}</span>
+          <span className="ml-2 font-bold text-brand-accent">Save 20%</span>
+        </div>
+      )}
       <p className="mt-1 text-xs text-white/50">{plan.tagline}</p>
 
       <div className="mt-5 space-y-2.5 border-t border-white/10 pt-5 text-sm">
@@ -515,10 +586,19 @@ function VpsCard({ plan }: { plan: Plan }) {
         <SpecRow icon={<Wifi className="size-3.5" />} label="B/W" value={`${plan.specs.bandwidthTb} TB @ 1 Gbps`} />
       </div>
 
+      <ul className="mt-5 flex-1 space-y-1.5">
+        {plan.features.slice(4, 8).map((f) => (
+          <li key={f} className="flex items-center gap-2 text-[12px] text-white/60">
+            <Check className="size-3 shrink-0 text-brand-accent" strokeWidth={3} />
+            {f}
+          </li>
+        ))}
+      </ul>
+
       <Link
         to="/checkout/$planId"
         params={{ planId: plan.id }}
-        className={`mt-6 rounded-lg py-3 text-center text-sm font-bold transition-all ${
+        className={`mt-6 rounded-xl py-3 text-center text-sm font-bold transition-all ${
           featured ? "bg-brand-accent text-brand-dark hover:brightness-110" : "bg-white/10 text-white hover:bg-white hover:text-brand-dark"
         }`}
       >
@@ -530,12 +610,12 @@ function VpsCard({ plan }: { plan: Plan }) {
 
 function SpecRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between gap-2">
       <span className="flex items-center gap-2 text-white/50">
         {icon}
         <span className="text-[11px] font-bold uppercase tracking-wider">{label}</span>
       </span>
-      <span className="font-mono text-[13px] text-white">{value}</span>
+      <span className="truncate font-mono text-[13px] text-white">{value}</span>
     </div>
   );
 }
@@ -552,17 +632,17 @@ function FeatureGrid() {
     { icon: Headphones, title: "Human support 24×7", body: "Real engineers on WhatsApp, ticket & email. First response under 5 minutes." },
   ];
   return (
-    <section className="bg-surface py-24">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <SectionHeader eyebrow="Platform" title="Engineered for uptime" sub="Every product on HyperHost inherits the same infrastructure — the difference is only in scale." />
-        <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline md:grid-cols-2 lg:grid-cols-3">
+    <section className="section-pad bg-surface">
+      <div className="container-page">
+        <SectionHeader eyebrow="Platform" title={<>Engineered for <span className="serif-accent text-brand">uptime</span></>} sub="Every product on HyperHost inherits the same infrastructure — the difference is only in scale." />
+        <div className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline sm:mt-14 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((it) => (
-            <div key={it.title} className="group bg-white p-8 transition-colors hover:bg-brand/[0.03]">
+            <div key={it.title} className="group bg-white p-6 transition-colors hover:bg-brand/[0.03] sm:p-8">
               <div className="grid size-11 place-items-center rounded-xl bg-brand/10 text-brand transition-colors group-hover:bg-brand group-hover:text-white">
                 <it.icon className="size-5" />
               </div>
-              <h3 className="mt-5 text-lg font-extrabold text-brand-dark">{it.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-soft">{it.body}</p>
+              <h3 className="mt-5 h-card">{it.title}</h3>
+              <p className="mt-2 body-base">{it.body}</p>
             </div>
           ))}
         </div>
@@ -583,12 +663,12 @@ function Datacenters() {
     { code: "NYC-03", city: "New York", note: "Americas edge" },
   ];
   return (
-    <section className="bg-white py-24">
-      <div className="mx-auto grid max-w-7xl gap-14 px-6 lg:grid-cols-2 lg:items-center lg:px-8">
+    <section className="section-pad bg-white">
+      <div className="container-page grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-14">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand">Global network</div>
-          <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-brand-dark sm:text-5xl">Localized performance.</h2>
-          <p className="mt-4 max-w-md text-ink-soft">
+          <div className="eyebrow">Global network</div>
+          <h2 className="mt-3 h-section">Localized <span className="serif-accent text-brand">performance</span>.</h2>
+          <p className="mt-4 max-w-md body-lg">
             Tier-IV certified datacenters positioned for &lt; 30 ms latency to every major Indian metro, plus global edges for international audiences.
           </p>
           <div className="mt-8 space-y-2.5">
@@ -601,15 +681,15 @@ function Datacenters() {
                   <div className="truncate font-bold text-brand-dark">{n.city}</div>
                   <div className="truncate text-xs text-ink-mute">{n.note}</div>
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
-                  <span className="size-1.5 rounded-full bg-emerald-500" /> Online
+                <div className="flex shrink-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
+                  <span className="size-1.5 rounded-full bg-emerald-500" /> <span className="hidden sm:inline">Online</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="relative aspect-square overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark to-[oklch(0.28_0.06_265)] p-8">
+        <div className="relative order-first aspect-square overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark to-[oklch(0.28_0.06_265)] p-6 sm:p-8 lg:order-last">
           <svg className="absolute inset-0 h-full w-full opacity-30" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
@@ -618,7 +698,6 @@ function Datacenters() {
             </defs>
             <rect width="100%" height="100%" fill="url(#dots)" />
           </svg>
-          {/* Node dots */}
           {[
             { top: "58%", left: "62%", delay: "0s" },
             { top: "70%", left: "60%", delay: ".4s" },
@@ -632,13 +711,13 @@ function Datacenters() {
               <span className="relative block size-3 rounded-full bg-brand-accent shadow-[0_0_20px_var(--brand-accent)]" />
             </div>
           ))}
-          <div className="absolute bottom-6 left-6 right-6 rounded-xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur">
+          <div className="absolute bottom-4 left-4 right-4 rounded-xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur sm:bottom-6 sm:left-6 sm:right-6">
             <div className="flex items-center justify-between text-white">
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-widest text-white/50">Total Network</div>
-                <div className="mt-1 font-mono text-lg font-extrabold">6 regions · 100 Gbps</div>
+                <div className="mt-1 font-mono text-base font-extrabold sm:text-lg">6 regions · 100 Gbps</div>
               </div>
-              <Globe2 className="size-8 text-brand-accent" />
+              <Globe2 className="size-7 shrink-0 text-brand-accent sm:size-8" />
             </div>
           </div>
         </div>
@@ -660,23 +739,23 @@ const faqs = [
 function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="faq" className="bg-surface py-24">
-      <div className="mx-auto max-w-3xl px-6 lg:px-8">
-        <SectionHeader eyebrow="FAQ" title="Common questions" sub="Everything you need to know before you deploy." />
-        <div className="mt-12 space-y-3">
+    <section id="faq" className="section-pad bg-surface">
+      <div className="container-page max-w-3xl">
+        <SectionHeader eyebrow="FAQ" title={<>Common <span className="serif-accent text-brand">questions</span></>} sub="Everything you need to know before you deploy." />
+        <div className="mt-10 space-y-3 sm:mt-12">
           {faqs.map((f, i) => {
             const isOpen = open === i;
             return (
               <div key={f.q} className={`overflow-hidden rounded-xl border transition-all ${isOpen ? "border-brand/40 bg-white shadow-sm" : "border-hairline bg-white"}`}>
                 <button
                   onClick={() => setOpen(isOpen ? null : i)}
-                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
                 >
-                  <span className="font-bold text-brand-dark">{f.q}</span>
+                  <span className="text-sm font-bold text-brand-dark sm:text-base">{f.q}</span>
                   <ChevronDown className={`size-4 shrink-0 text-ink-mute transition-transform ${isOpen ? "rotate-180 text-brand" : ""}`} />
                 </button>
                 {isOpen && (
-                  <div className="px-6 pb-6 text-sm leading-relaxed text-ink-soft">{f.a}</div>
+                  <div className="px-5 pb-5 text-sm leading-relaxed text-ink-soft sm:px-6 sm:pb-6">{f.a}</div>
                 )}
               </div>
             );
@@ -691,26 +770,27 @@ function Faq() {
 
 function CtaBand() {
   return (
-    <section className="relative overflow-hidden bg-brand-dark py-20 text-white">
+    <section className="relative overflow-hidden bg-brand-dark py-16 text-white sm:py-20">
       <div className="pointer-events-none absolute inset-0 opacity-40">
         <div className="absolute left-1/4 top-0 h-96 w-96 rounded-full bg-brand/40 blur-3xl" />
         <div className="absolute right-1/4 bottom-0 h-96 w-96 rounded-full bg-brand-accent/20 blur-3xl" />
       </div>
-      <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-8 px-6 text-center lg:px-8">
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-accent">
-          <Award className="size-3.5" /> 7-day money-back guarantee
+      <div className="container-page relative flex max-w-5xl flex-col items-center gap-6 text-center sm:gap-8">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-accent sm:text-[11px]">
+          7-day money-back guarantee
         </div>
-        <h2 className="max-w-3xl text-4xl font-extrabold tracking-tight sm:text-5xl">
-          Launch faster. Sleep better.<br />Hosting that gets out of your way.
+        <h2 className="max-w-3xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+          Launch faster. Sleep better.<br />
+          <span className="serif-accent text-brand-accent">Hosting</span> that gets out of your way.
         </h2>
-        <p className="max-w-xl text-white/60">
+        <p className="max-w-xl text-sm text-white/60 sm:text-base">
           Join 2,400+ Indian developers and businesses running production workloads on HyperHost.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Link to="/plan-finder" className="rounded-xl bg-white px-7 py-4 font-bold text-brand-dark shadow-2xl transition-transform hover:-translate-y-0.5">
+          <Link to="/plan-finder" className="rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-brand-dark shadow-2xl transition-transform hover:-translate-y-0.5 sm:px-7 sm:py-4 sm:text-base">
             Find my plan
           </Link>
-          <Link to="/hosting" className="rounded-xl border border-white/20 bg-white/5 px-7 py-4 font-bold text-white backdrop-blur transition-colors hover:bg-white/10">
+          <Link to="/hosting" className="rounded-xl border border-white/20 bg-white/5 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition-colors hover:bg-white/10 sm:px-7 sm:py-4 sm:text-base">
             Browse hosting
           </Link>
         </div>
@@ -721,12 +801,12 @@ function CtaBand() {
 
 /* --------------------------------- SHARED --------------------------------- */
 
-function SectionHeader({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {
+function SectionHeader({ eyebrow, title, sub }: { eyebrow: string; title: React.ReactNode; sub?: string }) {
   return (
     <div className="text-center">
-      <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand">{eyebrow}</div>
-      <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-brand-dark sm:text-5xl">{title}</h2>
-      {sub && <p className="mx-auto mt-4 max-w-2xl text-ink-soft">{sub}</p>}
+      <div className="eyebrow">{eyebrow}</div>
+      <h2 className="mt-3 h-section">{title}</h2>
+      {sub && <p className="mx-auto mt-4 max-w-2xl body-lg">{sub}</p>}
     </div>
   );
 }
