@@ -26,15 +26,109 @@ function Index() {
     <div className="min-h-screen bg-surface text-ink">
       <SiteNav />
       <Hero />
+      <TrustMarquee />
       <TechStrip />
       <PricingSection />
       <VpsSection />
+      <ComparisonTable />
       <FeatureGrid />
+      <Testimonials />
       <Datacenters />
       <Faq />
       <CtaBand />
       <SiteFooter />
     </div>
+  );
+}
+
+/* ------------------------------ TRUST MARQUEE ------------------------------ */
+
+function TrustMarquee() {
+  const items = ["cPanel", "LiteSpeed", "CloudLinux", "Imunify360", "JetBackup", "Cloudflare", "WordPress", "Softaculous", "KVM", "AlmaLinux"];
+  return (
+    <div className="border-y border-hairline bg-white overflow-hidden">
+      <div className="mx-auto max-w-7xl px-6 py-6 lg:px-8 flex items-center gap-8">
+        <div className="shrink-0 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">Powered by</div>
+        <div className="relative flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+          <div className="flex gap-12 animate-[marquee_35s_linear_infinite] whitespace-nowrap">
+            {[...items, ...items].map((n, i) => (
+              <span key={i} className="text-lg font-black tracking-tight text-brand-dark/40 hover:text-brand-dark transition-colors">{n}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <style>{`@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}`}</style>
+    </div>
+  );
+}
+
+/* ------------------------------ COMPARISON --------------------------------- */
+
+function ComparisonTable() {
+  const rows = [
+    { f: "NVMe Gen4 storage", hh: true, others: "SATA SSD" },
+    { f: "LiteSpeed Enterprise", hh: true, others: "Apache / Nginx" },
+    { f: "Mumbai datacenter", hh: true, others: "US / EU only" },
+    { f: "UPI + Autopay", hh: true, others: "Cards only" },
+    { f: "60-second provisioning", hh: true, others: "2–24 hours" },
+    { f: "WhatsApp support 24×7", hh: true, others: "Email only" },
+    { f: "Free daily backups", hh: true, others: "Paid add-on" },
+  ];
+  return (
+    <section className="bg-white py-24">
+      <div className="mx-auto max-w-5xl px-6 lg:px-8">
+        <SectionHeader eyebrow="Comparison" title="Why teams switch to HyperHost" sub="A quick side-by-side against typical Indian hosting providers." />
+        <div className="mt-12 overflow-hidden rounded-2xl border border-hairline">
+          <div className="grid grid-cols-[1.5fr_1fr_1fr] bg-surface-muted">
+            <div className="px-6 py-4 text-[11px] font-bold uppercase tracking-wider text-ink-mute">Feature</div>
+            <div className="px-6 py-4 text-center">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-brand">HyperHost</div>
+            </div>
+            <div className="px-6 py-4 text-center text-[11px] font-bold uppercase tracking-wider text-ink-mute">Typical host</div>
+          </div>
+          {rows.map((r, i) => (
+            <div key={r.f} className={`grid grid-cols-[1.5fr_1fr_1fr] items-center ${i % 2 ? "bg-surface/50" : "bg-white"}`}>
+              <div className="px-6 py-4 text-sm font-semibold text-brand-dark">{r.f}</div>
+              <div className="px-6 py-4 text-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-xs font-bold text-brand">
+                  <Check className="size-3" strokeWidth={3} /> Included
+                </span>
+              </div>
+              <div className="px-6 py-4 text-center text-xs text-ink-mute">{r.others}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------ TESTIMONIALS ------------------------------- */
+
+function Testimonials() {
+  const quotes = [
+    { q: "Migrated from Hostinger — LiteSpeed + NVMe cut our TTFB by 4×. Support responds on WhatsApp in minutes.", n: "Rohan Mehta", r: "Founder, ShopKart" },
+    { q: "The VPS deploys in literally 40 seconds. IP, panel, root password — all in the dashboard. Feels like DigitalOcean but INR-billed.", n: "Priya Sharma", r: "Full-stack dev, Bengaluru" },
+    { q: "Ran a Diwali flash sale on Storm Cloud — 12k concurrent users, zero downtime. This is what Indian hosting should look like.", n: "Arjun Kapoor", r: "CTO, LocalCart" },
+  ];
+  return (
+    <section className="bg-surface py-24">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        <SectionHeader eyebrow="Customers" title="Built for developers &amp; teams" sub="2,400+ Indian creators run production workloads on HyperHost." />
+        <div className="mt-14 grid gap-6 md:grid-cols-3">
+          {quotes.map((t) => (
+            <figure key={t.n} className="flex flex-col rounded-2xl border border-hairline bg-white p-8 transition-all hover:-translate-y-1 hover:shadow-xl">
+              <svg className="size-8 text-brand/30" viewBox="0 0 32 32" fill="currentColor"><path d="M10 8c-3.3 0-6 2.7-6 6v10h10V14H8c0-1.1.9-2 2-2V8zm14 0c-3.3 0-6 2.7-6 6v10h10V14h-6c0-1.1.9-2 2-2V8z"/></svg>
+              <blockquote className="mt-4 flex-1 text-[15px] leading-relaxed text-ink-soft">"{t.q}"</blockquote>
+              <figcaption className="mt-6 border-t border-hairline pt-4">
+                <div className="text-sm font-bold text-brand-dark">{t.n}</div>
+                <div className="text-xs text-ink-mute">{t.r}</div>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -56,7 +150,16 @@ function Hero() {
         </svg>
       </div>
 
-      <div className="mx-auto max-w-7xl px-6 pt-16 pb-24 lg:px-8 lg:pt-20 lg:pb-28">
+      <div className="mx-auto max-w-7xl px-6 pt-14 pb-24 lg:px-8 lg:pt-20 lg:pb-28">
+        {/* Editorial top rail */}
+        <div className="mb-10 flex items-center justify-between border-b border-hairline pb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-mute">
+          <span>Doc / Home_01</span>
+          <span className="hidden sm:inline">Est. 2024 · Mumbai, IN</span>
+          <span className="flex items-center gap-1.5">
+            <span className="size-1.5 rounded-full bg-emerald-500" /> All systems operational
+          </span>
+        </div>
+
         <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
           <div>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
@@ -66,18 +169,24 @@ function Hero() {
               </span>
               India's fastest NVMe infrastructure
             </div>
-            <h1 className="text-[44px] font-extrabold leading-[1.05] tracking-tight text-brand-dark sm:text-6xl lg:text-[68px]">
-              Deploy in seconds.
+            <h1 className="text-[44px] font-extrabold leading-[0.98] tracking-[-0.03em] text-brand-dark sm:text-6xl lg:text-[76px]">
+              Deploy in <span className="italic font-black">seconds.</span>
               <br />
-              Scale with <span className="text-brand">confidence.</span>
+              Scale with <span className="relative inline-block text-brand">
+                confidence
+                <svg className="absolute -bottom-2 left-0 h-3 w-full" viewBox="0 0 200 12" preserveAspectRatio="none">
+                  <path d="M2 8 Q 50 2, 100 6 T 198 6" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" />
+                </svg>
+              </span>
+              <span className="text-brand">.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">
+            <p className="mt-8 max-w-xl text-lg leading-relaxed text-ink-soft">
               LiteSpeed-powered shared &amp; cloud hosting plus NVMe Gen4 root VPS —
               engineered for Indian developers. Instant provisioning, UPI billing,
-              cPanel &amp; full SSH. From <b className="text-brand-dark">₹49/mo</b>.
+              cPanel &amp; full SSH. <span className="font-mono text-sm text-brand-dark">From ₹49/mo.</span>
             </p>
 
-            <div className="mt-9 flex flex-wrap gap-3">
+            <div className="mt-9 flex flex-wrap items-center gap-4">
               <Link
                 to="/plan-finder"
                 className="group inline-flex items-center gap-2 rounded-xl bg-brand-dark px-7 py-4 font-bold text-white shadow-brand transition-all hover:-translate-y-0.5 hover:bg-brand"
@@ -91,23 +200,43 @@ function Hero() {
               >
                 Compare VPS specs
               </Link>
+              <a href="#faq" className="ml-1 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-brand">
+                or read the FAQ <ArrowRight className="size-3.5" />
+              </a>
             </div>
 
-            <div className="mt-10 grid max-w-md grid-cols-3 gap-4">
+            <div className="mt-12 grid max-w-lg grid-cols-3 gap-4">
               {[
                 { k: "99.99%", v: "Uptime SLA" },
                 { k: "< 60s", v: "Provisioning" },
                 { k: "24×7", v: "Human support" },
               ].map((s) => (
-                <div key={s.v} className="border-l border-hairline pl-3">
-                  <div className="text-lg font-extrabold text-brand-dark">{s.k}</div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-mute">{s.v}</div>
+                <div key={s.v} className="border-l-2 border-brand/40 pl-3">
+                  <div className="text-xl font-extrabold tracking-tight text-brand-dark">{s.k}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-mute">{s.v}</div>
                 </div>
               ))}
             </div>
           </div>
 
-          <ServerConsole />
+          <div className="relative">
+            <ServerConsole />
+            {/* Floating stat chips */}
+            <div className="hidden lg:block absolute -left-6 top-16 rounded-xl border border-hairline bg-white p-3 shadow-xl">
+              <div className="text-[9px] font-bold uppercase tracking-widest text-ink-mute">Latency</div>
+              <div className="mt-0.5 font-mono text-sm font-black text-brand-dark">12 ms</div>
+              <div className="mt-1 flex items-end gap-0.5 h-4">
+                {[3,5,4,6,5,7,6,8,7,9].map((h,i)=>(<div key={i} className="w-1 rounded-sm bg-brand" style={{height:`${h*2}px`}}/>))}
+              </div>
+            </div>
+            <div className="hidden lg:flex absolute -right-4 bottom-10 items-center gap-2 rounded-full border border-hairline bg-white px-4 py-2 shadow-xl">
+              <span className="grid size-6 place-items-center rounded-full bg-emerald-500 text-white text-xs font-bold">✓</span>
+              <div>
+                <div className="text-[9px] font-bold uppercase tracking-widest text-ink-mute">Payment</div>
+                <div className="text-xs font-black text-brand-dark">UPI verified</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </header>
