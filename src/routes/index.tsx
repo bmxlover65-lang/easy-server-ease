@@ -186,7 +186,7 @@ function Hero() {
         </svg>
       </div>
 
-      <div className="container-page pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-20 lg:pb-28">
+      <div className="container-page pt-5 pb-16 sm:pt-6 sm:pb-20 lg:pt-8 lg:pb-28">
         {/* Editorial top rail */}
         <div className="mb-8 flex items-center justify-between gap-3 border-b border-hairline pb-3 font-mono text-[9px] uppercase tracking-[0.18em] text-ink-mute sm:mb-10 sm:pb-4 sm:text-[11px] sm:tracking-[0.2em]">
           <span>Doc / Home_01</span>
