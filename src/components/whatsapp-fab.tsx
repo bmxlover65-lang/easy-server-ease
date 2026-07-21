@@ -8,6 +8,17 @@ const DEFAULT_MSG = "Hi HyperHost 👋, I need help with hosting/VPS.";
 export const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(DEFAULT_MSG)}`;
 export { WHATSAPP_DISPLAY, WHATSAPP_NUMBER };
 
+const QUICK_TEMPLATES: { label: string; msg: string }[] = [
+  { label: "🚀 Buy VPS", msg: "Hi HyperHost, I want to buy a VPS plan. Please guide me." },
+  { label: "🌐 Shared Hosting", msg: "Hi HyperHost, I'm interested in shared hosting. Kaunsa plan best rahega?" },
+  { label: "💳 Payment help", msg: "Hi HyperHost, mujhe payment/UPI ke baare mein help chahiye." },
+  { label: "🛠️ DNS / Setup", msg: "Hi HyperHost, mujhe DNS / nameserver setup mein help chahiye." },
+];
+
+function waLink(msg: string) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+}
+
 /** Floating WhatsApp button + tooltip popup. WhatsApp only — no calls. */
 export function WhatsAppFab() {
   const [open, setOpen] = useState(false);
@@ -46,7 +57,20 @@ export function WhatsAppFab() {
           </div>
           <div className="bg-[#ECE5DD]/60 px-4 py-4">
             <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-[13px] text-ink-soft shadow-sm">
-              Hey! 👋 Choose hosting, VPS billing, DNS setup — hum WhatsApp par turant reply karte hain.
+              Hey! 👋 Ek topic choose karein — hum turant WhatsApp par reply karenge.
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-1.5">
+              {QUICK_TEMPLATES.map((t) => (
+                <a
+                  key={t.label}
+                  href={waLink(t.msg)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-lg border border-emerald-500/25 bg-white px-2.5 py-2 text-left text-[11px] font-semibold text-brand-dark shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500 hover:text-emerald-700"
+                >
+                  {t.label}
+                </a>
+              ))}
             </div>
             <div className="mt-3 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
               WhatsApp only — voice calls are not accepted. Chat karein for fastest response.
