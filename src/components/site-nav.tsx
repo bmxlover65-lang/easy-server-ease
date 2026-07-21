@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, X, Phone } from "lucide-react";
+
+export const SUPPORT_PHONE = "+91 90652 10128";
+export const SUPPORT_PHONE_HREF = "tel:+919065210128";
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -36,6 +39,9 @@ export function SiteNav() {
           ))}
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
+          <a href={SUPPORT_PHONE_HREF} className="hidden items-center gap-1.5 text-sm font-semibold text-ink-soft transition-colors hover:text-brand lg:inline-flex">
+            <Phone className="size-3.5" /> {SUPPORT_PHONE}
+          </a>
           <Link to="/auth" className="hidden text-sm font-semibold text-ink-soft transition-colors hover:text-brand md:block">
             Login
           </Link>
@@ -70,6 +76,9 @@ export function SiteNav() {
             <Link to="/auth" onClick={() => setOpen(false)} className="py-3 text-sm font-semibold text-ink-soft">
               Login
             </Link>
+            <a href={SUPPORT_PHONE_HREF} className="flex items-center gap-2 py-3 text-sm font-semibold text-brand">
+              <Phone className="size-4" /> {SUPPORT_PHONE}
+            </a>
           </div>
         </div>
       )}
@@ -83,6 +92,9 @@ export function SiteFooter() {
       <div className="container-page py-10 text-sm text-ink-mute">
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
           <Logo />
+          <a href={SUPPORT_PHONE_HREF} className="inline-flex items-center gap-2 font-semibold text-brand-dark hover:text-brand">
+            <Phone className="size-4" /> 24×7 Support: {SUPPORT_PHONE}
+          </a>
           <p className="text-center">© {new Date().getFullYear()} HyperHost. All rights reserved.</p>
           <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
             <Link to="/hosting" className="hover:text-brand">Hosting</Link>
