@@ -1,552 +1,439 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
-  Zap,
-  ShieldCheck,
-  Server,
-  Globe2,
-  Cpu,
-  HardDrive,
-  Wifi,
-  Headphones,
-  Check,
-  Copy,
-  ArrowRight,
-  Lock,
-  CreditCard,
-  Terminal,
-  MonitorCog,
+  Check, Copy, ChevronDown, Cpu, HardDrive, Wifi, Shield, Zap, Terminal,
+  Headphones, ArrowRight, Server, Globe2, Clock, Award, Lock, Activity,
 } from "lucide-react";
+import { SiteNav, SiteFooter } from "@/components/site-nav";
+import { PLANS, inr, type Plan } from "@/lib/plans";
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "HyperHost — NVMe Cloud, cPanel & VPS Hosting in India" },
+      { name: "description", content: "Deploy in 60 seconds. LiteSpeed + NVMe Gen4 shared, cloud and VPS hosting from ₹49/mo. Mumbai datacenter, UPI billing, cPanel & full root access." },
+      { property: "og:title", content: "HyperHost — Premium NVMe & VPS Hosting" },
+      { property: "og:description", content: "cPanel, Cloud NVMe and Root VPS hosting engineered for Indian developers. From ₹49/mo, UPI accepted." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-type Plan = {
-  tag: string;
-  name: string;
-  price: string;
-  featured?: boolean;
-  features: string[];
-  cta: string;
-};
-
-const hostingPlans: Plan[] = [
-  {
-    tag: "Beginner",
-    name: "Web Starter",
-    price: "$4.99",
-    features: [
-      "1 Website & Domain",
-      "10 GB NVMe Storage",
-      "Free SSL Certificate",
-      "cPanel + 1-click WordPress",
-      "Weekly Backups",
-    ],
-    cta: "Order Hosting",
-  },
-  {
-    tag: "Most Popular",
-    name: "Web Business",
-    price: "$8.99",
-    featured: true,
-    features: [
-      "Unlimited Websites",
-      "100 GB NVMe Storage",
-      "Free SSL + Free Domain",
-      "Daily Backups & Staging",
-      "Priority Email Support",
-    ],
-    cta: "Order Hosting",
-  },
-  {
-    tag: "Agency",
-    name: "Web Cloud",
-    price: "$16.99",
-    features: [
-      "Unlimited Websites",
-      "250 GB NVMe Storage",
-      "Dedicated IP + SSL",
-      "Free CDN & Malware Scan",
-      "24/7 Priority Support",
-    ],
-    cta: "Order Hosting",
-  },
-];
-
-type VpsPlan = {
-  name: string;
-  price: string;
-  cpu: string;
-  ram: string;
-  disk: string;
-  bandwidth: string;
-  location: string;
-  featured?: boolean;
-};
-
-const vpsPlans: VpsPlan[] = [
-  {
-    name: "Cloud VPS 1",
-    price: "$5.99",
-    cpu: "1 vCPU",
-    ram: "2 GB RAM",
-    disk: "50 GB NVMe",
-    bandwidth: "2 TB Transfer",
-    location: "US / EU / IN",
-  },
-  {
-    name: "Cloud VPS 2",
-    price: "$12.50",
-    cpu: "2 vCPU",
-    ram: "4 GB RAM",
-    disk: "100 GB NVMe",
-    bandwidth: "4 TB Transfer",
-    location: "US / EU / IN / SG",
-    featured: true,
-  },
-  {
-    name: "Cloud VPS 4",
-    price: "$24.99",
-    cpu: "4 vCPU",
-    ram: "8 GB RAM",
-    disk: "200 GB NVMe",
-    bandwidth: "6 TB Transfer",
-    location: "US / EU / IN / SG",
-  },
-  {
-    name: "Cloud VPS 8",
-    price: "$45.00",
-    cpu: "8 vCPU",
-    ram: "16 GB RAM",
-    disk: "400 GB NVMe",
-    bandwidth: "10 TB Transfer",
-    location: "US / EU / IN / SG / JP",
-  },
-];
-
-const features = [
-  {
-    icon: Zap,
-    title: "Instant Activation",
-    body: "Servers are provisioned within 60 seconds of payment. Login details land in your inbox automatically.",
-  },
-  {
-    icon: Terminal,
-    title: "Full Root / SSH Access",
-    body: "Complete control over your VPS. Install any OS, run any stack, reboot from the client area.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "DDoS Protected",
-    body: "Every node sits behind enterprise-grade DDoS filtering with automatic mitigation.",
-  },
-  {
-    icon: Headphones,
-    title: "24 / 7 Human Support",
-    body: "Real engineers on WhatsApp, email and ticket — average first response under 5 minutes.",
-  },
-];
-
-const datacenters = [
-  { city: "Mumbai", code: "BOM-1", latency: "12 ms" },
-  { city: "Singapore", code: "SIN-1", latency: "18 ms" },
-  { city: "Frankfurt", code: "FRA-2", latency: "22 ms" },
-  { city: "New York", code: "NYC-3", latency: "14 ms" },
-  { city: "London", code: "LHR-1", latency: "20 ms" },
-  { city: "Tokyo", code: "TYO-2", latency: "24 ms" },
-];
-
-const faqs = [
-  {
-    q: "How fast will I receive my hosting or VPS details?",
-    a: "The moment your payment is confirmed. Login URL, username, password, server IP and nameservers are emailed instantly and also visible in your client area.",
-  },
-  {
-    q: "Do I get full root access on the VPS?",
-    a: "Yes. Every VPS ships with full root / SSH access, a dedicated IPv4, and free IPv6. Reinstall or reboot anytime from the panel.",
-  },
-  {
-    q: "Which payment methods do you accept?",
-    a: "UPI, Net Banking, Credit / Debit cards, PayPal and USDT / crypto. All checkouts are secured with 3D-Secure and SSL.",
-  },
-  {
-    q: "Is there a money-back guarantee?",
-    a: "Yes. 7-day money-back on shared hosting and 48-hour money-back on VPS if you are not satisfied.",
-  },
-];
-
 function Index() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Nav />
+    <div className="min-h-screen bg-surface text-ink">
+      <SiteNav />
       <Hero />
-      <StatsStrip />
-      <HostingPricing />
+      <TechStrip />
+      <PricingSection />
       <VpsSection />
       <FeatureGrid />
       <Datacenters />
       <Faq />
       <CtaBand />
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }
 
-function Logo({ light = false }: { light?: boolean }) {
-  return (
-    <div className="flex items-center gap-2">
-      <div className="grid size-8 place-items-center rounded-lg bg-brand shadow-brand">
-        <div className="size-3.5 rotate-45 rounded-[3px] bg-white" />
-      </div>
-      <span className={`text-xl font-extrabold tracking-tight ${light ? "text-white" : "text-brand-dark"}`}>
-        HyperHost
-      </span>
-    </div>
-  );
-}
-
-function Nav() {
-  return (
-    <nav className="sticky top-0 z-50 border-b border-hairline bg-white/80 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-8">
-        <Logo />
-        <div className="hidden items-center gap-7 md:flex">
-          <Link to="/hosting" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">Web Hosting</Link>
-          <Link to="/vps" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">Cloud VPS</Link>
-          <Link to="/plan-finder" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">Plan Finder</Link>
-          <Link to="/dns-guide" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">DNS Guide</Link>
-          <a href="#faq" className="text-sm font-semibold text-ink-soft transition-colors hover:text-brand">FAQ</a>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link
-            to="/auth"
-            className="hidden text-sm font-semibold text-ink-soft transition-colors hover:text-brand sm:block"
-          >
-            Login
-          </Link>
-          <Link
-            to="/dashboard"
-            className="rounded-full bg-brand-dark px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-brand"
-          >
-            Client Portal
-          </Link>
-        </div>
-      </div>
-    </nav>
-  );
-}
+/* ---------------------------------- HERO ---------------------------------- */
 
 function Hero() {
   return (
     <header className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -left-40 top-10 h-96 w-96 rounded-full bg-brand/10 blur-3xl" />
-        <div className="absolute right-0 top-40 h-[520px] w-[520px] rounded-full bg-brand-accent/10 blur-3xl" />
+        <div className="absolute -left-40 top-20 h-[520px] w-[520px] rounded-full bg-brand/10 blur-3xl" />
+        <div className="absolute right-[-10%] top-40 h-[520px] w-[520px] rounded-full bg-brand-accent/10 blur-3xl" />
+        <svg className="absolute inset-0 h-full w-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" strokeWidth="1" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid)" />
+        </svg>
       </div>
-      <div className="mx-auto max-w-7xl px-6 py-20 lg:px-8 lg:py-28">
-        <div className="grid items-center gap-16 lg:grid-cols-2">
+
+      <div className="mx-auto max-w-7xl px-6 pt-16 pb-24 lg:px-8 lg:pt-20 lg:pb-28">
+        <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
           <div>
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-brand/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-brand">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
               <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-75" />
                 <span className="relative inline-flex size-2 rounded-full bg-brand" />
               </span>
-              High Performance VPS Nodes
+              India's fastest NVMe infrastructure
             </div>
-            <h1 className="text-5xl font-extrabold leading-[1.05] tracking-tight text-brand-dark sm:text-6xl lg:text-[68px]">
-              Fastest Hosting for <span className="text-brand">Modern Creators.</span>
+            <h1 className="text-[44px] font-extrabold leading-[1.05] tracking-tight text-brand-dark sm:text-6xl lg:text-[68px]">
+              Deploy in seconds.
+              <br />
+              Scale with <span className="text-brand">confidence.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">
-              Instantly deploy VPS and Web Hosting. No more waiting — get your server IP,
-              login credentials and nameservers delivered the moment you pay.
+              LiteSpeed-powered shared &amp; cloud hosting plus NVMe Gen4 root VPS —
+              engineered for Indian developers. Instant provisioning, UPI billing,
+              cPanel &amp; full SSH. From <b className="text-brand-dark">₹49/mo</b>.
             </p>
-            <div className="mt-10 flex flex-wrap gap-4">
-              <Link
-                to="/hosting"
-                className="rounded-xl bg-brand px-8 py-4 font-bold text-white shadow-brand transition-all hover:-translate-y-0.5"
-              >
-                Get Started Now
-              </Link>
+
+            <div className="mt-9 flex flex-wrap gap-3">
               <Link
                 to="/plan-finder"
-                className="rounded-xl border border-hairline bg-white px-8 py-4 font-bold text-brand-dark transition-all hover:bg-surface-muted"
+                className="group inline-flex items-center gap-2 rounded-xl bg-brand-dark px-7 py-4 font-bold text-white shadow-brand transition-all hover:-translate-y-0.5 hover:bg-brand"
               >
-                Find My Plan
+                Find my plan
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <Link
+                to="/vps"
+                className="inline-flex items-center gap-2 rounded-xl border border-hairline bg-white px-7 py-4 font-bold text-brand-dark transition-all hover:border-brand/40 hover:bg-surface-muted"
+              >
+                Compare VPS specs
               </Link>
             </div>
-            <div className="mt-10 flex flex-wrap items-center gap-6 text-xs font-semibold uppercase tracking-wider text-ink-mute">
-              <div className="flex items-center gap-2">
-                <Check className="size-4 text-brand" /> 99.9% Uptime SLA
-              </div>
-              <div className="flex items-center gap-2">
-                <Check className="size-4 text-brand" /> 7-Day Refund
-              </div>
-              <div className="flex items-center gap-2">
-                <Check className="size-4 text-brand" /> Free Migration
-              </div>
+
+            <div className="mt-10 grid max-w-md grid-cols-3 gap-4">
+              {[
+                { k: "99.99%", v: "Uptime SLA" },
+                { k: "< 60s", v: "Provisioning" },
+                { k: "24×7", v: "Human support" },
+              ].map((s) => (
+                <div key={s.v} className="border-l border-hairline pl-3">
+                  <div className="text-lg font-extrabold text-brand-dark">{s.k}</div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-mute">{s.v}</div>
+                </div>
+              ))}
             </div>
           </div>
 
-          <div className="relative">
-            <div className="absolute -inset-4 bg-gradient-to-tr from-brand/20 to-transparent blur-3xl" />
-            <CredentialsCard />
-          </div>
+          <ServerConsole />
         </div>
       </div>
     </header>
   );
 }
 
-function CredentialsCard() {
+function ServerConsole() {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 1400);
+    return () => clearInterval(id);
+  }, []);
+  const cpu = 12 + (tick % 5) * 2;
+  const io = 62 + (tick % 3) * 6;
+
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-brand-dark p-1 shadow-2xl">
-      <div className="rounded-[14px] bg-brand-dark/95 p-6">
-        <div className="mb-8 flex items-center justify-between">
-          <div className="flex gap-1.5">
-            <div className="size-3 rounded-full bg-red-500/40" />
-            <div className="size-3 rounded-full bg-amber-500/40" />
-            <div className="size-3 rounded-full bg-emerald-500/40" />
+    <div className="relative">
+      <div className="absolute -inset-6 rounded-[2rem] bg-gradient-to-tr from-brand/25 via-brand-accent/10 to-transparent blur-3xl" />
+      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-brand-dark shadow-2xl">
+        {/* Title bar */}
+        <div className="flex items-center gap-2 border-b border-white/10 bg-white/5 px-4 py-2.5">
+          <div className="size-2.5 rounded-full bg-red-500/70" />
+          <div className="size-2.5 rounded-full bg-amber-500/70" />
+          <div className="size-2.5 rounded-full bg-emerald-500/70" />
+          <div className="ml-3 font-mono text-[11px] tracking-wide text-white/40">
+            root@hyperhost-bom-01:~
           </div>
-          <span className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
-            Provisioning Complete
-          </span>
+          <div className="ml-auto flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+            <span className="size-1.5 rounded-full bg-emerald-400" /> Online
+          </div>
         </div>
 
-        <div className="space-y-5">
-          <Field label="Instance IP Address">
-            <span className="font-mono text-brand-accent">203.0.113.42</span>
-            <button className="flex items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-white">
-              <Copy className="size-3" /> COPY
-            </button>
-          </Field>
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="Username" simple>
-              <span className="font-mono text-sm text-white">root_admin</span>
-            </Field>
-            <Field label="Password" simple>
-              <span className="font-mono text-sm text-white">••••••••••••</span>
-            </Field>
+        <div className="space-y-4 p-5 font-mono text-[13px] leading-relaxed">
+          <div>
+            <span className="text-brand-accent">$</span>{" "}
+            <span className="text-white/80">hyperhost provision --plan vps-6c --region bom</span>
           </div>
-          <Field label="Nameservers" column>
-            <div className="font-mono text-xs text-slate-300">ns1.hyperhost.tech</div>
-            <div className="font-mono text-xs text-slate-300">ns2.hyperhost.tech</div>
-          </Field>
-          <Field label="Login URL" simple>
-            <span className="font-mono text-sm text-brand-accent">panel.hyperhost.tech</span>
-          </Field>
+          <div className="text-emerald-400">✓ instance ready · 6 vCPU · 32 GB DDR4 · 500 GB NVMe</div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <MetricTile label="CPU load" value={`${cpu}.${(tick * 3) % 10}%`} pct={cpu * 3} tone="brand" />
+            <MetricTile label="NVMe I/O" value={`${io} MB/s`} pct={io} tone="accent" />
+          </div>
+
+          <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+            <FieldRow label="IP" value="203.0.113.42" copyable />
+            <FieldRow label="USER" value="root" />
+            <FieldRow label="PASS" value="•••••••••••••" />
+            <FieldRow label="NS1" value="ns1.hyperhost.tech" />
+            <FieldRow label="NS2" value="ns2.hyperhost.tech" last />
+          </div>
+
+          <div className="flex items-center gap-2 text-white/60">
+            <span className="text-brand-accent">$</span>
+            <span className="inline-block h-4 w-2 animate-pulse bg-brand-accent/80" />
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function Field({
-  label,
-  children,
-  simple = false,
-  column = false,
-}: {
-  label: string;
-  children: React.ReactNode;
-  simple?: boolean;
-  column?: boolean;
-}) {
+function MetricTile({ label, value, pct, tone }: { label: string; value: string; pct: number; tone: "brand" | "accent" }) {
   return (
-    <div className="space-y-2">
-      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</label>
-      <div
-        className={`rounded-lg border border-white/10 bg-white/5 p-3 ${
-          simple ? "" : column ? "space-y-1" : "flex items-center justify-between"
-        }`}
-      >
-        {children}
+    <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+      <div className="flex items-baseline justify-between">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-white/40">{label}</div>
+        <div className={`text-sm font-bold ${tone === "brand" ? "text-brand-accent" : "text-emerald-300"}`}>{value}</div>
+      </div>
+      <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
+        <div
+          className={`h-full transition-all duration-700 ${tone === "brand" ? "bg-brand" : "bg-brand-accent"}`}
+          style={{ width: `${Math.min(pct, 100)}%` }}
+        />
       </div>
     </div>
   );
 }
 
-function StatsStrip() {
-  const stats = [
-    { v: "99.9%", l: "Uptime SLA" },
-    { v: "60 s", l: "Provision Time" },
-    { v: "6", l: "Global Regions" },
-    { v: "24/7", l: "Human Support" },
+function FieldRow({ label, value, copyable, last }: { label: string; value: string; copyable?: boolean; last?: boolean }) {
+  return (
+    <div className={`flex items-center justify-between py-1.5 ${last ? "" : "border-b border-white/5"}`}>
+      <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">{label}</span>
+      <span className="flex items-center gap-2 text-white/85">
+        {value}
+        {copyable && <Copy className="size-3 text-white/30" />}
+      </span>
+    </div>
+  );
+}
+
+/* ------------------------------- TECH STRIP ------------------------------- */
+
+function TechStrip() {
+  const items = [
+    { k: "Technology", v: "LiteSpeed Enterprise" },
+    { k: "Storage", v: "PCIe Gen4 NVMe" },
+    { k: "Payments", v: "UPI · Cards · Netbanking" },
+    { k: "Control", v: "cPanel · SSH · KVM" },
   ];
   return (
-    <section className="border-y border-hairline bg-white">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 divide-hairline md:grid-cols-4 md:divide-x">
-        {stats.map((s) => (
-          <div key={s.l} className="px-6 py-8 text-center">
-            <div className="text-3xl font-extrabold tracking-tight text-brand-dark">{s.v}</div>
-            <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-ink-mute">
-              {s.l}
-            </div>
+    <div className="border-y border-hairline bg-white">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-6 py-8 md:grid-cols-4 lg:px-8">
+        {items.map((i) => (
+          <div key={i.k} className="flex flex-col gap-1">
+            <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-mute">{i.k}</div>
+            <div className="text-sm font-bold text-brand-dark">{i.v}</div>
           </div>
         ))}
       </div>
-    </section>
+    </div>
   );
 }
 
-function HostingPricing() {
+/* ---------------------------------- PRICING ---------------------------------- */
+
+function PricingSection() {
+  const [tab, setTab] = useState<"shared" | "cloud">("cloud");
+  const list = PLANS.filter((p) => p.category === tab);
   return (
-    <section id="hosting" className="bg-white py-24">
+    <section id="hosting" className="bg-surface py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <SectionHeader
-          eyebrow="Shared Web Hosting"
-          title="Pricing that scales with you"
-          sub="Transparent billing, instant activation, 99.9% uptime guaranteed."
+          eyebrow="Web Hosting"
+          title="Pricing for every scale"
+          sub="Billed in INR. Transparent pricing. No hidden costs. Cancel anytime."
         />
-        <div className="mt-16 grid gap-8 md:grid-cols-3">
-          {hostingPlans.map((p) => (
-            <HostingCard key={p.name} plan={p} />
-          ))}
+
+        <div className="mt-10 flex justify-center">
+          <div className="inline-flex rounded-full border border-hairline bg-white p-1">
+            {(["shared", "cloud"] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className={`rounded-full px-5 py-2 text-xs font-bold uppercase tracking-wider transition-all ${
+                  tab === t ? "bg-brand-dark text-white shadow-brand" : "text-ink-soft hover:text-brand-dark"
+                }`}
+              >
+                {t === "shared" ? "cPanel Shared" : "NVMe Cloud"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          {list.map((p) => <PlanCard key={p.id} plan={p} />)}
         </div>
       </div>
     </section>
   );
 }
 
-function HostingCard({ plan }: { plan: Plan }) {
-  const featured = plan.featured;
+function PlanCard({ plan }: { plan: Plan }) {
+  const featured = plan.popular;
   return (
     <div
-      className={`relative flex flex-col rounded-2xl p-8 transition-all ${
+      className={`group relative flex flex-col rounded-2xl border p-6 transition-all ${
         featured
-          ? "border-2 border-brand bg-surface-muted shadow-brand"
-          : "border border-hairline bg-white shadow-sm hover:border-brand/30"
+          ? "border-brand bg-white shadow-brand"
+          : "border-hairline bg-white hover:-translate-y-1 hover:border-brand/40 hover:shadow-xl"
       }`}
     >
       {featured && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-4 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
-          {plan.tag}
+        <div className="absolute -top-3 left-6 rounded-full bg-brand px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+          Most popular
         </div>
       )}
-      {!featured && (
-        <span className="text-xs font-bold uppercase tracking-wider text-brand">{plan.tag}</span>
-      )}
-      <h3 className="mt-2 text-2xl font-extrabold text-brand-dark">{plan.name}</h3>
-      <div className="my-6 flex items-baseline gap-1">
-        <span className="text-5xl font-extrabold tracking-tight text-brand-dark">{plan.price}</span>
-        <span className="text-sm font-medium text-ink-mute">/mo</span>
+      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand">{plan.category === "shared" ? "cPanel" : "Cloud NVMe"}</div>
+      <h3 className="mt-2 text-xl font-extrabold text-brand-dark">{plan.name}</h3>
+      <p className="mt-1 text-xs text-ink-mute">{plan.tagline}</p>
+
+      <div className="mt-5 flex items-baseline gap-1">
+        <span className="text-4xl font-extrabold tracking-tight text-brand-dark">{inr(plan.priceInr)}</span>
+        <span className="text-sm text-ink-mute">/mo</span>
       </div>
-      <ul className="mb-8 space-y-4">
-        {plan.features.map((f) => (
-          <li key={f} className="flex items-center gap-3 text-sm text-ink-soft">
-            <div
-              className={`grid size-5 place-items-center rounded-full ${
-                featured ? "bg-brand/10 text-brand" : "bg-emerald-50 text-emerald-600"
-              }`}
-            >
-              <Check className="size-3" strokeWidth={3} />
-            </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-2 rounded-lg border border-hairline bg-surface-muted p-3 text-[11px]">
+        <SpecCell label="Sites" value={String(plan.specs.websites ?? "—")} />
+        <SpecCell label="Storage" value={`${plan.specs.storageGb ?? "—"} GB`} />
+        <SpecCell label="Bandwidth" value={String(plan.specs.bandwidth ?? "—")} />
+        <SpecCell label="Panel" value={plan.specs.panel ?? "cPanel"} />
+      </div>
+
+      <ul className="mt-5 flex-1 space-y-2">
+        {plan.features.slice(0, 5).map((f) => (
+          <li key={f} className="flex items-center gap-2 text-xs text-ink-soft">
+            <Check className="size-3.5 shrink-0 text-brand" strokeWidth={3} />
             {f}
           </li>
         ))}
       </ul>
+
       <Link
-        to="/hosting"
-        className={`mt-auto rounded-lg py-3 text-center font-bold transition-all ${
+        to="/checkout/$planId"
+        params={{ planId: plan.id }}
+        className={`mt-6 rounded-lg py-3 text-center text-sm font-bold transition-all ${
           featured
-            ? "bg-brand text-white shadow-brand hover:bg-brand-dark"
-            : "border border-hairline text-brand-dark hover:border-brand hover:bg-brand hover:text-white"
+            ? "bg-brand text-white hover:bg-brand-dark"
+            : "border border-hairline text-brand-dark group-hover:border-brand group-hover:bg-brand group-hover:text-white"
         }`}
       >
-        {plan.cta}
+        Buy now
       </Link>
     </div>
   );
 }
 
-function VpsSection() {
+function SpecCell({ label, value }: { label: string; value: string }) {
   return (
-    <section id="vps" className="bg-surface py-24">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <SectionHeader
-          eyebrow="Cloud VPS"
-          title="High-performance VPS, full root access"
-          sub="Deployed in 60 seconds. NVMe storage, dedicated IPv4, 1 Gbps port on every node."
-        />
-        <div className="mt-16 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {vpsPlans.map((p) => (
-            <VpsCard key={p.name} plan={p} />
-          ))}
+    <div>
+      <div className="text-[9px] font-bold uppercase tracking-widest text-ink-mute">{label}</div>
+      <div className="mt-0.5 font-mono text-[11px] font-bold text-brand-dark">{value}</div>
+    </div>
+  );
+}
+
+/* ---------------------------------- VPS ---------------------------------- */
+
+function VpsSection() {
+  const vps = PLANS.filter((p) => p.category === "vps");
+  return (
+    <section id="vps" className="relative bg-brand-dark py-24 text-white">
+      <div className="pointer-events-none absolute inset-0 opacity-30">
+        <div className="absolute left-1/2 top-0 h-96 w-[600px] -translate-x-1/2 rounded-full bg-brand/30 blur-3xl" />
+      </div>
+      <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
+        <div className="grid gap-6 md:grid-cols-2 md:items-end">
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-accent">Premium VPS</div>
+            <h2 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+              Bare-metal power.<br />Cloud-grade flexibility.
+            </h2>
+          </div>
+          <p className="text-white/60">
+            KVM virtualization on Intel Xeon Platinum. Dedicated vCPU, ECC RAM, NVMe Gen4 RAID-10 storage and a 1 Gbps port on every node. Deployed in Mumbai in under 60 seconds.
+          </p>
+        </div>
+
+        <div className="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {vps.map((p) => <VpsCard key={p.id} plan={p} />)}
         </div>
       </div>
     </section>
   );
 }
 
-function VpsCard({ plan }: { plan: VpsPlan }) {
-  const featured = plan.featured;
+function VpsCard({ plan }: { plan: Plan }) {
+  const featured = plan.popular;
   return (
     <div
-      className={`relative flex flex-col rounded-2xl p-6 transition-all ${
+      className={`relative flex flex-col rounded-2xl border p-6 transition-all ${
         featured
-          ? "border-2 border-brand bg-white shadow-brand"
-          : "border border-hairline bg-white hover:border-brand/30 hover:-translate-y-0.5 hover:shadow-lg"
+          ? "border-brand-accent/60 bg-white/[0.06] shadow-2xl"
+          : "border-white/10 bg-white/[0.03] hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.06]"
       }`}
     >
       {featured && (
-        <div className="absolute -top-3 right-4 rounded-full bg-brand px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
-          Best Value
+        <div className="absolute -top-3 right-4 rounded-full bg-brand-accent px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-brand-dark">
+          Best value
         </div>
       )}
-      <div className="flex items-center gap-2 text-brand">
+      <div className="flex items-center gap-2 text-brand-accent">
         <Server className="size-4" />
-        <span className="text-xs font-bold uppercase tracking-wider">{plan.name}</span>
+        <span className="text-[11px] font-bold uppercase tracking-wider">{plan.name}</span>
       </div>
-      <div className="my-5 flex items-baseline gap-1">
-        <span className="text-4xl font-extrabold text-brand-dark">{plan.price}</span>
-        <span className="text-sm font-medium text-ink-mute">/mo</span>
+      <div className="mt-4 flex items-baseline gap-1">
+        <span className="text-4xl font-extrabold tracking-tight">{inr(plan.priceInr)}</span>
+        <span className="text-sm text-white/50">/mo</span>
       </div>
-      <ul className="mb-6 space-y-3 border-t border-hairline pt-5 font-mono text-xs text-ink-soft">
-        <Spec icon={Cpu} label={plan.cpu} />
-        <Spec icon={MonitorCog} label={plan.ram} />
-        <Spec icon={HardDrive} label={plan.disk} />
-        <Spec icon={Wifi} label={plan.bandwidth} />
-        <Spec icon={Globe2} label={plan.location} />
-      </ul>
+      <p className="mt-1 text-xs text-white/50">{plan.tagline}</p>
+
+      <div className="mt-5 space-y-2.5 border-t border-white/10 pt-5 text-sm">
+        <SpecRow icon={<Cpu className="size-3.5" />} label="CPU" value={`${plan.specs.vcpu} vCPU`} />
+        <SpecRow icon={<Activity className="size-3.5" />} label="RAM" value={`${plan.specs.ramGb} GB DDR4`} />
+        <SpecRow icon={<HardDrive className="size-3.5" />} label="Disk" value={`${plan.specs.storageGb} GB NVMe`} />
+        <SpecRow icon={<Wifi className="size-3.5" />} label="B/W" value={`${plan.specs.bandwidthTb} TB @ 1 Gbps`} />
+      </div>
+
       <Link
-        to="/vps"
-        className={`mt-auto flex items-center justify-center gap-2 rounded-lg py-3 text-sm font-bold transition-all ${
-          featured
-            ? "bg-brand text-white shadow-brand hover:bg-brand-dark"
-            : "border border-hairline text-brand-dark hover:border-brand hover:bg-brand hover:text-white"
+        to="/checkout/$planId"
+        params={{ planId: plan.id }}
+        className={`mt-6 rounded-lg py-3 text-center text-sm font-bold transition-all ${
+          featured ? "bg-brand-accent text-brand-dark hover:brightness-110" : "bg-white/10 text-white hover:bg-white hover:text-brand-dark"
         }`}
       >
-        Deploy Now <ArrowRight className="size-4" />
+        Deploy now
       </Link>
     </div>
   );
 }
 
-function Spec({ icon: Icon, label }: { icon: typeof Cpu; label: string }) {
+function SpecRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <li className="flex items-center gap-2">
-      <Icon className="size-3.5 text-brand" />
-      <span>{label}</span>
-    </li>
+    <div className="flex items-center justify-between">
+      <span className="flex items-center gap-2 text-white/50">
+        {icon}
+        <span className="text-[11px] font-bold uppercase tracking-wider">{label}</span>
+      </span>
+      <span className="font-mono text-[13px] text-white">{value}</span>
+    </div>
   );
 }
+
+/* --------------------------------- FEATURES --------------------------------- */
 
 function FeatureGrid() {
+  const items = [
+    { icon: Zap, title: "Instant activation", body: "Credentials delivered in under 60 seconds. IP, nameservers, panel URL — all in your dashboard." },
+    { icon: Terminal, title: "Full root & SSH", body: "KVM VPS with root access, custom OS templates, one-click reinstall and console." },
+    { icon: Shield, title: "DDoS protected", body: "Every node sits behind enterprise DDoS filtering with automatic mitigation." },
+    { icon: HardDrive, title: "NVMe Gen4 RAID-10", body: "10× faster than standard SSD. Redundant across 4 drives on every hypervisor." },
+    { icon: Lock, title: "Daily backups", body: "Automated snapshot backups on all cloud & VPS plans, restore in one click." },
+    { icon: Headphones, title: "Human support 24×7", body: "Real engineers on WhatsApp, ticket & email. First response under 5 minutes." },
+  ];
   return (
-    <section className="bg-white py-24">
+    <section className="bg-surface py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <SectionHeader
-          eyebrow="Why HyperHost"
-          title="Built for developers, agencies and businesses"
-          sub="Every plan ships with production-grade infrastructure and a real human on the other end."
-        />
-        <div className="mt-16 grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-          {features.map((f) => (
-            <div key={f.title} className="space-y-4">
-              <div className="grid size-12 place-items-center rounded-xl border border-hairline bg-surface-muted text-brand shadow-sm">
-                <f.icon className="size-6" strokeWidth={2} />
+        <SectionHeader eyebrow="Platform" title="Engineered for uptime" sub="Every product on HyperHost inherits the same infrastructure — the difference is only in scale." />
+        <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline md:grid-cols-2 lg:grid-cols-3">
+          {items.map((it) => (
+            <div key={it.title} className="group bg-white p-8 transition-colors hover:bg-brand/[0.03]">
+              <div className="grid size-11 place-items-center rounded-xl bg-brand/10 text-brand transition-colors group-hover:bg-brand group-hover:text-white">
+                <it.icon className="size-5" />
               </div>
-              <h4 className="text-lg font-bold text-brand-dark">{f.title}</h4>
-              <p className="text-sm leading-relaxed text-ink-soft">{f.body}</p>
+              <h3 className="mt-5 text-lg font-extrabold text-brand-dark">{it.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">{it.body}</p>
             </div>
           ))}
         </div>
@@ -554,187 +441,163 @@ function FeatureGrid() {
     </section>
   );
 }
+
+/* -------------------------------- DATACENTERS -------------------------------- */
 
 function Datacenters() {
+  const nodes = [
+    { code: "BOM-01", city: "Mumbai", note: "Primary hub · 100 Gbps uplink", primary: true },
+    { code: "BLR-02", city: "Bengaluru", note: "South India · Low latency" },
+    { code: "DEL-01", city: "Delhi NCR", note: "North India gateway" },
+    { code: "SIN-01", city: "Singapore", note: "APAC edge" },
+    { code: "FRA-02", city: "Frankfurt", note: "EU distribution" },
+    { code: "NYC-03", city: "New York", note: "Americas edge" },
+  ];
   return (
-    <section id="network" className="bg-surface py-24">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <SectionHeader
-          eyebrow="Global Network"
-          title="6 datacenters. One click away."
-          sub="Choose the region closest to your audience and deploy with a single click."
-        />
-        <div className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {datacenters.map((d) => (
-            <div
-              key={d.code}
-              className="group flex items-center justify-between rounded-xl border border-hairline bg-white p-5 transition-all hover:border-brand hover:shadow-brand"
-            >
-              <div className="flex items-center gap-4">
-                <div className="grid size-11 place-items-center rounded-lg bg-brand/10 text-brand">
-                  <Globe2 className="size-5" />
+    <section className="bg-white py-24">
+      <div className="mx-auto grid max-w-7xl gap-14 px-6 lg:grid-cols-2 lg:items-center lg:px-8">
+        <div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand">Global network</div>
+          <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-brand-dark sm:text-5xl">Localized performance.</h2>
+          <p className="mt-4 max-w-md text-ink-soft">
+            Tier-IV certified datacenters positioned for &lt; 30 ms latency to every major Indian metro, plus global edges for international audiences.
+          </p>
+          <div className="mt-8 space-y-2.5">
+            {nodes.map((n) => (
+              <div key={n.code} className="flex items-center gap-4 rounded-xl border border-hairline bg-surface px-4 py-3 transition-colors hover:border-brand/40">
+                <div className={`grid size-10 shrink-0 place-items-center rounded-lg font-mono text-[10px] font-bold ${n.primary ? "bg-brand text-white" : "bg-white text-brand-dark ring-1 ring-hairline"}`}>
+                  {n.code}
                 </div>
-                <div>
-                  <div className="font-bold text-brand-dark">{d.city}</div>
-                  <div className="font-mono text-[10px] uppercase tracking-widest text-ink-mute">
-                    {d.code}
-                  </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-bold text-brand-dark">{n.city}</div>
+                  <div className="truncate text-xs text-ink-mute">{n.note}</div>
+                </div>
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
+                  <span className="size-1.5 rounded-full bg-emerald-500" /> Online
                 </div>
               </div>
-              <div className="text-right">
-                <div className="text-sm font-bold text-brand">{d.latency}</div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-mute">
-                  Avg. Latency
-                </div>
-              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative aspect-square overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark to-[oklch(0.28_0.06_265)] p-8">
+          <svg className="absolute inset-0 h-full w-full opacity-30" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+                <circle cx="1" cy="1" r="1" fill="currentColor" className="text-white/40" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#dots)" />
+          </svg>
+          {/* Node dots */}
+          {[
+            { top: "58%", left: "62%", delay: "0s" },
+            { top: "70%", left: "60%", delay: ".4s" },
+            { top: "38%", left: "56%", delay: ".8s" },
+            { top: "62%", left: "70%", delay: "1.2s" },
+            { top: "34%", left: "44%", delay: ".2s" },
+            { top: "40%", left: "22%", delay: ".6s" },
+          ].map((n, i) => (
+            <div key={i} className="absolute" style={{ top: n.top, left: n.left }}>
+              <span className="absolute inset-0 -m-2 animate-ping rounded-full bg-brand-accent/50" style={{ animationDelay: n.delay }} />
+              <span className="relative block size-3 rounded-full bg-brand-accent shadow-[0_0_20px_var(--brand-accent)]" />
             </div>
           ))}
+          <div className="absolute bottom-6 left-6 right-6 rounded-xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur">
+            <div className="flex items-center justify-between text-white">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-widest text-white/50">Total Network</div>
+                <div className="mt-1 font-mono text-lg font-extrabold">6 regions · 100 Gbps</div>
+              </div>
+              <Globe2 className="size-8 text-brand-accent" />
+            </div>
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
+/* ------------------------------------ FAQ ------------------------------------ */
+
+const faqs = [
+  { q: "How fast will I receive my hosting or VPS details?", a: "The moment your UPI payment is verified. Login URL, username, password, server IP and nameservers appear in your client area — and we also ping you on WhatsApp." },
+  { q: "Do I get full root access on the VPS?", a: "Yes. Every VPS ships with full root / SSH, dedicated IPv4, free IPv6 and a rescue console. Reinstall or reboot anytime from the panel." },
+  { q: "Which payment methods do you accept?", a: "UPI (GPay, PhonePe, Paytm), Net Banking, Credit / Debit cards, and international cards. All checkouts are SSL-secured." },
+  { q: "Is there a money-back guarantee?", a: "Yes. 7-day money-back on shared & cloud hosting, 48-hour money-back on VPS if you're not satisfied." },
+  { q: "Can I migrate from another host?", a: "Absolutely. We offer free cPanel-to-cPanel migrations on all shared & cloud plans with zero downtime." },
+];
+
 function Faq() {
+  const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="faq" className="bg-white py-24">
-      <div className="mx-auto max-w-4xl px-6 lg:px-8">
-        <SectionHeader
-          eyebrow="FAQ"
-          title="Everything you need to know"
-          sub="Have a question we didn't cover? Ping our support — response under 5 minutes."
-        />
-        <div className="mt-16 divide-y divide-hairline rounded-2xl border border-hairline bg-white">
-          {faqs.map((f) => (
-            <details key={f.q} className="group p-6">
-              <summary className="flex cursor-pointer items-center justify-between gap-4 text-left font-bold text-brand-dark [&::-webkit-details-marker]:hidden">
-                {f.q}
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-muted text-brand transition-transform group-open:rotate-45">
-                  +
-                </span>
-              </summary>
-              <p className="mt-4 text-sm leading-relaxed text-ink-soft">{f.a}</p>
-            </details>
-          ))}
+    <section id="faq" className="bg-surface py-24">
+      <div className="mx-auto max-w-3xl px-6 lg:px-8">
+        <SectionHeader eyebrow="FAQ" title="Common questions" sub="Everything you need to know before you deploy." />
+        <div className="mt-12 space-y-3">
+          {faqs.map((f, i) => {
+            const isOpen = open === i;
+            return (
+              <div key={f.q} className={`overflow-hidden rounded-xl border transition-all ${isOpen ? "border-brand/40 bg-white shadow-sm" : "border-hairline bg-white"}`}>
+                <button
+                  onClick={() => setOpen(isOpen ? null : i)}
+                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+                >
+                  <span className="font-bold text-brand-dark">{f.q}</span>
+                  <ChevronDown className={`size-4 shrink-0 text-ink-mute transition-transform ${isOpen ? "rotate-180 text-brand" : ""}`} />
+                </button>
+                {isOpen && (
+                  <div className="px-6 pb-6 text-sm leading-relaxed text-ink-soft">{f.a}</div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
+
+/* ---------------------------------- CTA ---------------------------------- */
 
 function CtaBand() {
   return (
     <section className="relative overflow-hidden bg-brand-dark py-20 text-white">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-20 top-0 h-72 w-72 rounded-full bg-brand/40 blur-3xl" />
-        <div className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-brand-accent/30 blur-3xl" />
+      <div className="pointer-events-none absolute inset-0 opacity-40">
+        <div className="absolute left-1/4 top-0 h-96 w-96 rounded-full bg-brand/40 blur-3xl" />
+        <div className="absolute right-1/4 bottom-0 h-96 w-96 rounded-full bg-brand-accent/20 blur-3xl" />
       </div>
-      <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-6 px-6 text-center lg:px-8">
-        <h2 className="text-balance text-4xl font-extrabold tracking-tight sm:text-5xl">
-          Deploy your server in the next 60 seconds.
-        </h2>
-        <p className="max-w-2xl text-lg text-slate-300">
-          Pay once, credentials arrive instantly. No waiting on tickets, no manual setup.
-        </p>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
-          <Link
-            to="/hosting"
-            className="rounded-xl bg-white px-8 py-4 font-bold text-brand-dark transition-all hover:-translate-y-0.5"
-          >
-            Order Hosting
-          </Link>
-          <Link
-            to="/vps"
-            className="rounded-xl border border-white/20 bg-white/5 px-8 py-4 font-bold text-white backdrop-blur transition-all hover:bg-white/10"
-          >
-            Deploy a VPS
-          </Link>
+      <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-8 px-6 text-center lg:px-8">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-accent">
+          <Award className="size-3.5" /> 7-day money-back guarantee
         </div>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-6 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          <span className="flex items-center gap-2">
-            <Lock className="size-4" /> Secure Checkout
-          </span>
-          <span className="flex items-center gap-2">
-            <CreditCard className="size-4" /> UPI · Card · Crypto
-          </span>
-          <span className="flex items-center gap-2">
-            <ShieldCheck className="size-4" /> 7-Day Refund
-          </span>
+        <h2 className="max-w-3xl text-4xl font-extrabold tracking-tight sm:text-5xl">
+          Launch faster. Sleep better.<br />Hosting that gets out of your way.
+        </h2>
+        <p className="max-w-xl text-white/60">
+          Join 2,400+ Indian developers and businesses running production workloads on HyperHost.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link to="/plan-finder" className="rounded-xl bg-white px-7 py-4 font-bold text-brand-dark shadow-2xl transition-transform hover:-translate-y-0.5">
+            Find my plan
+          </Link>
+          <Link to="/hosting" className="rounded-xl border border-white/20 bg-white/5 px-7 py-4 font-bold text-white backdrop-blur transition-colors hover:bg-white/10">
+            Browse hosting
+          </Link>
         </div>
       </div>
     </section>
   );
 }
 
-function Footer() {
-  return (
-    <footer className="bg-brand-dark py-16 text-slate-400">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <div className="grid gap-12 md:grid-cols-4">
-          <div className="md:col-span-2">
-            <Logo light />
-            <p className="mt-4 max-w-sm text-sm leading-relaxed">
-              HyperHost sells high-performance VPS and shared web hosting. Credentials, IP and
-              nameservers are delivered the moment you pay.
-            </p>
-          </div>
-          <FooterCol
-            title="Product"
-            links={["Web Hosting", "Cloud VPS", "Dedicated IP", "Free Migration"]}
-          />
-          <FooterCol
-            title="Company"
-            links={["Contact Support", "Status Page", "Terms of Service", "Privacy Policy"]}
-          />
-        </div>
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-8 text-xs sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} HyperHost Cloud Solutions. All rights reserved.</p>
-          <div className="flex items-center gap-4">
-            <span className="font-mono uppercase tracking-widest">All systems operational</span>
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
-            </span>
-          </div>
-        </div>
-      </div>
-    </footer>
-  );
-}
+/* --------------------------------- SHARED --------------------------------- */
 
-function FooterCol({ title, links }: { title: string; links: string[] }) {
+function SectionHeader({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {
   return (
-    <div>
-      <h4 className="text-xs font-bold uppercase tracking-widest text-white">{title}</h4>
-      <ul className="mt-4 space-y-2 text-sm">
-        {links.map((l) => (
-          <li key={l}>
-            <a href="#" className="transition-colors hover:text-white">
-              {l}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function SectionHeader({
-  eyebrow,
-  title,
-  sub,
-}: {
-  eyebrow: string;
-  title: string;
-  sub: string;
-}) {
-  return (
-    <div className="mx-auto max-w-2xl text-center">
-      <span className="text-xs font-bold uppercase tracking-widest text-brand">{eyebrow}</span>
-      <h2 className="mt-3 text-balance text-4xl font-extrabold tracking-tight text-brand-dark sm:text-5xl">
-        {title}
-      </h2>
-      <p className="mt-4 text-pretty text-ink-soft">{sub}</p>
+    <div className="text-center">
+      <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand">{eyebrow}</div>
+      <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-brand-dark sm:text-5xl">{title}</h2>
+      {sub && <p className="mx-auto mt-4 max-w-2xl text-ink-soft">{sub}</p>}
     </div>
   );
 }
