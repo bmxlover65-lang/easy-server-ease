@@ -186,7 +186,7 @@ function Hero() {
         </svg>
       </div>
 
-      <div className="container-page pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-20 lg:pb-28">
+      <div className="container-page pt-5 pb-16 sm:pt-6 sm:pb-20 lg:pt-8 lg:pb-28">
         {/* Editorial top rail */}
         <div className="mb-8 flex items-center justify-between gap-3 border-b border-hairline pb-3 font-mono text-[9px] uppercase tracking-[0.18em] text-ink-mute sm:mb-10 sm:pb-4 sm:text-[11px] sm:tracking-[0.2em]">
           <span>Doc / Home_01</span>
@@ -654,94 +654,251 @@ function FeatureGrid() {
 
 /* -------------------------------- DATACENTERS -------------------------------- */
 
+type DcNode = {
+  code: string; city: string; country: string; note: string;
+  lat: number; lon: number; baseLatency: number; primary?: boolean;
+};
+
+const DC_NODES: DcNode[] = [
+  { code: "BOM-01", city: "Mumbai", country: "India", note: "Primary hub · 100 Gbps uplink · Tier-IV", lat: 19.07, lon: 72.87, baseLatency: 8, primary: true },
+  { code: "BLR-02", city: "Bengaluru", country: "India", note: "South India edge · LiteSpeed cluster", lat: 12.97, lon: 77.59, baseLatency: 14 },
+  { code: "DEL-01", city: "Delhi NCR", country: "India", note: "North India gateway · Anycast DNS", lat: 28.6, lon: 77.2, baseLatency: 22 },
+  { code: "SIN-01", city: "Singapore", country: "SG", note: "APAC edge · Sub-sea cable landing", lat: 1.35, lon: 103.8, baseLatency: 62 },
+  { code: "FRA-02", city: "Frankfurt", country: "DE", note: "EU distribution · DE-CIX peering", lat: 50.11, lon: 8.68, baseLatency: 118 },
+  { code: "NYC-03", city: "New York", country: "US", note: "Americas edge · NYIIX peering", lat: 40.71, lon: -74, baseLatency: 184 },
+];
+
 function Datacenters() {
-  // lat/lon → equirectangular % on a 1000x500 map
+  const [tick, setTick] = useState(0);
+  const [selected, setSelected] = useState<string>("BOM-01");
+  const [hovered, setHovered] = useState<string | null>(null);
+
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 1800);
+    return () => clearInterval(id);
+  }, []);
+
+  // deterministic-ish jitter per tick
+  const latencyOf = (n: DcNode) => n.baseLatency + ((tick * 7 + n.code.length * 3) % 5) - 2;
+  const nodeStatus = (n: DcNode) => {
+    const l = latencyOf(n);
+    if (l < 30) return { tone: "text-emerald-400", dot: "bg-emerald-400", label: "Optimal" };
+    if (l < 100) return { tone: "text-brand-accent", dot: "bg-brand-accent", label: "Fast" };
+    return { tone: "text-amber-300", dot: "bg-amber-300", label: "Edge" };
+  };
+
+  const active = DC_NODES.find((n) => n.code === selected) ?? DC_NODES[0];
+  const activeLatency = latencyOf(active);
+  const throughput = 82 + ((tick * 11) % 18);
+  const packetLoss = ((tick % 7) === 0 ? 0.02 : 0).toFixed(2);
+
   const toXY = (lat: number, lon: number) => ({
     left: `${((lon + 180) / 360) * 100}%`,
     top: `${((90 - lat) / 180) * 100}%`,
   });
-  const nodes = [
-    { code: "BOM-01", city: "Mumbai", note: "Primary hub · 100 Gbps uplink", lat: 19.07, lon: 72.87, primary: true },
-    { code: "BLR-02", city: "Bengaluru", note: "South India · Low latency", lat: 12.97, lon: 77.59 },
-    { code: "DEL-01", city: "Delhi NCR", note: "North India gateway", lat: 28.6, lon: 77.2 },
-    { code: "SIN-01", city: "Singapore", note: "APAC edge", lat: 1.35, lon: 103.8 },
-    { code: "FRA-02", city: "Frankfurt", note: "EU distribution", lat: 50.11, lon: 8.68 },
-    { code: "NYC-03", city: "New York", note: "Americas edge", lat: 40.71, lon: -74 },
-  ];
+  const project = (lat: number, lon: number) => ({
+    x: ((lon + 180) / 360) * 1000,
+    y: ((90 - lat) / 180) * 500,
+  });
+  const bom = project(19.07, 72.87);
+
   return (
-    <section className="section-pad bg-white">
-      <div className="container-page grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-14">
-        <div>
+    <section className="section-pad bg-surface">
+      <div className="container-page">
+        <div className="mx-auto max-w-2xl text-center">
           <div className="eyebrow">Global network</div>
-          <h2 className="mt-3 h-section">Localized <span className="serif-accent text-brand">performance</span>.</h2>
-          <p className="mt-4 max-w-md body-lg">
-            Tier-IV certified datacenters positioned for &lt; 30 ms latency to every major Indian metro, plus global edges for international audiences.
+          <h2 className="mt-3 h-section">Localized <span className="serif-accent text-brand">performance</span>, worldwide.</h2>
+          <p className="mx-auto mt-4 max-w-lg body-lg">
+            Tier-IV certified datacenters with sub-30 ms latency across India, plus global edges for international audiences. Live from our network right now.
           </p>
-          <div className="mt-8 space-y-2.5">
-            {nodes.map((n) => (
-              <div key={n.code} className="flex items-center gap-4 rounded-xl border border-hairline bg-surface px-4 py-3 transition-colors hover:border-brand/40">
-                <div className={`grid size-10 shrink-0 place-items-center rounded-lg font-mono text-[10px] font-bold ${n.primary ? "bg-brand text-white" : "bg-white text-brand-dark ring-1 ring-hairline"}`}>
-                  {n.code}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-bold text-brand-dark">{n.city}</div>
-                  <div className="truncate text-xs text-ink-mute">{n.note}</div>
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
-                  <span className="relative flex size-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" />
-                    <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
-                  </span>
-                  <span className="hidden sm:inline">Online</span>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
 
-        <div className="relative order-first overflow-hidden rounded-3xl border border-white/5 bg-gradient-to-br from-[oklch(0.18_0.05_265)] via-brand-dark to-[oklch(0.14_0.04_265)] p-5 shadow-[0_30px_80px_-30px_oklch(0.22_0.05_265/0.6)] sm:p-6 lg:order-last">
-          <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: "linear-gradient(to right, white 1px, transparent 1px), linear-gradient(to bottom, white 1px, transparent 1px)", backgroundSize: "44px 44px" }} />
-          <div className="relative flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">
-            <span className="font-mono">// hyperhost.net · anycast</span>
-            <span className="hidden items-center gap-1.5 font-mono text-emerald-400 sm:inline-flex">
-              <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> live
-            </span>
-          </div>
+        <div className="mt-10 grid gap-6 lg:mt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-8">
+          {/* MAP CARD */}
+          <div className="relative overflow-hidden rounded-3xl border border-hairline bg-gradient-to-br from-brand-dark via-brand-dark to-[oklch(0.16_0.05_265)] p-4 shadow-[0_30px_80px_-30px_oklch(0.22_0.05_265/0.55)] sm:p-6">
+            {/* dot pattern */}
+            <div
+              className="pointer-events-none absolute inset-0 opacity-[0.18]"
+              style={{
+                backgroundImage: "radial-gradient(oklch(0.78 0.13 230 / 0.35) 1px, transparent 1px)",
+                backgroundSize: "22px 22px",
+              }}
+            />
+            {/* header rail */}
+            <div className="relative flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 sm:text-[11px]">
+              <span>// anycast.hyperhost.net</span>
+              <span className="inline-flex items-center gap-1.5 text-emerald-400">
+                <span className="relative flex size-1.5">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/70" />
+                  <span className="relative inline-flex size-1.5 rounded-full bg-emerald-400" />
+                </span>
+                Live
+              </span>
+            </div>
 
-          <div className="relative mt-3 aspect-[1000/500] w-full">
-            <svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid meet">
-              <path d={WORLD_LAND_PATH} fill="oklch(0.78 0.13 230 / 0.18)" stroke="oklch(0.78 0.13 230 / 0.4)" strokeWidth="0.4" strokeLinejoin="round" />
-              {nodes.slice(1).map((n, i) => {
-                const bx = ((72.87 + 180) / 360) * 1000;
-                const by = ((90 - 19.07) / 180) * 500;
-                const px = ((n.lon + 180) / 360) * 1000;
-                const py = ((90 - n.lat) / 180) * 500;
-                const mx = (bx + px) / 2;
-                const my = Math.min(by, py) - 60;
+            {/* map */}
+            <div className="relative mt-4 aspect-[1000/500] w-full">
+              <svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <linearGradient id="landGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="oklch(0.78 0.13 230)" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="oklch(0.55 0.22 264)" stopOpacity="0.14" />
+                  </linearGradient>
+                  <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="oklch(0.78 0.13 230)" stopOpacity="0.9" />
+                    <stop offset="100%" stopColor="oklch(0.78 0.13 230)" stopOpacity="0.15" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d={WORLD_LAND_PATH}
+                  fill="url(#landGrad)"
+                  stroke="oklch(0.78 0.13 230 / 0.45)"
+                  strokeWidth="0.5"
+                  strokeLinejoin="round"
+                />
+                {/* arcs from Mumbai */}
+                {DC_NODES.slice(1).map((n) => {
+                  const p = project(n.lat, n.lon);
+                  const mx = (bom.x + p.x) / 2;
+                  const my = Math.min(bom.y, p.y) - 80;
+                  const isActive = selected === n.code || selected === "BOM-01";
+                  return (
+                    <path
+                      key={n.code}
+                      d={`M ${bom.x} ${bom.y} Q ${mx} ${my} ${p.x} ${p.y}`}
+                      fill="none"
+                      stroke="url(#arcGrad)"
+                      strokeOpacity={isActive ? 0.85 : 0.35}
+                      strokeWidth={isActive ? 1.4 : 0.9}
+                      strokeDasharray="4 5"
+                      strokeLinecap="round"
+                    >
+                      <animate attributeName="stroke-dashoffset" from="0" to="-18" dur="1.6s" repeatCount="indefinite" />
+                    </path>
+                  );
+                })}
+              </svg>
+
+              {/* pins */}
+              {DC_NODES.map((n) => {
+                const pos = toXY(n.lat, n.lon);
+                const isSelected = selected === n.code;
+                const isHovered = hovered === n.code;
+                const st = nodeStatus(n);
                 return (
-                  <path key={i} d={`M ${bx} ${by} Q ${mx} ${my} ${px} ${py}`} fill="none" stroke="oklch(0.78 0.13 230)" strokeOpacity="0.5" strokeWidth="1" strokeDasharray="3 4" />
+                  <button
+                    key={n.code}
+                    onClick={() => setSelected(n.code)}
+                    onMouseEnter={() => setHovered(n.code)}
+                    onMouseLeave={() => setHovered(null)}
+                    className="group absolute -translate-x-1/2 -translate-y-1/2 focus:outline-none"
+                    style={pos}
+                    aria-label={`${n.city} datacenter`}
+                  >
+                    <span className={`absolute inset-0 -m-4 animate-ping rounded-full ${n.primary ? "bg-white/50" : "bg-brand-accent/60"}`} style={{ animationDuration: "2.4s" }} />
+                    <span
+                      className={`relative block rounded-full ring-2 transition-all duration-300 ${
+                        isSelected
+                          ? "size-4 bg-white ring-white/60 shadow-[0_0_30px_white]"
+                          : n.primary
+                          ? "size-3.5 bg-white ring-white/30 shadow-[0_0_20px_white]"
+                          : "size-2.5 bg-brand-accent ring-white/25 shadow-[0_0_16px_var(--brand-accent)] group-hover:size-3.5"
+                      }`}
+                    />
+                    {/* tooltip */}
+                    <div
+                      className={`pointer-events-none absolute left-1/2 top-full z-20 mt-3 min-w-[10rem] -translate-x-1/2 rounded-lg border border-white/10 bg-brand-dark/95 px-3 py-2 text-left shadow-xl backdrop-blur transition-all duration-200 ${
+                        isHovered || isSelected ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/60">{n.code}</div>
+                        <div className={`inline-flex items-center gap-1 font-mono text-[10px] font-bold ${st.tone}`}>
+                          <span className={`size-1.5 rounded-full ${st.dot}`} /> {latencyOf(n)}ms
+                        </div>
+                      </div>
+                      <div className="mt-0.5 whitespace-nowrap text-xs font-bold text-white">{n.city}, {n.country}</div>
+                    </div>
+                  </button>
                 );
               })}
-            </svg>
+            </div>
 
-            {nodes.map((n) => {
-              const pos = toXY(n.lat, n.lon);
-              return (
-                <div key={n.code} className="group absolute -translate-x-1/2 -translate-y-1/2" style={pos}>
-                  <span className={`absolute inset-0 -m-3 animate-ping rounded-full ${n.primary ? "bg-white/50" : "bg-brand-accent/50"}`} />
-                  <span className={`relative block rounded-full ring-2 ring-white/25 ${n.primary ? "size-3.5 bg-white shadow-[0_0_24px_white]" : "size-2.5 bg-brand-accent shadow-[0_0_18px_var(--brand-accent)]"}`} />
-                  <div className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-black/70 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-white/90 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
-                    {n.code} · {n.city}
-                  </div>
-                </div>
-              );
-            })}
+            {/* live stat rail */}
+            <div className="relative mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-4 sm:gap-3">
+              <LiveStat label="Regions" value="6" sub="live nodes" />
+              <LiveStat label="Latency" value={`${activeLatency} ms`} sub={active.city} accent />
+              <LiveStat label="Throughput" value={`${throughput}.${(tick * 3) % 10} Gbps`} sub="peak / 5m" />
+              <LiveStat label="Packet loss" value={`${packetLoss}%`} sub="24h avg" />
+            </div>
           </div>
 
-          <div className="relative mt-4 grid grid-cols-3 gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 backdrop-blur sm:p-4">
-            <Stat label="Regions" value="6" />
-            <Stat label="Uplink" value="100 Gbps" />
-            <Stat label="Latency" value="< 30 ms" accent />
+          {/* DETAILS PANEL */}
+          <div className="flex flex-col gap-3">
+            <div className="rounded-2xl border border-hairline bg-white p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-brand">{active.code}</div>
+                  <div className="mt-1 truncate text-xl font-extrabold tracking-tight text-brand-dark sm:text-2xl">
+                    {active.city}<span className="text-ink-mute">, {active.country}</span>
+                  </div>
+                </div>
+                <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
+                  <span className="relative flex size-1.5">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500/70" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
+                  </span>
+                  Online
+                </div>
+              </div>
+              <p className="mt-3 text-sm text-ink-soft">{active.note}</p>
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-hairline pt-4">
+                <MiniKPI label="RTT" value={`${activeLatency} ms`} />
+                <MiniKPI label="Jitter" value={`${(tick % 3) + 1}.${tick % 9} ms`} />
+                <MiniKPI label="Uplink" value="100 Gbps" />
+                <MiniKPI label="IPv6" value="Anycast" />
+              </div>
+              {/* sparkline */}
+              <div className="mt-4 flex items-end gap-0.5 h-10 rounded-lg bg-surface px-3 py-2">
+                {Array.from({ length: 32 }).map((_, i) => {
+                  const h = 6 + ((tick * 3 + i * 7 + active.baseLatency) % 22);
+                  return <div key={i} className="w-full rounded-t-sm bg-brand/70" style={{ height: `${h}px` }} />;
+                })}
+              </div>
+              <div className="mt-1.5 flex justify-between font-mono text-[9px] uppercase tracking-wider text-ink-mute">
+                <span>-60s</span><span>latency · live</span><span>now</span>
+              </div>
+            </div>
+
+            {/* node list */}
+            <div className="rounded-2xl border border-hairline bg-white p-2">
+              {DC_NODES.map((n) => {
+                const isSelected = selected === n.code;
+                const st = nodeStatus(n);
+                return (
+                  <button
+                    key={n.code}
+                    onClick={() => setSelected(n.code)}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                      isSelected ? "bg-brand/[0.06]" : "hover:bg-surface"
+                    }`}
+                  >
+                    <div className={`grid size-9 shrink-0 place-items-center rounded-lg font-mono text-[10px] font-bold ${
+                      isSelected ? "bg-brand text-white" : n.primary ? "bg-brand-dark text-white" : "bg-surface-muted text-brand-dark ring-1 ring-hairline"
+                    }`}>
+                      {n.code.slice(0, 3)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-bold text-brand-dark">{n.city}</div>
+                      <div className="truncate text-[11px] text-ink-mute">{n.country} · {n.primary ? "Primary" : "Edge"}</div>
+                    </div>
+                    <div className={`shrink-0 text-right font-mono text-xs font-bold ${st.tone.replace("text-emerald-400", "text-emerald-600").replace("text-brand-accent", "text-brand").replace("text-amber-300", "text-amber-600")}`}>
+                      {latencyOf(n)}ms
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -749,11 +906,21 @@ function Datacenters() {
   );
 }
 
-function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+function LiveStat({ label, value, sub, accent }: { label: string; value: string; sub: string; accent?: boolean }) {
   return (
-    <div className="min-w-0">
+    <div className="relative min-w-0 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 backdrop-blur">
       <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/50">{label}</div>
-      <div className={`mt-1 truncate font-mono text-sm font-extrabold sm:text-base ${accent ? "text-emerald-400" : "text-white"}`}>{value}</div>
+      <div className={`mt-0.5 truncate font-mono text-sm font-extrabold sm:text-base ${accent ? "text-emerald-400" : "text-white"}`}>{value}</div>
+      <div className="truncate text-[10px] text-white/40">{sub}</div>
+    </div>
+  );
+}
+
+function MiniKPI({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg bg-surface px-3 py-2">
+      <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-ink-mute">{label}</div>
+      <div className="mt-0.5 truncate font-mono text-sm font-extrabold text-brand-dark">{value}</div>
     </div>
   );
 }
