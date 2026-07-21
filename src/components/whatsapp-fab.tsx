@@ -1,0 +1,97 @@
+import { useEffect, useState } from "react";
+import { X, MessageCircle } from "lucide-react";
+
+const WHATSAPP_NUMBER = "919065210128";
+const WHATSAPP_DISPLAY = "+91 90652 10128";
+const DEFAULT_MSG = "Hi HyperHost 👋, I need help with hosting/VPS.";
+
+export const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(DEFAULT_MSG)}`;
+export { WHATSAPP_DISPLAY, WHATSAPP_NUMBER };
+
+/** Floating WhatsApp button + tooltip popup. WhatsApp only — no calls. */
+export function WhatsAppFab() {
+  const [open, setOpen] = useState(false);
+  const [nudge, setNudge] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setNudge(true), 2500);
+    const t2 = setTimeout(() => setNudge(false), 9000);
+    return () => { clearTimeout(t); clearTimeout(t2); };
+  }, []);
+
+  return (
+    <>
+      {/* Popup card */}
+      {open && (
+        <div className="fixed bottom-24 right-4 z-[60] w-[19rem] max-w-[calc(100vw-2rem)] animate-[fade-in_0.2s_ease-out] overflow-hidden rounded-2xl border border-hairline bg-white shadow-2xl sm:right-6">
+          <div className="flex items-center justify-between gap-2 bg-[#075E54] px-4 py-3 text-white">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-9 place-items-center rounded-full bg-[#25D366]">
+                <WhatsAppIcon className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-bold">HyperHost Support</div>
+                <div className="flex items-center gap-1 text-[10px] opacity-80">
+                  <span className="size-1.5 rounded-full bg-emerald-300" /> Online · replies in mins
+                </div>
+              </div>
+            </div>
+            <button
+              aria-label="Close"
+              onClick={() => setOpen(false)}
+              className="grid size-7 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+          <div className="bg-[#ECE5DD]/60 px-4 py-4">
+            <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-[13px] text-ink-soft shadow-sm">
+              Hey! 👋 Choose hosting, VPS billing, DNS setup — hum WhatsApp par turant reply karte hain.
+            </div>
+            <div className="mt-3 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
+              WhatsApp only — voice calls are not accepted. Chat karein for fastest response.
+            </div>
+          </div>
+          <div className="border-t border-hairline bg-white p-3">
+            <a
+              href={WHATSAPP_HREF}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition-all hover:brightness-110"
+            >
+              <WhatsAppIcon className="size-4" /> Start WhatsApp chat
+            </a>
+            <div className="mt-2 text-center font-mono text-[10px] tracking-wider text-ink-mute">
+              {WHATSAPP_DISPLAY}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating button */}
+      <div className="fixed bottom-4 right-4 z-[59] flex items-end gap-2 sm:bottom-6 sm:right-6">
+        {nudge && !open && (
+          <div className="hidden animate-[fade-in_0.3s_ease-out] items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-[11px] font-semibold text-brand-dark shadow-lg sm:inline-flex">
+            <MessageCircle className="size-3.5 text-brand" /> Chat on WhatsApp
+          </div>
+        )}
+        <button
+          aria-label="Open WhatsApp chat"
+          onClick={() => setOpen((o) => !o)}
+          className="group relative grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_12px_30px_-8px_rgba(37,211,102,0.6)] transition-transform hover:scale-110 active:scale-95"
+        >
+          <span className="absolute inset-0 -z-10 animate-ping rounded-full bg-[#25D366]/60" style={{ animationDuration: "2.4s" }} />
+          {open ? <X className="size-6" /> : <WhatsAppIcon className="size-7" />}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function WhatsAppIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M16.003 3C9.375 3 4 8.375 4 15c0 2.373.69 4.583 1.883 6.44L4 29l7.79-1.844A11.94 11.94 0 0 0 16.004 27C22.629 27 28 21.625 28 15S22.628 3 16.003 3zm0 21.9a9.9 9.9 0 0 1-5.048-1.383l-.362-.215-4.62 1.094 1.16-4.457-.234-.375A9.9 9.9 0 1 1 16.003 24.9zm5.66-7.42c-.31-.156-1.836-.905-2.12-1.008-.284-.104-.49-.156-.696.156-.207.313-.797 1.008-.977 1.215-.18.207-.36.234-.67.078-.31-.156-1.31-.482-2.494-1.537-.921-.821-1.545-1.836-1.726-2.148-.18-.313-.02-.482.137-.638.14-.14.31-.36.465-.541.156-.18.207-.313.31-.52.104-.207.052-.39-.026-.541-.078-.156-.696-1.68-.956-2.298-.252-.605-.51-.523-.696-.532l-.593-.01c-.207 0-.541.078-.825.39s-1.08 1.055-1.08 2.572c0 1.517 1.105 2.984 1.26 3.19.156.207 2.175 3.32 5.276 4.658.737.318 1.312.508 1.76.65.74.235 1.412.202 1.945.123.593-.089 1.836-.75 2.096-1.474.26-.723.26-1.343.182-1.474-.078-.13-.283-.207-.593-.363z"/>
+    </svg>
+  );
+}
