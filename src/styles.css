@@ -140,6 +140,15 @@
   transition: all .2s ease;
   &:hover { border-color: color-mix(in oklab, var(--brand) 40%, transparent); background: var(--surface-muted); }
 }
+@utility input-base {
+  width: 100%;
+  background: transparent;
+  font-size: 0.875rem;
+  color: var(--ink);
+  outline: none;
+  &::placeholder { color: color-mix(in oklab, var(--ink-mute) 65%, transparent); }
+}
+
 
 :root {
   --radius: 0.875rem;
