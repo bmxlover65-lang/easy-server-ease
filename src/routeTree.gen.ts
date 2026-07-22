@@ -19,6 +19,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheckoutPlanIdRouteImport } from './routes/checkout.$planId'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as AuthenticatedWaTemplatesRouteImport } from './routes/_authenticated/wa-templates'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedPayOrderIdRouteImport } from './routes/_authenticated/pay.$orderId'
@@ -73,6 +74,12 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedWaTemplatesRoute =
+  AuthenticatedWaTemplatesRouteImport.update({
+    id: '/wa-templates',
+    path: '/wa-templates',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -105,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/vps': typeof VpsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
@@ -120,6 +128,7 @@ export interface FileRoutesByTo {
   '/vps': typeof VpsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
@@ -137,6 +146,7 @@ export interface FileRoutesById {
   '/vps': typeof VpsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
     | '/vps'
     | '/admin'
     | '/dashboard'
+    | '/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
     | '/orders/$orderId'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/vps'
     | '/admin'
     | '/dashboard'
+    | '/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
     | '/orders/$orderId'
@@ -185,6 +197,7 @@ export interface FileRouteTypes {
     | '/vps'
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
+    | '/_authenticated/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
     | '/_authenticated/orders/$orderId'
@@ -276,6 +289,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/wa-templates': {
+      id: '/_authenticated/wa-templates'
+      path: '/wa-templates'
+      fullPath: '/wa-templates'
+      preLoaderRoute: typeof AuthenticatedWaTemplatesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -310,6 +330,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedWaTemplatesRoute: typeof AuthenticatedWaTemplatesRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
   AuthenticatedPayOrderIdRoute: typeof AuthenticatedPayOrderIdRoute
 }
@@ -317,6 +338,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedWaTemplatesRoute: AuthenticatedWaTemplatesRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
   AuthenticatedPayOrderIdRoute: AuthenticatedPayOrderIdRoute,
 }
