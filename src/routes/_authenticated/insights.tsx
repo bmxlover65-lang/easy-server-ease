@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { clearEvents, loadEvents, type TrackedEvent, type EventType } from "@/lib/analytics-track";
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authenticated/insights")({
   component: InsightsPage,
 });
 
-const TYPE_META: Record<EventType, { label: string; icon: JSX.Element; color: string }> = {
+const TYPE_META: Record<EventType, { label: string; icon: React.ReactNode; color: string }> = {
   wa_open: { label: "WhatsApp opened", icon: <MessageCircle className="size-3.5" />, color: "text-emerald-700 bg-emerald-50" },
   wa_template: { label: "Template click", icon: <Send className="size-3.5" />, color: "text-emerald-700 bg-emerald-50" },
   wa_send: { label: "WhatsApp send", icon: <Send className="size-3.5" />, color: "text-emerald-800 bg-emerald-100" },

@@ -19,6 +19,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheckoutPlanIdRouteImport } from './routes/checkout.$planId'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AuthenticatedWaTemplatesRouteImport } from './routes/_authenticated/wa-templates'
+import { Route as AuthenticatedPlanRulesRouteImport } from './routes/_authenticated/plan-rules'
+import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticated/insights'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedPayOrderIdRouteImport } from './routes/_authenticated/pay.$orderId'
@@ -74,6 +76,16 @@ const AuthenticatedWaTemplatesRoute =
     path: '/wa-templates',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPlanRulesRoute = AuthenticatedPlanRulesRouteImport.update({
+  id: '/plan-rules',
+  path: '/plan-rules',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedInsightsRoute = AuthenticatedInsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -105,6 +117,8 @@ export interface FileRoutesByFullPath {
   '/vps': typeof VpsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/insights': typeof AuthenticatedInsightsRoute
+  '/plan-rules': typeof AuthenticatedPlanRulesRoute
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
@@ -120,6 +134,8 @@ export interface FileRoutesByTo {
   '/vps': typeof VpsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/insights': typeof AuthenticatedInsightsRoute
+  '/plan-rules': typeof AuthenticatedPlanRulesRoute
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
@@ -137,6 +153,8 @@ export interface FileRoutesById {
   '/vps': typeof VpsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/insights': typeof AuthenticatedInsightsRoute
+  '/_authenticated/plan-rules': typeof AuthenticatedPlanRulesRoute
   '/_authenticated/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
@@ -154,6 +172,8 @@ export interface FileRouteTypes {
     | '/vps'
     | '/admin'
     | '/dashboard'
+    | '/insights'
+    | '/plan-rules'
     | '/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
@@ -169,6 +189,8 @@ export interface FileRouteTypes {
     | '/vps'
     | '/admin'
     | '/dashboard'
+    | '/insights'
+    | '/plan-rules'
     | '/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
@@ -185,6 +207,8 @@ export interface FileRouteTypes {
     | '/vps'
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
+    | '/_authenticated/insights'
+    | '/_authenticated/plan-rules'
     | '/_authenticated/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
@@ -276,6 +300,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWaTemplatesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/plan-rules': {
+      id: '/_authenticated/plan-rules'
+      path: '/plan-rules'
+      fullPath: '/plan-rules'
+      preLoaderRoute: typeof AuthenticatedPlanRulesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/insights': {
+      id: '/_authenticated/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof AuthenticatedInsightsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -310,6 +348,8 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedInsightsRoute: typeof AuthenticatedInsightsRoute
+  AuthenticatedPlanRulesRoute: typeof AuthenticatedPlanRulesRoute
   AuthenticatedWaTemplatesRoute: typeof AuthenticatedWaTemplatesRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
   AuthenticatedPayOrderIdRoute: typeof AuthenticatedPayOrderIdRoute
@@ -318,6 +358,8 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedInsightsRoute: AuthenticatedInsightsRoute,
+  AuthenticatedPlanRulesRoute: AuthenticatedPlanRulesRoute,
   AuthenticatedWaTemplatesRoute: AuthenticatedWaTemplatesRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
   AuthenticatedPayOrderIdRoute: AuthenticatedPayOrderIdRoute,
