@@ -1,10 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import {
   DEFAULT_TEMPLATES,
   DEFAULT_WA_MSG,
+  exportBundle,
+  importBundle,
   loadDefaultMsg,
   loadTemplates,
   saveDefaultMsg,
@@ -12,7 +14,7 @@ import {
   waLink,
   type WaTemplate,
 } from "@/lib/wa-templates";
-import { ArrowLeft, Plus, Trash2, RotateCcw, Save, ExternalLink } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, RotateCcw, Save, ExternalLink, Download, Upload } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/wa-templates")({
   head: () => ({ meta: [{ title: "WhatsApp Templates — HyperHost Admin" }] }),
