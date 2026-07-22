@@ -14,8 +14,8 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "HyperHost — NVMe Cloud, cPanel & VPS Hosting in India" },
       { name: "description", content: "Deploy in 60 seconds. LiteSpeed + NVMe Gen4 shared, cloud and VPS hosting from ₹49/mo. Mumbai datacenter, UPI billing, cPanel & full root access." },
-      { property: "og:title", content: "HyperHost — Premium NVMe & VPS Hosting" },
-      { property: "og:description", content: "cPanel, Cloud NVMe and Root VPS hosting engineered for Indian developers. From ₹49/mo, UPI accepted." },
+      { property: "og:title", content: "HyperHost — NVMe Cloud, cPanel & VPS Hosting in India" },
+      { property: "og:description", content: "Deploy in 60 seconds. LiteSpeed + NVMe Gen4 shared, cloud and VPS hosting from ₹49/mo. Mumbai datacenter, UPI billing, cPanel & full root access." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

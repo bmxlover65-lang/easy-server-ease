@@ -79,20 +79,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "HyperHost — Fast VPS & Web Hosting, Instantly Deployed" },
+      { title: "HyperHost — NVMe Cloud, cPanel & VPS Hosting in India" },
       {
         name: "description",
         content:
-          "HyperHost sells high-performance VPS and web hosting. Get your server IP, login credentials and nameservers the moment you pay — 99.9% uptime, 24/7 support.",
+          "Deploy in 60 seconds. LiteSpeed + NVMe Gen4 shared, cloud and VPS hosting from ₹49/mo. Mumbai datacenter, UPI billing, cPanel & full root access.",
       },
-      { property: "og:title", content: "HyperHost — Fast VPS & Web Hosting" },
+      { property: "og:title", content: "HyperHost — NVMe Cloud, cPanel & VPS Hosting in India" },
       {
         property: "og:description",
         content:
-          "Instantly deploy VPS and web hosting. Credentials, IP and nameservers delivered on payment.",
+          "Deploy in 60 seconds. LiteSpeed + NVMe Gen4 shared, cloud and VPS hosting from ₹49/mo. Mumbai datacenter, UPI billing, cPanel & full root access.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "HyperHost — NVMe Cloud, cPanel & VPS Hosting in India" },
+      { name: "twitter:description", content: "Deploy in 60 seconds. LiteSpeed + NVMe Gen4 shared, cloud and VPS hosting from ₹49/mo. Mumbai datacenter, UPI billing, cPanel & full root access." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/09c41366-d78c-4f65-b514-836030e905d5" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/09c41366-d78c-4f65-b514-836030e905d5" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
