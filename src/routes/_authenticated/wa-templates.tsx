@@ -1,10 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import {
   DEFAULT_TEMPLATES,
   DEFAULT_WA_MSG,
+  exportBundle,
+  importBundle,
   loadDefaultMsg,
   loadTemplates,
   saveDefaultMsg,
@@ -12,7 +14,7 @@ import {
   waLink,
   type WaTemplate,
 } from "@/lib/wa-templates";
-import { ArrowLeft, Plus, Trash2, RotateCcw, Save, ExternalLink } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, RotateCcw, Save, ExternalLink, Download, Upload } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/wa-templates")({
   head: () => ({ meta: [{ title: "WhatsApp Templates — HyperHost Admin" }] }),
@@ -25,6 +27,8 @@ function WaTemplatesPage() {
   const [items, setItems] = useState<WaTemplate[]>([]);
   const [defaultMsg, setDefaultMsg] = useState<string>(DEFAULT_WA_MSG);
   const [saved, setSaved] = useState(false);
+  const [ioMsg, setIoMsg] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     (async () => {
@@ -61,6 +65,37 @@ function WaTemplatesPage() {
     saveDefaultMsg(DEFAULT_WA_MSG);
   }
 
+  function doExport() {
+    const bundle = exportBundle();
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hyperhost-wa-templates-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setIoMsg(`Exported ${bundle.templates.length} templates ✓`);
+    setTimeout(() => setIoMsg(null), 2000);
+  }
+
+  async function onFilePick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const { templates, defaultMsg: dm } = importBundle(parsed);
+      setItems(templates);
+      setDefaultMsg(dm);
+      setIoMsg(`Imported ${templates.length} templates ✓`);
+      setTimeout(() => setIoMsg(null), 2500);
+    } catch (err) {
+      setIoMsg(err instanceof Error ? `Import failed: ${err.message}` : "Import failed");
+      setTimeout(() => setIoMsg(null), 3500);
+    }
+  }
+
   if (isAdmin === null) return <div className="min-h-screen bg-background"><SiteNav /><div className="p-20 text-center text-ink-mute">Checking access…</div></div>;
   if (!isAdmin) {
     return (
@@ -68,7 +103,7 @@ function WaTemplatesPage() {
         <SiteNav />
         <div className="mx-auto max-w-md p-16 text-center">
           <p className="text-sm text-ink-mute">Admin only.</p>
-          <button onClick={() => navigate({ to: "/admin-login" })} className="mt-4 rounded-lg bg-brand-dark px-4 py-2 text-sm font-semibold text-white">Sign in</button>
+          <button onClick={() => navigate({ to: "/auth" })} className="mt-4 rounded-lg bg-brand-dark px-4 py-2 text-sm font-semibold text-white">Sign in</button>
         </div>
       </div>
     );
@@ -145,9 +180,19 @@ function WaTemplatesPage() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <button onClick={resetAll} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
-            <RotateCcw className="size-4" /> Reset defaults
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={resetAll} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
+              <RotateCcw className="size-4" /> Reset defaults
+            </button>
+            <button onClick={doExport} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
+              <Download className="size-4" /> Export JSON
+            </button>
+            <button onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
+              <Upload className="size-4" /> Import JSON
+            </button>
+            <input ref={fileRef} type="file" accept="application/json,.json" onChange={onFilePick} className="hidden" />
+            {ioMsg && <span className="text-xs font-semibold text-brand-dark">{ioMsg}</span>}
+          </div>
           <button onClick={persist} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:brightness-110">
             <Save className="size-4" /> {saved ? "Saved ✓" : "Save changes"}
           </button>

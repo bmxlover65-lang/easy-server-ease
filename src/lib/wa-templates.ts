@@ -41,3 +41,34 @@ export function waLink(msg: string) {
   const text = encodeURIComponent(msg ?? "").replace(/%20/g, "%20");
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
 }
+
+// -------- Import / Export bundle --------
+
+export type WaBundle = {
+  version: 1;
+  defaultMsg: string;
+  templates: WaTemplate[];
+  exportedAt: string;
+};
+
+export function exportBundle(): WaBundle {
+  return {
+    version: 1,
+    defaultMsg: loadDefaultMsg(),
+    templates: loadTemplates(),
+    exportedAt: new Date().toISOString(),
+  };
+}
+
+export function importBundle(json: unknown): { templates: WaTemplate[]; defaultMsg: string } {
+  const b = json as Partial<WaBundle> & { templates?: unknown; defaultMsg?: unknown };
+  if (!b || typeof b !== "object") throw new Error("Invalid file — expected a JSON object.");
+  if (!Array.isArray(b.templates)) throw new Error("Missing 'templates' array.");
+  const templates: WaTemplate[] = b.templates
+    .filter((t): t is WaTemplate => !!t && typeof t === "object" && typeof (t as any).label === "string" && typeof (t as any).msg === "string")
+    .map((t, i) => ({ id: (t as any).id ?? `imp-${Date.now()}-${i}`, label: (t as any).label, msg: (t as any).msg }));
+  const defaultMsg = typeof b.defaultMsg === "string" && b.defaultMsg.trim() ? b.defaultMsg : DEFAULT_WA_MSG;
+  saveTemplates(templates);
+  saveDefaultMsg(defaultMsg);
+  return { templates, defaultMsg };
+}

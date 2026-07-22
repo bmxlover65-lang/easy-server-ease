@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { X, MessageCircle, Pencil, Check } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { X, MessageCircle, Pencil, Check, Sparkles } from "lucide-react";
 import {
   DEFAULT_WA_MSG,
   WHATSAPP_DISPLAY,
@@ -10,9 +10,16 @@ import {
   waLink,
   type WaTemplate,
 } from "@/lib/wa-templates";
+import { loadPlanIntent, trackEvent, type PlanIntent } from "@/lib/analytics-track";
+import { inr } from "@/lib/plans";
 
 export const WHATSAPP_HREF = waLink(DEFAULT_WA_MSG);
 export { WHATSAPP_DISPLAY, WHATSAPP_NUMBER };
+
+function composeIntentMessage(intent: PlanIntent, base: string) {
+  const budgetPart = intent.budget ? ` (budget ~${inr(intent.budget)})` : "";
+  return `Hi HyperHost 👋, HyperBot ne mujhe *${intent.planName}* (${intent.category.toUpperCase()}) ${inr(intent.priceInr)}/mo suggest kiya${budgetPart}. Mujhe iske baare mein aur batayein.\n\n(Original: ${base})`;
+}
 
 /** Floating WhatsApp button + tooltip popup. WhatsApp only — no calls. */
 export function WhatsAppFab() {
@@ -22,16 +29,21 @@ export function WhatsAppFab() {
   const [defaultMsg, setDefaultMsg] = useState<string>(DEFAULT_WA_MSG);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<string>(DEFAULT_WA_MSG);
+  const [intent, setIntent] = useState<PlanIntent | null>(null);
 
   useEffect(() => {
     setTemplates(loadTemplates());
     const m = loadDefaultMsg();
     setDefaultMsg(m);
     setDraft(m);
-    const onStorage = () => setTemplates(loadTemplates());
+    setIntent(loadPlanIntent());
+    const onStorage = () => { setTemplates(loadTemplates()); setIntent(loadPlanIntent()); };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
+
+  // Re-check intent whenever popup opens (bot may have added one).
+  useEffect(() => { if (open) setIntent(loadPlanIntent()); }, [open]);
 
   useEffect(() => {
     const t = setTimeout(() => setNudge(true), 2500);
@@ -45,6 +57,11 @@ export function WhatsAppFab() {
     saveDefaultMsg(v);
     setEditing(false);
   }
+
+  const finalMsg = useMemo(
+    () => (intent ? composeIntentMessage(intent, defaultMsg) : defaultMsg),
+    [intent, defaultMsg],
+  );
 
   return (
     <>
@@ -74,6 +91,21 @@ export function WhatsAppFab() {
             <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-[13px] text-ink-soft shadow-sm">
               Hey! 👋 Ek topic choose karein — hum turant WhatsApp par reply karenge.
             </div>
+
+            {intent && (
+              <div className="mt-3 rounded-xl border border-brand/30 bg-brand/5 p-2.5">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-brand">
+                  <Sparkles className="size-3" /> HyperBot suggestion
+                </div>
+                <div className="mt-1 text-[12px] font-semibold text-brand-dark">
+                  {intent.planName} · {intent.category.toUpperCase()} · {inr(intent.priceInr)}/mo
+                </div>
+                <div className="text-[10.5px] text-ink-mute">
+                  Included in prefilled message.
+                </div>
+              </div>
+            )}
+
             <div className="mt-3 grid grid-cols-2 gap-1.5">
               {templates.map((t) => (
                 <a
@@ -81,6 +113,7 @@ export function WhatsAppFab() {
                   href={waLink(t.msg)}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={() => trackEvent("wa_template", t.label, { id: t.id })}
                   className="rounded-lg border border-emerald-500/25 bg-white px-2.5 py-2 text-left text-[11px] font-semibold text-brand-dark shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500 hover:text-emerald-700"
                 >
                   {t.label}
@@ -110,7 +143,7 @@ export function WhatsAppFab() {
                   className="mt-1.5 w-full resize-none rounded border border-hairline bg-surface-muted/40 px-2 py-1.5 text-[12px] text-ink outline-none focus:border-brand"
                 />
               ) : (
-                <div className="mt-1 text-[12px] text-ink-soft">{defaultMsg}</div>
+                <div className="mt-1 whitespace-pre-wrap text-[12px] text-ink-soft">{finalMsg}</div>
               )}
             </div>
 
@@ -120,9 +153,10 @@ export function WhatsAppFab() {
           </div>
           <div className="border-t border-hairline bg-white p-3">
             <a
-              href={waLink(defaultMsg)}
+              href={waLink(finalMsg)}
               target="_blank"
               rel="noreferrer"
+              onClick={() => trackEvent("wa_send", intent ? `send+intent:${intent.planName}` : "send:default", { hasIntent: !!intent })}
               className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition-all hover:brightness-110"
             >
               <WhatsAppIcon className="size-4" /> Start WhatsApp chat
@@ -143,7 +177,7 @@ export function WhatsAppFab() {
         )}
         <button
           aria-label="Open WhatsApp chat"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => { const nxt = !open; setOpen(nxt); if (nxt) trackEvent("wa_open", "WhatsApp popup opened"); }}
           className="group relative grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_12px_30px_-8px_rgba(37,211,102,0.6)] transition-transform hover:scale-110 active:scale-95"
         >
           <span className="absolute inset-0 -z-10 animate-ping rounded-full bg-[#25D366]/60" style={{ animationDuration: "2.4s" }} />
