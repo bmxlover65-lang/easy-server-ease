@@ -54,10 +54,12 @@
 @utility container-page {
   width: 100%;
   margin-inline: auto;
-  max-width: 80rem;
+  max-width: 100%;
   padding-inline: 1rem;
   @media (min-width: 640px) { padding-inline: 1.5rem; }
-  @media (min-width: 1024px) { padding-inline: 2rem; }
+  @media (min-width: 1024px) { padding-inline: 2.5rem; }
+  @media (min-width: 1280px) { padding-inline: 3rem; }
+  @media (min-width: 1536px) { padding-inline: 4rem; }
 }
 @utility eyebrow {
   font-size: 0.6875rem;
