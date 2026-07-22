@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, Send, Sparkles, X } from "lucide-react";
+import { Bot, Send, Sparkles, X, RotateCcw } from "lucide-react";
 import { WHATSAPP_HREF } from "@/components/whatsapp-fab";
+import { detectPlanFromText } from "@/lib/plan-detect";
+import { inr } from "@/lib/plans";
 
 type Msg = { role: "user" | "assistant"; content: string };
+
+const HISTORY_KEY = "hh_hyperbot_history_v1";
 
 const GREETING: Msg = {
   role: "assistant",
@@ -17,13 +21,30 @@ const QUICK_PROMPTS = [
   "DNS kaise setup karein?",
 ];
 
+function loadHistory(): Msg[] {
+  if (typeof window === "undefined") return [GREETING];
+  try {
+    const raw = window.localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [GREETING];
+    const parsed = JSON.parse(raw) as Msg[];
+    return Array.isArray(parsed) && parsed.length ? parsed : [GREETING];
+  } catch { return [GREETING]; }
+}
+
 export function HyperBot() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([GREETING]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { setMessages(loadHistory()); setHydrated(true); }, []);
+  useEffect(() => {
+    if (!hydrated) return;
+    try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(messages)); } catch { /* ignore */ }
+  }, [messages, hydrated]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -33,6 +54,11 @@ export function HyperBot() {
     if (open) setTimeout(() => inputRef.current?.focus(), 120);
   }, [open]);
 
+  function resetChat() {
+    setMessages([GREETING]);
+    try { window.localStorage.removeItem(HISTORY_KEY); } catch { /* ignore */ }
+  }
+
   async function send(text: string) {
     const q = text.trim();
     if (!q || busy) return;
@@ -40,13 +66,20 @@ export function HyperBot() {
     setMessages(next);
     setInput("");
     setBusy(true);
+
+    // Local heuristic: budget/category detection → prepend fast recommendation.
+    const match = detectPlanFromText(q);
+    let apiMessages = next.map((m) => ({ role: m.role, content: m.content }));
+    if (match) {
+      const hint = `USER_INTENT_HINT: user seems to want ${match.reason}. Recommended plan: ${match.plan.name} (${match.plan.category.toUpperCase()}) at ${inr(match.plan.priceInr)}/mo. Start your reply with a one-line recommendation of this plan, then a short justification.`;
+      apiMessages = [{ role: "assistant", content: hint }, ...apiMessages];
+    }
+
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: next.map((m) => ({ role: m.role, content: m.content })),
-        }),
+        body: JSON.stringify({ messages: apiMessages }),
       });
       const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string };
       const reply =
@@ -57,10 +90,7 @@ export function HyperBot() {
     } catch {
       setMessages((m) => [
         ...m,
-        {
-          role: "assistant",
-          content: "Network issue lag raha hai. Kripya WhatsApp par contact karein.",
-        },
+        { role: "assistant", content: "Network issue lag raha hai. Kripya WhatsApp par contact karein." },
       ]);
     } finally {
       setBusy(false);
@@ -84,21 +114,28 @@ export function HyperBot() {
                 </div>
               </div>
             </div>
-            <button
-              aria-label="Close chat"
-              onClick={() => setOpen(false)}
-              className="grid size-7 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              <X className="size-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                aria-label="Reset chat"
+                onClick={resetChat}
+                className="grid size-7 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                title="Clear conversation"
+              >
+                <RotateCcw className="size-3.5" />
+              </button>
+              <button
+                aria-label="Close chat"
+                onClick={() => setOpen(false)}
+                className="grid size-7 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
           </div>
 
           <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-surface-muted/40 px-3 py-3">
             {messages.map((m, i) => (
-              <div
-                key={i}
-                className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-              >
+              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div
                   className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-[13px] leading-relaxed shadow-sm ${
                     m.role === "user"
@@ -135,10 +172,7 @@ export function HyperBot() {
           </div>
 
           <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(input);
-            }}
+            onSubmit={(e) => { e.preventDefault(); send(input); }}
             className="flex items-center gap-2 border-t border-hairline bg-white px-3 py-2.5"
           >
             <input
