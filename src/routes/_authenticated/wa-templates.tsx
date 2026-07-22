@@ -27,6 +27,8 @@ function WaTemplatesPage() {
   const [items, setItems] = useState<WaTemplate[]>([]);
   const [defaultMsg, setDefaultMsg] = useState<string>(DEFAULT_WA_MSG);
   const [saved, setSaved] = useState(false);
+  const [ioMsg, setIoMsg] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     (async () => {
@@ -61,6 +63,37 @@ function WaTemplatesPage() {
     setDefaultMsg(DEFAULT_WA_MSG);
     saveTemplates(DEFAULT_TEMPLATES);
     saveDefaultMsg(DEFAULT_WA_MSG);
+  }
+
+  function doExport() {
+    const bundle = exportBundle();
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hyperhost-wa-templates-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setIoMsg(`Exported ${bundle.templates.length} templates ✓`);
+    setTimeout(() => setIoMsg(null), 2000);
+  }
+
+  async function onFilePick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const { templates, defaultMsg: dm } = importBundle(parsed);
+      setItems(templates);
+      setDefaultMsg(dm);
+      setIoMsg(`Imported ${templates.length} templates ✓`);
+      setTimeout(() => setIoMsg(null), 2500);
+    } catch (err) {
+      setIoMsg(err instanceof Error ? `Import failed: ${err.message}` : "Import failed");
+      setTimeout(() => setIoMsg(null), 3500);
+    }
   }
 
   if (isAdmin === null) return <div className="min-h-screen bg-background"><SiteNav /><div className="p-20 text-center text-ink-mute">Checking access…</div></div>;
