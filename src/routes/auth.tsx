@@ -11,7 +11,7 @@ import {
 } from "@/lib/session-duration";
 import {
   Eye, EyeOff, Mail, Lock, User, ArrowRight,
-  CheckCircle2, Loader2, KeyRound, ArrowLeft, AlertCircle,
+  CheckCircle2, Loader2, ArrowLeft, AlertCircle,
   Server, ShieldCheck, Zap, HeadphonesIcon,
 } from "lucide-react";
 
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type Mode = "signin" | "signup" | "verify" | "forgot";
+type Mode = "signin" | "signup" | "forgot";
 
 const emailSchema = z.string().trim().email("Please enter a valid email address");
 const passwordSchema = z
@@ -52,11 +52,9 @@ async function routeAfterLogin(userId: string): Promise<"admin" | "dashboard"> {
 function friendlyAuthError(msg: string): string {
   const m = msg.toLowerCase();
   if (m.includes("invalid login")) return "Incorrect email or password. Please try again.";
-  if (m.includes("email not confirmed")) return "Please verify your email first. Check the code we sent you.";
+  if (m.includes("email not confirmed")) return "Your account is not active yet. Please try signing up again or contact support.";
   if (m.includes("user already registered")) return "An account with this email already exists. Try signing in.";
   if (m.includes("rate limit") || m.includes("over_email_send_rate_limit")) return "Too many attempts. Please wait a minute and try again.";
-  if (m.includes("token has expired") || m.includes("otp_expired")) return "That code expired. Please resend a new one.";
-  if (m.includes("invalid") && m.includes("token")) return "Invalid verification code. Please check and try again.";
   return msg;
 }
 
@@ -69,7 +67,6 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [otp, setOtp] = useState("");
 
   const [showPw, setShowPw] = useState(false);
   const [remember, setRemember] = useState(true);
@@ -82,14 +79,10 @@ function AuthPage() {
 
   const [signingIn, setSigningIn] = useState(false);
   const [signingUp, setSigningUp] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [resending, setResending] = useState(false);
   const [forgotting, setForgotting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [resendCooldown, setResendCooldown] = useState(0);
 
-  const anyBusy =
-    signingIn || signingUp || verifying || resending || forgotting || googleLoading;
+  const anyBusy = signingIn || signingUp || forgotting || googleLoading;
 
   useEffect(() => { boot({}).catch(() => { /* ignore */ }); }, [boot]);
 
@@ -103,12 +96,6 @@ function AuthPage() {
       navigate({ to: (next as any) || (dest === "admin" ? "/admin" : "/dashboard") });
     })();
   }, [navigate, next]);
-
-  useEffect(() => {
-    if (resendCooldown <= 0) return;
-    const t = setInterval(() => setResendCooldown((c) => Math.max(0, c - 1)), 1000);
-    return () => clearInterval(t);
-  }, [resendCooldown]);
 
   const strongPw = useMemo(() => passwordSchema.safeParse(password).success, [password]);
 
@@ -165,7 +152,7 @@ function AuthPage() {
     if (!agree) { setError("Please accept the Terms & Privacy Policy to continue."); return; }
     setSigningUp(true);
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email, password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth`,
@@ -173,42 +160,14 @@ function AuthPage() {
         },
       });
       if (error) throw error;
-      setNotice(`We sent a 6-digit verification code to ${email}. Enter it below to activate your account.`);
-      setMode("verify");
-      setResendCooldown(45);
+      if (!data.session) {
+        const login = await supabase.auth.signInWithPassword({ email, password });
+        if (login.error) throw login.error;
+      }
+      await afterAuth();
     } catch (err) {
       setError(friendlyAuthError(err instanceof Error ? err.message : "Sign-up failed"));
     } finally { setSigningUp(false); }
-  }
-
-  async function handleVerify(e: React.FormEvent) {
-    e.preventDefault();
-    if (anyBusy) return;
-    clearMessages();
-    const code = otp.trim();
-    if (!/^\d{6}$/.test(code)) { setFieldErrors({ otp: "Enter the 6-digit code from your email" }); return; }
-    setVerifying(true);
-    try {
-      const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
-      if (error) throw error;
-      await afterAuth();
-    } catch (err) {
-      setError(friendlyAuthError(err instanceof Error ? err.message : "Verification failed"));
-    } finally { setVerifying(false); }
-  }
-
-  async function handleResendCode() {
-    if (anyBusy || resendCooldown > 0) return;
-    clearMessages();
-    setResending(true);
-    try {
-      const { error } = await supabase.auth.resend({ type: "signup", email });
-      if (error) throw error;
-      setNotice(`A new verification code has been sent to ${email}.`);
-      setResendCooldown(45);
-    } catch (err) {
-      setError(friendlyAuthError(err instanceof Error ? err.message : "Could not resend code"));
-    } finally { setResending(false); }
   }
 
   async function handleForgot(e: React.FormEvent) {
@@ -243,7 +202,6 @@ function AuthPage() {
 
   const isSignIn = mode === "signin";
   const isSignUp = mode === "signup";
-  const isVerify = mode === "verify";
   const isForgot = mode === "forgot";
 
   return (
@@ -317,13 +275,11 @@ function AuthPage() {
               <h2 className="text-2xl font-extrabold tracking-tight text-ink">
                 {isSignIn && "Welcome back"}
                 {isSignUp && "Create your account"}
-                {isVerify && "Verify your email"}
                 {isForgot && "Reset your password"}
               </h2>
               <p className="mt-1.5 text-sm text-ink-mute">
                 {isSignIn && "Sign in to your HyperHost client portal."}
-                {isSignUp && "Get instant access to your hosting dashboard."}
-                {isVerify && <>Enter the 6-digit code sent to <span className="font-semibold text-ink">{email || "your inbox"}</span>.</>}
+                {isSignUp && "Create your account and enter the dashboard instantly."}
                 {isForgot && "We'll email you a secure link to set a new password."}
               </p>
 
@@ -457,30 +413,6 @@ function AuthPage() {
                   </label>
 
                   <SubmitButton loading={signingUp} disabled={anyBusy && !signingUp} label="Create account" />
-                </form>
-              )}
-
-              {/* VERIFY */}
-              {isVerify && (
-                <form onSubmit={handleVerify} className="mt-4 space-y-4" noValidate>
-                  <Field icon={KeyRound} label="6-digit verification code" error={fieldErrors.otp}>
-                    <input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={6}
-                      placeholder="000000" value={otp} disabled={anyBusy}
-                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                      className="input-base tracking-[0.5em] text-center font-mono text-lg" autoFocus />
-                  </Field>
-                  <SubmitButton loading={verifying} disabled={anyBusy && !verifying} label="Verify & continue" />
-                  <div className="flex items-center justify-between text-xs">
-                    <button type="button" disabled={anyBusy} onClick={() => switchMode("signup")}
-                      className="inline-flex items-center gap-1 font-semibold text-ink-mute hover:text-ink disabled:opacity-50">
-                      <ArrowLeft className="size-3" /> Change email
-                    </button>
-                    <button type="button" onClick={handleResendCode} disabled={resendCooldown > 0 || anyBusy}
-                      className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline disabled:text-ink-mute/50 disabled:no-underline">
-                      {resending && <Loader2 className="size-3 animate-spin" />}
-                      {resending ? "Sending…" : resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
-                    </button>
-                  </div>
                 </form>
               )}
 
