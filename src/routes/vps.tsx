@@ -20,7 +20,7 @@ function VpsPage() {
   return (
     <div className="min-h-screen bg-background">
       <SiteNav />
-      <section className="mx-auto max-w-7xl px-6 py-14 lg:px-8">
+      <section className="w-full px-6 py-14 lg:px-10 xl:px-12">
         <div className="text-center">
           <h1 className="text-4xl font-extrabold text-brand-dark md:text-5xl">NVMe Cloud VPS</h1>
           <p className="mx-auto mt-3 max-w-2xl text-ink-soft">

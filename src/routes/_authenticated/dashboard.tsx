@@ -64,7 +64,7 @@ function Dashboard() {
       <SiteNav />
 
       <div className="border-b border-hairline bg-white">
-        <div className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+        <div className="w-full px-6 py-8 lg:px-10 xl:px-12">
           <h1 className="text-3xl font-extrabold text-brand-dark">My Dashboard</h1>
           <div className="mt-1 text-xs text-ink-mute">
             <Link to="/" className="hover:text-brand">Portal Home</Link>
@@ -74,7 +74,7 @@ function Dashboard() {
         </div>
       </div>
 
-      <section className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+      <section className="w-full px-6 py-8 lg:px-10 xl:px-12">
         <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
           {/* LEFT SIDEBAR */}
           <aside className="space-y-6">
