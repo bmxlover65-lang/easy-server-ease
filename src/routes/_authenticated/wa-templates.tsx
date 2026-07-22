@@ -68,7 +68,7 @@ function WaTemplatesPage() {
         <SiteNav />
         <div className="mx-auto max-w-md p-16 text-center">
           <p className="text-sm text-ink-mute">Admin only.</p>
-          <button onClick={() => navigate({ to: "/admin-login" })} className="mt-4 rounded-lg bg-brand-dark px-4 py-2 text-sm font-semibold text-white">Sign in</button>
+          <button onClick={() => navigate({ to: "/auth" })} className="mt-4 rounded-lg bg-brand-dark px-4 py-2 text-sm font-semibold text-white">Sign in</button>
         </div>
       </div>
     );
