@@ -180,9 +180,19 @@ function WaTemplatesPage() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <button onClick={resetAll} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
-            <RotateCcw className="size-4" /> Reset defaults
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={resetAll} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
+              <RotateCcw className="size-4" /> Reset defaults
+            </button>
+            <button onClick={doExport} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
+              <Download className="size-4" /> Export JSON
+            </button>
+            <button onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
+              <Upload className="size-4" /> Import JSON
+            </button>
+            <input ref={fileRef} type="file" accept="application/json,.json" onChange={onFilePick} className="hidden" />
+            {ioMsg && <span className="text-xs font-semibold text-brand-dark">{ioMsg}</span>}
+          </div>
           <button onClick={persist} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:brightness-110">
             <Save className="size-4" /> {saved ? "Saved ✓" : "Save changes"}
           </button>
