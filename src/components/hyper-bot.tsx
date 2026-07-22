@@ -3,6 +3,7 @@ import { Bot, Send, Sparkles, X, RotateCcw } from "lucide-react";
 import { WHATSAPP_HREF } from "@/components/whatsapp-fab";
 import { detectPlanFromText } from "@/lib/plan-detect";
 import { inr } from "@/lib/plans";
+import { trackEvent, savePlanIntent } from "@/lib/analytics-track";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -67,12 +68,22 @@ export function HyperBot() {
     setInput("");
     setBusy(true);
 
-    // Local heuristic: budget/category detection → prepend fast recommendation.
+    // Local heuristic: budget/category detection → prepend fast recommendation + persist intent.
     const match = detectPlanFromText(q);
     let apiMessages = next.map((m) => ({ role: m.role, content: m.content }));
     if (match) {
       const hint = `USER_INTENT_HINT: user seems to want ${match.reason}. Recommended plan: ${match.plan.name} (${match.plan.category.toUpperCase()}) at ${inr(match.plan.priceInr)}/mo. Start your reply with a one-line recommendation of this plan, then a short justification.`;
       apiMessages = [{ role: "assistant", content: hint }, ...apiMessages];
+      savePlanIntent({
+        planId: match.plan.id,
+        planName: match.plan.name,
+        category: match.plan.category,
+        priceInr: match.plan.priceInr,
+        budget: match.budget,
+        reason: match.reason,
+        ts: Date.now(),
+      });
+      trackEvent("bot_recommend", `${match.plan.name} (${match.plan.category})`, { budget: match.budget, reason: match.reason, query: q.slice(0, 120) });
     }
 
     try {
@@ -203,7 +214,7 @@ export function HyperBot() {
 
       <button
         aria-label={open ? "Close HyperBot" : "Open HyperBot"}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => { const nxt = !open; setOpen(nxt); if (nxt) trackEvent("bot_open", "HyperBot opened"); }}
         className="fixed bottom-4 right-[5.25rem] z-[61] grid size-14 place-items-center rounded-full bg-gradient-to-br from-brand-dark to-brand text-white shadow-[0_12px_30px_-8px_oklch(0.55_0.22_264/0.6)] transition-transform hover:scale-110 active:scale-95 sm:bottom-6 sm:right-24"
       >
         {open ? <X className="size-6" /> : <Bot className="size-6" />}
