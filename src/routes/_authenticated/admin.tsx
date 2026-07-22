@@ -81,7 +81,7 @@ function AdminConsole() {
 
   async function signOut() {
     await supabase.auth.signOut();
-    navigate({ to: "/admin-login" });
+    navigate({ to: "/auth" });
   }
 
   async function doReject(id: string) {
@@ -145,7 +145,13 @@ function AdminConsole() {
             <h1 className="mt-1 text-3xl font-extrabold text-brand-dark">HyperHost Operations</h1>
             <p className="mt-1 text-sm text-ink-mute">Signed in as <strong>{email}</strong> · Total revenue <strong>{inr(revenue)}</strong></p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/_authenticated/insights" className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
+              Insights
+            </Link>
+            <Link to="/_authenticated/plan-rules" className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
+              Plan Rules
+            </Link>
             <Link to="/_authenticated/wa-templates" className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
               WhatsApp Templates
             </Link>
@@ -430,7 +436,7 @@ function NotAdmin({ email, onOut }: { email: string; onOut: () => void }) {
         <p className="mt-2 text-sm text-ink-mute">You're signed in as <strong>{email || "guest"}</strong>. This account does not have admin privileges.</p>
         <div className="mt-6 flex justify-center gap-2">
           <button onClick={onOut} className="rounded-lg border border-hairline bg-white px-4 py-2 text-sm font-semibold hover:bg-surface-muted">Sign out</button>
-          <Link to="/admin-login" className="rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white hover:bg-brand">Admin login</Link>
+          <Link to="/auth" className="rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white hover:bg-brand">Sign in</Link>
         </div>
       </div>
     </div>
