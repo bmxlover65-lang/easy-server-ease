@@ -1,28 +1,37 @@
 import { useEffect, useState } from "react";
-import { X, MessageCircle } from "lucide-react";
+import { X, MessageCircle, Pencil, Check } from "lucide-react";
+import {
+  DEFAULT_WA_MSG,
+  WHATSAPP_DISPLAY,
+  WHATSAPP_NUMBER,
+  loadDefaultMsg,
+  loadTemplates,
+  saveDefaultMsg,
+  waLink,
+  type WaTemplate,
+} from "@/lib/wa-templates";
 
-const WHATSAPP_NUMBER = "919065210128";
-const WHATSAPP_DISPLAY = "+91 90652 10128";
-const DEFAULT_MSG = "Hi HyperHost 👋, I need help with hosting/VPS.";
-
-export const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(DEFAULT_MSG)}`;
+export const WHATSAPP_HREF = waLink(DEFAULT_WA_MSG);
 export { WHATSAPP_DISPLAY, WHATSAPP_NUMBER };
-
-const QUICK_TEMPLATES: { label: string; msg: string }[] = [
-  { label: "🚀 Buy VPS", msg: "Hi HyperHost, I want to buy a VPS plan. Please guide me." },
-  { label: "🌐 Shared Hosting", msg: "Hi HyperHost, I'm interested in shared hosting. Kaunsa plan best rahega?" },
-  { label: "💳 Payment help", msg: "Hi HyperHost, mujhe payment/UPI ke baare mein help chahiye." },
-  { label: "🛠️ DNS / Setup", msg: "Hi HyperHost, mujhe DNS / nameserver setup mein help chahiye." },
-];
-
-function waLink(msg: string) {
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
-}
 
 /** Floating WhatsApp button + tooltip popup. WhatsApp only — no calls. */
 export function WhatsAppFab() {
   const [open, setOpen] = useState(false);
   const [nudge, setNudge] = useState(false);
+  const [templates, setTemplates] = useState<WaTemplate[]>([]);
+  const [defaultMsg, setDefaultMsg] = useState<string>(DEFAULT_WA_MSG);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<string>(DEFAULT_WA_MSG);
+
+  useEffect(() => {
+    setTemplates(loadTemplates());
+    const m = loadDefaultMsg();
+    setDefaultMsg(m);
+    setDraft(m);
+    const onStorage = () => setTemplates(loadTemplates());
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => setNudge(true), 2500);
@@ -30,9 +39,15 @@ export function WhatsAppFab() {
     return () => { clearTimeout(t); clearTimeout(t2); };
   }, []);
 
+  function commitDefault() {
+    const v = draft.trim() || DEFAULT_WA_MSG;
+    setDefaultMsg(v);
+    saveDefaultMsg(v);
+    setEditing(false);
+  }
+
   return (
     <>
-      {/* Popup card */}
       {open && (
         <div className="fixed bottom-24 right-4 z-[60] w-[19rem] max-w-[calc(100vw-2rem)] animate-[fade-in_0.2s_ease-out] overflow-hidden rounded-2xl border border-hairline bg-white shadow-2xl sm:right-6">
           <div className="flex items-center justify-between gap-2 bg-[#075E54] px-4 py-3 text-white">
@@ -60,9 +75,9 @@ export function WhatsAppFab() {
               Hey! 👋 Ek topic choose karein — hum turant WhatsApp par reply karenge.
             </div>
             <div className="mt-3 grid grid-cols-2 gap-1.5">
-              {QUICK_TEMPLATES.map((t) => (
+              {templates.map((t) => (
                 <a
-                  key={t.label}
+                  key={t.id}
                   href={waLink(t.msg)}
                   target="_blank"
                   rel="noreferrer"
@@ -72,13 +87,40 @@ export function WhatsAppFab() {
                 </a>
               ))}
             </div>
+
+            {/* Default message editor */}
+            <div className="mt-3 rounded-lg border border-hairline bg-white p-2.5">
+              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-ink-mute">
+                <span>Default message</span>
+                {!editing ? (
+                  <button onClick={() => { setDraft(defaultMsg); setEditing(true); }} className="inline-flex items-center gap-1 text-brand hover:underline">
+                    <Pencil className="size-3" /> Edit
+                  </button>
+                ) : (
+                  <button onClick={commitDefault} className="inline-flex items-center gap-1 text-emerald-600 hover:underline">
+                    <Check className="size-3" /> Save
+                  </button>
+                )}
+              </div>
+              {editing ? (
+                <textarea
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  rows={2}
+                  className="mt-1.5 w-full resize-none rounded border border-hairline bg-surface-muted/40 px-2 py-1.5 text-[12px] text-ink outline-none focus:border-brand"
+                />
+              ) : (
+                <div className="mt-1 text-[12px] text-ink-soft">{defaultMsg}</div>
+              )}
+            </div>
+
             <div className="mt-3 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
               WhatsApp only — voice calls are not accepted. Chat karein for fastest response.
             </div>
           </div>
           <div className="border-t border-hairline bg-white p-3">
             <a
-              href={WHATSAPP_HREF}
+              href={waLink(defaultMsg)}
               target="_blank"
               rel="noreferrer"
               className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition-all hover:brightness-110"
