@@ -521,7 +521,7 @@ function Dashboard() {
         </div>
       </section>
       <SiteFooter />
-      {modalOrder && <ServiceDetailsModal order={modalOrder} onClose={() => setModalOrder(null)} />}
+      
     </div>
   );
 }
