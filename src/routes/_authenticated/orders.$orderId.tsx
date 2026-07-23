@@ -578,12 +578,12 @@ function AddressSummary({ order }: { order: Order }) {
   );
 }
 
-const ADMIN_WA = "919065210128";
 const CHANGE_WINDOW_HOURS = 24;
 
 function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: Cred | null }) {
   const [openChange, setOpenChange] = useState(false);
   const b = order.billing ?? {};
+
 
   const hoursSince = (Date.now() - new Date(order.created_at).getTime()) / 36e5;
   const canChange = hoursSince <= CHANGE_WINDOW_HOURS;
