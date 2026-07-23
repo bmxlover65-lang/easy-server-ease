@@ -12,7 +12,7 @@ import {
 import {
   Eye, EyeOff, Mail, Lock, User, ArrowRight,
   CheckCircle2, Loader2, ArrowLeft, AlertCircle,
-  Server, ShieldCheck, Zap, HeadphonesIcon,
+  Server, ShieldCheck, Zap, HeadphonesIcon, Phone, MapPin, Globe2,
 } from "lucide-react";
 
 const SearchSchema = z.object({ next: z.string().optional() });
