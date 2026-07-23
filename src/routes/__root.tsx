@@ -140,6 +140,7 @@ function RootComponent() {
       <Outlet />
       <WhatsAppFab />
       <HyperBot />
+      <Toaster />
     </QueryClientProvider>
   );
 }
