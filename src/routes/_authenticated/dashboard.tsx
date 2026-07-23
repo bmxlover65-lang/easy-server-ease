@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
-import { ServiceDetailsModal } from "@/components/service-details-modal";
+
 import {
   LogOut, Server, Plus, Globe2, Receipt, LifeBuoy,
   ChevronRight, Cpu, ShieldCheck, Clock,
@@ -39,7 +39,7 @@ function Dashboard() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 8;
-  const [modalOrder, setModalOrder] = useState<Order | null>(null);
+  
   const navigate = useNavigate();
 
 
@@ -399,14 +399,16 @@ function Dashboard() {
                         <div className="text-[10px] uppercase text-ink-mute">{o.billing?.cycle ?? "monthly"}</div>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={() => setModalOrder(o)}
+                        <Link
+                          to="/services/$orderId"
+                          params={{ orderId: o.id }}
                           className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow-md"
                           title={`Manage ${plan?.name ?? o.plan_id}`}
                         >
                           <Settings className="size-3.5" /> Manage
-                        </button>
+                        </Link>
                       </div>
+
                     </div>
                   );
                 })}
@@ -461,12 +463,14 @@ function Dashboard() {
                           <td className="whitespace-nowrap px-5 py-3"><OrderStatus status={o.status} /></td>
                           <td className="whitespace-nowrap px-5 py-3">
                             <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                onClick={() => setModalOrder(o)}
+                              <Link
+                                to="/services/$orderId"
+                                params={{ orderId: o.id }}
                                 className="inline-flex items-center gap-1 rounded-md bg-brand-dark px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow"
                               >
                                 <Settings className="size-3" /> Manage
-                              </button>
+                              </Link>
+
                               {o.status === "pending_payment" && (
                                 <Link
                                   to="/pay/$orderId"
@@ -517,7 +521,7 @@ function Dashboard() {
         </div>
       </section>
       <SiteFooter />
-      {modalOrder && <ServiceDetailsModal order={modalOrder} onClose={() => setModalOrder(null)} />}
+      
     </div>
   );
 }

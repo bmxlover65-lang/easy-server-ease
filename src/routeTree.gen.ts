@@ -25,6 +25,7 @@ import { Route as AuthenticatedPlanRulesRouteImport } from './routes/_authentica
 import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticated/insights'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedServicesOrderIdRouteImport } from './routes/_authenticated/services.$orderId'
 import { Route as AuthenticatedPayOrderIdRouteImport } from './routes/_authenticated/pay.$orderId'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
 import { Route as AuthenticatedOrdersOrderIdReceiptRouteImport } from './routes/_authenticated/orders.$orderId.receipt'
@@ -109,6 +110,12 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedServicesOrderIdRoute =
+  AuthenticatedServicesOrderIdRouteImport.update({
+    id: '/$orderId',
+    path: '/$orderId',
+    getParentRoute: () => AuthenticatedServicesRoute,
+  } as any)
 const AuthenticatedPayOrderIdRoute = AuthenticatedPayOrderIdRouteImport.update({
   id: '/pay/$orderId',
   path: '/pay/$orderId',
@@ -139,12 +146,13 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/insights': typeof AuthenticatedInsightsRoute
   '/plan-rules': typeof AuthenticatedPlanRulesRoute
-  '/services': typeof AuthenticatedServicesRoute
+  '/services': typeof AuthenticatedServicesRouteWithChildren
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
+  '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
 }
 export interface FileRoutesByTo {
@@ -159,12 +167,13 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/insights': typeof AuthenticatedInsightsRoute
   '/plan-rules': typeof AuthenticatedPlanRulesRoute
-  '/services': typeof AuthenticatedServicesRoute
+  '/services': typeof AuthenticatedServicesRouteWithChildren
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
+  '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
 }
 export interface FileRoutesById {
@@ -181,12 +190,13 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/insights': typeof AuthenticatedInsightsRoute
   '/_authenticated/plan-rules': typeof AuthenticatedPlanRulesRoute
-  '/_authenticated/services': typeof AuthenticatedServicesRoute
+  '/_authenticated/services': typeof AuthenticatedServicesRouteWithChildren
   '/_authenticated/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
   '/_authenticated/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
+  '/_authenticated/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/_authenticated/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
 }
 export interface FileRouteTypes {
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/checkout/$planId'
     | '/orders/$orderId'
     | '/pay/$orderId'
+    | '/services/$orderId'
     | '/orders/$orderId/receipt'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/checkout/$planId'
     | '/orders/$orderId'
     | '/pay/$orderId'
+    | '/services/$orderId'
     | '/orders/$orderId/receipt'
   id:
     | '__root__'
@@ -250,6 +262,7 @@ export interface FileRouteTypes {
     | '/checkout/$planId'
     | '/_authenticated/orders/$orderId'
     | '/_authenticated/pay/$orderId'
+    | '/_authenticated/services/$orderId'
     | '/_authenticated/orders/$orderId/receipt'
   fileRoutesById: FileRoutesById
 }
@@ -380,6 +393,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/services/$orderId': {
+      id: '/_authenticated/services/$orderId'
+      path: '/$orderId'
+      fullPath: '/services/$orderId'
+      preLoaderRoute: typeof AuthenticatedServicesOrderIdRouteImport
+      parentRoute: typeof AuthenticatedServicesRoute
+    }
     '/_authenticated/pay/$orderId': {
       id: '/_authenticated/pay/$orderId'
       path: '/pay/$orderId'
@@ -404,6 +424,19 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedServicesRouteChildren {
+  AuthenticatedServicesOrderIdRoute: typeof AuthenticatedServicesOrderIdRoute
+}
+
+const AuthenticatedServicesRouteChildren: AuthenticatedServicesRouteChildren = {
+  AuthenticatedServicesOrderIdRoute: AuthenticatedServicesOrderIdRoute,
+}
+
+const AuthenticatedServicesRouteWithChildren =
+  AuthenticatedServicesRoute._addFileChildren(
+    AuthenticatedServicesRouteChildren,
+  )
+
 interface AuthenticatedOrdersOrderIdRouteChildren {
   AuthenticatedOrdersOrderIdReceiptRoute: typeof AuthenticatedOrdersOrderIdReceiptRoute
 }
@@ -424,7 +457,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedInsightsRoute: typeof AuthenticatedInsightsRoute
   AuthenticatedPlanRulesRoute: typeof AuthenticatedPlanRulesRoute
-  AuthenticatedServicesRoute: typeof AuthenticatedServicesRoute
+  AuthenticatedServicesRoute: typeof AuthenticatedServicesRouteWithChildren
   AuthenticatedWaTemplatesRoute: typeof AuthenticatedWaTemplatesRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRouteWithChildren
   AuthenticatedPayOrderIdRoute: typeof AuthenticatedPayOrderIdRoute
@@ -435,7 +468,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedInsightsRoute: AuthenticatedInsightsRoute,
   AuthenticatedPlanRulesRoute: AuthenticatedPlanRulesRoute,
-  AuthenticatedServicesRoute: AuthenticatedServicesRoute,
+  AuthenticatedServicesRoute: AuthenticatedServicesRouteWithChildren,
   AuthenticatedWaTemplatesRoute: AuthenticatedWaTemplatesRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRouteWithChildren,
   AuthenticatedPayOrderIdRoute: AuthenticatedPayOrderIdRoute,
