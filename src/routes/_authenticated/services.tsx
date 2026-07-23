@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
+import { useCopy } from "@/lib/use-copy";
 import {
   ArrowLeft, Search, Filter, Cpu, HardDrive, Server, Globe, Copy, Check,
   ExternalLink, Eye, EyeOff, ShieldCheck, Activity, Clock, KeyRound,
-  Network, Gauge, Plus, RefreshCw,
+  Network, Gauge, Plus, RefreshCw, Info, PauseCircle, XCircle, CheckCircle2,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/services")({
@@ -33,6 +34,7 @@ function ClientPanel() {
   const [creds, setCreds] = useState<Record<string, Cred>>({});
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "vps" | "shared" | "cloud">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "pending" | "suspended" | "expired">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -71,12 +73,22 @@ function ClientPanel() {
   }, []);
 
 
+  const matchStatus = (s: string) => {
+    if (statusFilter === "all") return true;
+    if (statusFilter === "active") return s === "active";
+    if (statusFilter === "pending") return s === "pending_payment" || s === "payment_review" || s === "provisioning";
+    if (statusFilter === "suspended") return s === "suspended";
+    if (statusFilter === "expired") return s === "expired" || s === "cancelled";
+    return true;
+  };
+
   const visible = useMemo(() => {
     if (!orders) return [];
     const q = query.trim().toLowerCase();
     return orders.filter((o) => {
       const plan = getPlan(o.plan_id);
       if (filter !== "all" && plan?.category !== filter) return false;
+      if (!matchStatus(o.status)) return false;
       if (!q) return true;
       return (
         o.id.toLowerCase().includes(q) ||
@@ -84,7 +96,7 @@ function ClientPanel() {
         (plan?.name ?? "").toLowerCase().includes(q)
       );
     });
-  }, [orders, query, filter]);
+  }, [orders, query, filter, statusFilter]);
 
   const selected = orders?.find((o) => o.id === selectedId) ?? null;
   const selectedCred = selected ? creds[selected.id] : null;
@@ -165,13 +177,52 @@ function ClientPanel() {
                   </button>
                 ))}
               </div>
+              <div className="mt-2 flex items-center gap-1.5 overflow-x-auto border-t border-hairline pt-2">
+                <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-ink-mute">Status</span>
+                {([
+                  { k: "all", l: "All" },
+                  { k: "active", l: "Active" },
+                  { k: "pending", l: "Pending" },
+                  { k: "suspended", l: "Suspended" },
+                  { k: "expired", l: "Expired" },
+                ] as const).map((f) => (
+                  <button
+                    key={f.k}
+                    onClick={() => setStatusFilter(f.k)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                      statusFilter === f.k ? "bg-brand-dark text-white" : "bg-surface-muted text-ink-soft hover:bg-brand/10 hover:text-brand"
+                    }`}
+                  >
+                    {f.l}
+                  </button>
+                ))}
+              </div>
+              {/* Legend */}
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-hairline pt-2 text-[10px] text-ink-mute">
+                <span className="inline-flex items-center gap-1 font-bold uppercase tracking-widest"><Info className="size-3" /> Legend</span>
+                <LegendDot color="bg-emerald-500" label="Active" />
+                <LegendDot color="bg-amber-500" label="Unpaid" />
+                <LegendDot color="bg-blue-500" label="Review" />
+                <LegendDot color="bg-slate-500" label="Setup" />
+                <LegendDot color="bg-rose-500" label="Suspended" />
+                <LegendDot color="bg-zinc-400" label="Expired" />
+              </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
+            <div className={`overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm transition-opacity duration-300 ${refreshing ? "opacity-70" : "opacity-100"}`}>
               {orders === null && (
-                <div className="flex items-center gap-2 p-6 text-sm text-ink-mute">
-                  <Activity className="size-4 animate-pulse" /> Loading…
-                </div>
+                <ul className="divide-y divide-hairline">
+                  {[0, 1, 2, 3].map((i) => (
+                    <li key={i} className="flex items-center gap-3 px-4 py-3">
+                      <div className="size-10 shrink-0 animate-pulse rounded-lg bg-surface-muted" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3 w-2/3 animate-pulse rounded bg-surface-muted" />
+                        <div className="h-2.5 w-1/2 animate-pulse rounded bg-surface-muted/70" />
+                      </div>
+                      <div className="h-5 w-14 animate-pulse rounded-full bg-surface-muted" />
+                    </li>
+                  ))}
+                </ul>
               )}
               {orders && visible.length === 0 && (
                 <div className="p-6 text-center text-sm text-ink-mute">No services found.</div>
@@ -376,21 +427,32 @@ function AccessCard({ cred, order }: { cred: Cred; order: Order }) {
 function InfoRow({ label, value, copyValue, action, mono }: {
   label: string; value: string; copyValue?: string; action?: React.ReactNode; mono?: boolean;
 }) {
-  const [copied, setCopied] = useState(false);
-  async function copy() {
-    try { await navigator.clipboard.writeText(copyValue ?? value); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {}
-  }
+  const { copy, copiedKey } = useCopy();
+  const copied = copiedKey === label;
   return (
-    <div className="rounded-xl border border-hairline bg-white px-3 py-2">
+    <div className="rounded-xl border border-hairline bg-white px-3 py-2 transition-colors">
       <div className="text-[10px] font-bold uppercase tracking-widest text-ink-mute">{label}</div>
       <div className="mt-0.5 flex items-center gap-2">
         <div className={`min-w-0 flex-1 truncate text-sm text-brand-dark ${mono ? "font-mono" : "font-semibold"}`}>{value}</div>
         {action}
-        <button onClick={copy} className="rounded p-1 text-ink-mute hover:bg-surface-muted hover:text-brand" aria-label="copy">
+        <button
+          onClick={() => copy(copyValue ?? value, label)}
+          className="rounded p-1 text-ink-mute transition-colors hover:bg-surface-muted hover:text-brand"
+          aria-label="copy"
+        >
           {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
         </button>
       </div>
     </div>
+  );
+}
+
+function LegendDot({ color, label }: { color: string; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className={`size-1.5 rounded-full ${color}`} />
+      <span className="font-semibold uppercase tracking-wider text-ink-soft">{label}</span>
+    </span>
   );
 }
 
@@ -427,16 +489,20 @@ function StatusTile({ icon, label, value, tone, pulse }: {
 }
 
 function StatusPill({ status }: { status: string }) {
-  const m: Record<string, { l: string; c: string; dot?: string }> = {
-    active: { l: "Active", c: "bg-emerald-100 text-emerald-700", dot: "bg-emerald-500" },
+  const m: Record<string, { l: string; c: string; dot?: string; icon?: React.ReactNode }> = {
+    active: { l: "Active", c: "bg-emerald-100 text-emerald-700", dot: "bg-emerald-500", icon: <CheckCircle2 className="size-3" /> },
     pending_payment: { l: "Unpaid", c: "bg-amber-100 text-amber-800", dot: "bg-amber-500" },
     payment_review: { l: "Review", c: "bg-blue-100 text-blue-700", dot: "bg-blue-500" },
     provisioning: { l: "Setup", c: "bg-slate-100 text-slate-700", dot: "bg-slate-500" },
+    suspended: { l: "Suspended", c: "bg-rose-100 text-rose-700", dot: "bg-rose-500", icon: <PauseCircle className="size-3" /> },
+    expired: { l: "Expired", c: "bg-zinc-100 text-zinc-600", dot: "bg-zinc-400", icon: <XCircle className="size-3" /> },
+    cancelled: { l: "Cancelled", c: "bg-zinc-100 text-zinc-600", dot: "bg-zinc-400", icon: <XCircle className="size-3" /> },
   };
   const s = m[status] ?? { l: status, c: "bg-slate-100 text-slate-700", dot: "bg-slate-500" };
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${s.c}`}>
-      <span className={`size-1.5 rounded-full ${s.dot}`} /> {s.l}
+      {s.icon ?? <span className={`size-1.5 rounded-full ${s.dot}`} />} {s.l}
     </span>
   );
 }
+

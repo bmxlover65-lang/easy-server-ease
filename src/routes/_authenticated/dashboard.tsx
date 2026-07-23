@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
+import { ServiceDetailsModal } from "@/components/service-details-modal";
 import {
   LogOut, Server, Plus, Globe2, Receipt, LifeBuoy,
-  ExternalLink, ChevronRight, Cpu, ShieldCheck, Clock, Activity,
+  ChevronRight, Cpu, ShieldCheck, Clock,
   ArrowUpRight, Sparkles, MessageCircle, Zap, CreditCard, HardDrive,
   Search, Filter, Eye, Settings, BookOpen, ArrowUp, ArrowDown, ChevronLeft,
 } from "lucide-react";
@@ -38,7 +39,11 @@ function Dashboard() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 8;
+  const [modalOrder, setModalOrder] = useState<Order | null>(null);
   const navigate = useNavigate();
+
+
+
 
 
   useEffect(() => {
@@ -329,8 +334,17 @@ function Dashboard() {
               </div>
 
               {orders === null && (
-                <div className="flex items-center justify-center gap-2 p-12 text-sm text-ink-mute">
-                  <Activity className="size-4 animate-pulse" /> Loading services…
+                <div className="divide-y divide-hairline">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="flex items-center gap-4 px-5 py-4">
+                      <div className="size-12 shrink-0 animate-pulse rounded-xl bg-surface-muted" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3 w-40 animate-pulse rounded bg-surface-muted" />
+                        <div className="h-2.5 w-60 animate-pulse rounded bg-surface-muted/70" />
+                      </div>
+                      <div className="h-7 w-20 animate-pulse rounded-lg bg-surface-muted" />
+                    </div>
+                  ))}
                 </div>
               )}
 
@@ -385,14 +399,13 @@ function Dashboard() {
                         <div className="text-[10px] uppercase text-ink-mute">{o.billing?.cycle ?? "monthly"}</div>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <Link
-                          to="/orders/$orderId"
-                          params={{ orderId: o.id }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs font-bold text-ink-soft hover:border-brand hover:text-brand"
+                        <button
+                          onClick={() => setModalOrder(o)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs font-bold text-ink-soft transition-colors hover:border-brand hover:text-brand"
                           title="View details"
                         >
                           <Eye className="size-3.5" /> Details
-                        </Link>
+                        </button>
                         <Link
                           to="/services"
                           className="inline-flex items-center gap-1 rounded-lg bg-brand-dark px-2.5 py-1.5 text-xs font-bold text-white hover:bg-brand"
@@ -406,6 +419,8 @@ function Dashboard() {
                 })}
               </div>
             </div>
+
+
 
             {/* HISTORY */}
             {orders && orders.length > active.length && (
@@ -453,13 +468,12 @@ function Dashboard() {
                           <td className="whitespace-nowrap px-5 py-3"><OrderStatus status={o.status} /></td>
                           <td className="whitespace-nowrap px-5 py-3">
                             <div className="flex items-center justify-end gap-1.5">
-                              <Link
-                                to="/orders/$orderId"
-                                params={{ orderId: o.id }}
-                                className="inline-flex items-center gap-1 rounded-md border border-hairline px-2 py-1 text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand"
+                              <button
+                                onClick={() => setModalOrder(o)}
+                                className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 text-[11px] font-bold text-ink-soft transition-colors hover:border-brand hover:text-brand"
                               >
                                 <Eye className="size-3" /> View
-                              </Link>
+                              </button>
                               {o.status === "pending_payment" && (
                                 <Link
                                   to="/pay/$orderId"
@@ -510,9 +524,11 @@ function Dashboard() {
         </div>
       </section>
       <SiteFooter />
+      {modalOrder && <ServiceDetailsModal order={modalOrder} onClose={() => setModalOrder(null)} />}
     </div>
   );
 }
+
 
 function HeroStat({ icon, value, label, flash, isText }: { icon: React.ReactNode; value: number | string; label: string; flash?: boolean; isText?: boolean }) {
   return (
