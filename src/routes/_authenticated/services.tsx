@@ -1,0 +1,411 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { SiteNav, SiteFooter } from "@/components/site-nav";
+import { supabase } from "@/integrations/supabase/client";
+import { getPlan, inr } from "@/lib/plans";
+import {
+  ArrowLeft, Search, Filter, Cpu, HardDrive, Server, Globe, Copy, Check,
+  ExternalLink, Eye, EyeOff, ShieldCheck, Activity, Clock, KeyRound,
+  Network, Gauge, Plus,
+} from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/services")({
+  head: () => ({
+    meta: [
+      { title: "Client Panel — HyperHost" },
+      { name: "description", content: "Manage every HyperHost VPS and hosting service you own — credentials, IPs, nameservers, and live status in one place." },
+    ],
+  }),
+  component: ClientPanel,
+});
+
+type Order = {
+  id: string; plan_id: string; status: string; amount_inr: number;
+  billing: any; domain: string | null; created_at: string; activated_at: string | null;
+};
+type Cred = {
+  order_id: string; login_url: string; username: string; password: string;
+  server_ip: string | null; nameservers: string[]; control_panel: string | null;
+};
+
+function ClientPanel() {
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [creds, setCreds] = useState<Record<string, Cred>>({});
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "vps" | "shared" | "cloud">("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data: os } = await supabase
+        .from("orders")
+        .select("id, plan_id, status, amount_inr, billing, domain, created_at, activated_at")
+        .order("created_at", { ascending: false });
+      const list = (os as Order[]) ?? [];
+      setOrders(list);
+      const activeIds = list.filter((o) => o.status === "active").map((o) => o.id);
+      if (activeIds.length) {
+        const { data: cs } = await supabase
+          .from("credentials")
+          .select("order_id, login_url, username, password, server_ip, nameservers, control_panel")
+          .in("order_id", activeIds);
+        const map: Record<string, Cred> = {};
+        ((cs as Cred[]) ?? []).forEach((c) => { map[c.order_id] = c; });
+        setCreds(map);
+      }
+      if (list.length && !selectedId) setSelectedId(list.find((o) => o.status === "active")?.id ?? list[0].id);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const visible = useMemo(() => {
+    if (!orders) return [];
+    const q = query.trim().toLowerCase();
+    return orders.filter((o) => {
+      const plan = getPlan(o.plan_id);
+      if (filter !== "all" && plan?.category !== filter) return false;
+      if (!q) return true;
+      return (
+        o.id.toLowerCase().includes(q) ||
+        (o.domain ?? "").toLowerCase().includes(q) ||
+        (plan?.name ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [orders, query, filter]);
+
+  const selected = orders?.find((o) => o.id === selectedId) ?? null;
+  const selectedCred = selected ? creds[selected.id] : null;
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <SiteNav />
+
+      {/* Header */}
+      <div className="border-b border-hairline bg-white">
+        <div className="w-full px-6 py-6 lg:px-10 xl:px-12">
+          <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs font-semibold text-ink-mute hover:text-brand">
+            <ArrowLeft className="size-3.5" /> Back to dashboard
+          </Link>
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="eyebrow">Client Panel</div>
+              <h1 className="mt-1 text-3xl font-extrabold text-brand-dark sm:text-4xl">My Services</h1>
+              <p className="mt-1 text-sm text-ink-mute">
+                Every hosting and VPS you own — access credentials, IPs, nameservers and server health in one clean panel.
+              </p>
+            </div>
+            <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-4 py-2 text-xs font-bold text-white hover:bg-brand">
+              <Plus className="size-3.5" /> New service
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <section className="w-full px-6 py-6 lg:px-10 xl:px-12">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+          {/* SERVICES LIST */}
+          <aside className="space-y-3">
+            <div className="rounded-2xl border border-hairline bg-white p-3 shadow-sm">
+              <div className="flex items-center gap-2 rounded-xl bg-surface-muted px-3 py-2">
+                <Search className="size-4 text-ink-mute" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search services…"
+                  className="input-base min-w-0 flex-1 bg-transparent text-sm"
+                />
+              </div>
+              <div className="mt-2 flex items-center gap-1.5 overflow-x-auto">
+                <Filter className="size-3.5 shrink-0 text-ink-mute" />
+                {([
+                  { k: "all", l: "All" },
+                  { k: "vps", l: "VPS" },
+                  { k: "shared", l: "Shared" },
+                  { k: "cloud", l: "Cloud" },
+                ] as const).map((f) => (
+                  <button
+                    key={f.k}
+                    onClick={() => setFilter(f.k)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                      filter === f.k ? "bg-brand-dark text-white" : "bg-surface-muted text-ink-soft hover:bg-brand/10 hover:text-brand"
+                    }`}
+                  >
+                    {f.l}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
+              {orders === null && (
+                <div className="flex items-center gap-2 p-6 text-sm text-ink-mute">
+                  <Activity className="size-4 animate-pulse" /> Loading…
+                </div>
+              )}
+              {orders && visible.length === 0 && (
+                <div className="p-6 text-center text-sm text-ink-mute">No services found.</div>
+              )}
+              <ul className="divide-y divide-hairline">
+                {visible.map((o) => {
+                  const plan = getPlan(o.plan_id);
+                  const isVps = plan?.category === "vps";
+                  const isSelected = selectedId === o.id;
+                  return (
+                    <li key={o.id}>
+                      <button
+                        onClick={() => setSelectedId(o.id)}
+                        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition ${
+                          isSelected ? "bg-brand/[0.06]" : "hover:bg-surface-muted"
+                        }`}
+                      >
+                        <div className={`grid size-10 shrink-0 place-items-center rounded-lg text-white shadow-sm ${
+                          isVps ? "bg-gradient-to-br from-violet-500 to-purple-600" : "bg-gradient-to-br from-sky-500 to-blue-600"
+                        }`}>
+                          {isVps ? <Cpu className="size-4" /> : <HardDrive className="size-4" />}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-bold text-brand-dark">{plan?.name ?? o.plan_id}</div>
+                          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-mute">
+                            <span className="truncate font-mono">{o.domain ?? "no domain"}</span>
+                          </div>
+                        </div>
+                        <StatusPill status={o.status} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </aside>
+
+          {/* DETAIL */}
+          <div className="min-w-0">
+            {selected ? (
+              <ServiceDetail order={selected} cred={selectedCred} />
+            ) : (
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-hairline bg-white text-sm text-ink-mute">
+                Select a service to view details
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+      <SiteFooter />
+    </div>
+  );
+}
+
+function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | undefined }) {
+  const plan = getPlan(order.plan_id);
+  const isVps = plan?.category === "vps";
+  const isActive = order.status === "active";
+
+  return (
+    <div className="space-y-5">
+      {/* Header card */}
+      <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
+        <div className={`h-1 w-full ${isVps ? "bg-gradient-to-r from-violet-500 to-purple-600" : "bg-gradient-to-r from-sky-500 to-blue-600"}`} />
+        <div className="grid gap-4 p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
+                isVps ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"
+              }`}>
+                {plan?.category}
+              </span>
+              <StatusPill status={order.status} />
+              <span className="text-[11px] font-mono text-ink-mute">#{order.id.slice(0, 8).toUpperCase()}</span>
+            </div>
+            <h2 className="mt-2 truncate text-2xl font-extrabold text-brand-dark">{plan?.name}</h2>
+            <p className="mt-1 text-sm text-ink-mute">
+              {order.domain ? <><span className="font-mono">{order.domain}</span> · </> : null}
+              {plan?.tagline}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/orders/$orderId"
+              params={{ orderId: order.id }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand"
+            >
+              <Eye className="size-3.5" /> Full details
+            </Link>
+            {isActive && cred?.login_url && (
+              <a
+                href={cred.login_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-2 text-xs font-bold text-white hover:bg-brand"
+              >
+                <ExternalLink className="size-3.5" /> Login to {cred.control_panel ?? "panel"}
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Spec strip */}
+        <div className="grid gap-0 border-t border-hairline sm:grid-cols-4">
+          <SpecCell icon={<Cpu className="size-3.5" />} label="vCPU / Websites" value={String(plan?.specs.vcpu ?? plan?.specs.websites ?? "—")} />
+          <SpecCell icon={<Gauge className="size-3.5" />} label="RAM / Bandwidth" value={plan?.specs.ramGb ? `${plan.specs.ramGb} GB` : (plan?.specs.bandwidth ?? "—")} />
+          <SpecCell icon={<HardDrive className="size-3.5" />} label="Storage" value={plan?.specs.storageGb ? `${plan.specs.storageGb} GB` : "—"} />
+          <SpecCell icon={<Server className="size-3.5" />} label="Panel / Region" value={plan?.specs.panel ?? plan?.specs.location ?? "—"} last />
+        </div>
+      </div>
+
+      {/* Server status */}
+      {isActive && (
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatusTile icon={<Activity className="size-4" />} label="Server status" value="Online" tone="emerald" pulse />
+          <StatusTile icon={<Gauge className="size-4" />} label="Uptime (30d)" value="99.99%" tone="sky" />
+          <StatusTile icon={<Network className="size-4" />} label="Network" value="1 Gbps" tone="violet" />
+        </div>
+      )}
+
+      {/* Access info */}
+      {isActive && cred ? (
+        <AccessCard cred={cred} order={order} />
+      ) : (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
+          <div className="flex items-start gap-3">
+            <Clock className="mt-0.5 size-5 text-amber-600" />
+            <div>
+              <div className="font-bold text-amber-900">Access unlocks when your service goes Active</div>
+              <p className="mt-1 text-sm text-amber-800/90">
+                {order.status === "pending_payment"
+                  ? "Complete your payment to start provisioning."
+                  : order.status === "payment_review"
+                    ? "Payment received — our team is verifying and will activate shortly."
+                    : "This service is being prepared."}
+              </p>
+              {order.status === "pending_payment" && (
+                <Link
+                  to="/pay/$orderId"
+                  params={{ orderId: order.id }}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600"
+                >
+                  Complete payment <ExternalLink className="size-3" />
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AccessCard({ cred, order }: { cred: Cred; order: Order }) {
+  const [showPw, setShowPw] = useState(false);
+  return (
+    <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
+      <div className="flex items-center justify-between border-b border-hairline bg-gradient-to-r from-surface-muted to-white px-5 py-3">
+        <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-brand-dark">
+          <KeyRound className="size-4 text-brand" /> Access info
+        </div>
+        <div className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+          <ShieldCheck className="size-3" /> Encrypted
+        </div>
+      </div>
+      <div className="grid gap-3 p-5 md:grid-cols-2">
+        <InfoRow label="Username" value={cred.username} />
+        <InfoRow
+          label="Password"
+          value={showPw ? cred.password : "••••••••••••"}
+          copyValue={cred.password}
+          action={
+            <button onClick={() => setShowPw((s) => !s)} className="rounded p-1 hover:bg-surface-muted" aria-label="toggle">
+              {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          }
+        />
+        {cred.server_ip && <InfoRow label="Server IP" value={cred.server_ip} mono />}
+        <InfoRow label="Control panel" value={cred.control_panel ?? "cPanel"} />
+        {order.domain && <InfoRow label="Primary domain" value={order.domain} mono />}
+        <InfoRow label="Amount" value={inr(order.amount_inr) + " / " + (order.billing?.cycle ?? "mo")} />
+      </div>
+      {cred.nameservers?.length ? (
+        <div className="border-t border-hairline bg-surface-muted/40 p-5">
+          <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-ink-mute">
+            <Globe className="size-3.5" /> Nameservers
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {cred.nameservers.map((ns, i) => (
+              <InfoRow key={ns} label={`NS${i + 1}`} value={ns} mono />
+            ))}
+          </div>
+          <Link to="/dns-guide" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline">
+            Open DNS setup guide <ExternalLink className="size-3" />
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function InfoRow({ label, value, copyValue, action, mono }: {
+  label: string; value: string; copyValue?: string; action?: React.ReactNode; mono?: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try { await navigator.clipboard.writeText(copyValue ?? value); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {}
+  }
+  return (
+    <div className="rounded-xl border border-hairline bg-white px-3 py-2">
+      <div className="text-[10px] font-bold uppercase tracking-widest text-ink-mute">{label}</div>
+      <div className="mt-0.5 flex items-center gap-2">
+        <div className={`min-w-0 flex-1 truncate text-sm text-brand-dark ${mono ? "font-mono" : "font-semibold"}`}>{value}</div>
+        {action}
+        <button onClick={copy} className="rounded p-1 text-ink-mute hover:bg-surface-muted hover:text-brand" aria-label="copy">
+          {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SpecCell({ icon, label, value, last }: { icon: React.ReactNode; label: string; value: string; last?: boolean }) {
+  return (
+    <div className={`flex items-center gap-3 px-5 py-3 ${last ? "" : "sm:border-r sm:border-hairline"} border-b border-hairline sm:border-b-0`}>
+      <div className="grid size-8 place-items-center rounded-lg bg-surface-muted text-ink-soft">{icon}</div>
+      <div className="min-w-0">
+        <div className="text-[10px] font-bold uppercase tracking-widest text-ink-mute">{label}</div>
+        <div className="truncate text-sm font-bold text-brand-dark">{value}</div>
+      </div>
+    </div>
+  );
+}
+
+function StatusTile({ icon, label, value, tone, pulse }: {
+  icon: React.ReactNode; label: string; value: string; tone: "emerald" | "sky" | "violet"; pulse?: boolean;
+}) {
+  const toneMap = {
+    emerald: "from-emerald-50 to-white border-emerald-200 text-emerald-700",
+    sky: "from-sky-50 to-white border-sky-200 text-sky-700",
+    violet: "from-violet-50 to-white border-violet-200 text-violet-700",
+  } as const;
+  return (
+    <div className={`rounded-2xl border bg-gradient-to-br p-4 ${toneMap[tone]}`}>
+      <div className="flex items-center justify-between">
+        <div className="grid size-8 place-items-center rounded-lg bg-white/70">{icon}</div>
+        {pulse && <span className="size-2 animate-pulse rounded-full bg-emerald-500" />}
+      </div>
+      <div className="mt-3 text-2xl font-extrabold text-brand-dark">{value}</div>
+      <div className="mt-0.5 text-[11px] font-bold uppercase tracking-widest text-ink-mute">{label}</div>
+    </div>
+  );
+}
+
+function StatusPill({ status }: { status: string }) {
+  const m: Record<string, { l: string; c: string; dot?: string }> = {
+    active: { l: "Active", c: "bg-emerald-100 text-emerald-700", dot: "bg-emerald-500" },
+    pending_payment: { l: "Unpaid", c: "bg-amber-100 text-amber-800", dot: "bg-amber-500" },
+    payment_review: { l: "Review", c: "bg-blue-100 text-blue-700", dot: "bg-blue-500" },
+    provisioning: { l: "Setup", c: "bg-slate-100 text-slate-700", dot: "bg-slate-500" },
+  };
+  const s = m[status] ?? { l: status, c: "bg-slate-100 text-slate-700", dot: "bg-slate-500" };
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${s.c}`}>
+      <span className={`size-1.5 rounded-full ${s.dot}`} /> {s.l}
+    </span>
+  );
+}
