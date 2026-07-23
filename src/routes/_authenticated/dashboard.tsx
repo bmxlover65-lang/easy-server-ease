@@ -39,7 +39,7 @@ function Dashboard() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 8;
-  const [modalOrder, setModalOrder] = useState<Order | null>(null);
+  
   const navigate = useNavigate();
 
 
