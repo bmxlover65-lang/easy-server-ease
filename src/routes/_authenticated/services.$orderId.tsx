@@ -83,7 +83,7 @@ function ManageServicePage() {
   }
 
   const plan = getPlan(order.plan_id);
-  const isVps = plan?.category === "vps";
+  const isVps = plan?.category === "vps" || order.plan_id.toLowerCase().startsWith("vps");
   const isActive = order.status === "active";
 
   return (
