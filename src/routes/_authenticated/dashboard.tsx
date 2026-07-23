@@ -32,7 +32,10 @@ function Dashboard() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [email, setEmail] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "active" | "pending_payment" | "payment_review">("all");
   const navigate = useNavigate();
+
 
   useEffect(() => {
     (async () => {
