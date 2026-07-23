@@ -709,8 +709,8 @@ function PaymentOption({ id, active, onSelect, title, desc }: { id: string; acti
 }
 
 function Field({
-  label, value, onChange, type = "text", placeholder, required, className = "",
-}: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; required?: boolean; className?: string }) {
+  label, value, onChange, type = "text", placeholder, required, className = "", error,
+}: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; required?: boolean; className?: string; error?: string }) {
   return (
     <label className={`block ${className}`}>
       <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-mute">
@@ -721,9 +721,34 @@ function Field({
         value={value}
         placeholder={placeholder}
         required={required}
+        aria-invalid={error ? true : undefined}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/20"
+        className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink outline-none transition-colors focus:ring-2 ${
+          error
+            ? "border-rose-300 focus:border-rose-400 focus:ring-rose-200"
+            : "border-hairline focus:border-brand focus:ring-brand/20"
+        }`}
       />
+      {error && (
+        <span className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-600">
+          <AlertCircle className="size-3" /> {error}
+        </span>
+      )}
     </label>
   );
+}
+
+function SummaryRow({ label, value, className = "", tone = "default" }: { label: string; value: string; className?: string; tone?: "default" | "emerald" }) {
+  const labelClass = tone === "emerald" ? "text-emerald-700/80" : "text-ink-mute";
+  const valueClass = tone === "emerald" ? "text-emerald-900" : "text-ink";
+  return (
+    <div className={`min-w-0 ${className}`}>
+      <div className={`text-[10px] font-bold uppercase tracking-wider ${labelClass}`}>{label}</div>
+      <div className={`mt-0.5 truncate text-sm font-semibold ${valueClass}`}>{value}</div>
+    </div>
+  );
+}
+
+function hasAddress(b: BillingFields): boolean {
+  return !!(b.address1?.trim() && b.city?.trim() && b.postcode?.trim());
 }
