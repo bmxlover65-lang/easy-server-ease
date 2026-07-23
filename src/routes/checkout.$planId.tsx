@@ -1,11 +1,11 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan } from "@/lib/plans";
 import { createOrder, CYCLE_META, cycleTotal, cycleOriginal, type BillingCycle } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowRight, Check, ChevronLeft, Loader2, Search, ShoppingCart, Tag, Trash2, CreditCard, Globe2 } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, Loader2, Search, ShoppingCart, Tag, Trash2, CreditCard, Globe2, AlertCircle, RefreshCw, Pencil, MapPin } from "lucide-react";
 
 export const Route = createFileRoute("/checkout/$planId")({
   head: () => ({
@@ -31,6 +31,21 @@ const STEPS: { id: Step; label: string }[] = [
 const TLDS = [".com", ".in", ".net", ".org", ".co", ".io", ".shop", ".store", ".tech"];
 const COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Singapore", "Germany", "Canada", "Australia"];
 
+type BillingFields = {
+  firstName: string; lastName: string; email: string; phone: string; whatsapp: string;
+  company: string; address1: string; address2: string; city: string; state: string; postcode: string; country: string;
+};
+const INITIAL_B: BillingFields = {
+  firstName: "", lastName: "", email: "", phone: "", whatsapp: "",
+  company: "", address1: "", address2: "", city: "", state: "", postcode: "", country: "India",
+};
+
+const FIELD_LABELS: Record<keyof BillingFields, string> = {
+  firstName: "First name", lastName: "Last name", email: "Email", phone: "Phone",
+  whatsapp: "WhatsApp", company: "Company", address1: "Street address", address2: "Address line 2",
+  city: "City", state: "State", postcode: "Postcode", country: "Country",
+};
+
 function CheckoutPage() {
   const { planId } = Route.useParams();
   const plan = getPlan(planId);
@@ -42,6 +57,10 @@ function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [prefilled, setPrefilled] = useState(false);
+  const [savedProfile, setSavedProfile] = useState<typeof INITIAL_B | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [addressEditing, setAddressEditing] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Step 1: domain
   const [domainChoice, setDomainChoice] = useState<DomainChoice>("register");
@@ -57,20 +76,18 @@ function CheckoutPage() {
   const [promoApplied, setPromoApplied] = useState(false);
 
   // Step 4: personal + billing address
-  const [b, setB] = useState({
-    firstName: "", lastName: "", email: "", phone: "", whatsapp: "",
-    company: "", address1: "", address2: "", city: "", state: "", postcode: "", country: "India",
-  });
+  const [b, setB] = useState(INITIAL_B);
 
   // Step 5: payment + notes
   const [paymentMethod, setPaymentMethod] = useState("upi");
   const [notes, setNotes] = useState("");
 
-  useEffect(() => {
-    (async () => {
+  const loadProfile = useCallback(async () => {
+    setProfileLoading(true);
+    try {
       const { data: u } = await supabase.auth.getUser();
       setAuthed(!!u.user);
-      if (!u.user) return;
+      if (!u.user) { setSavedProfile(null); return; }
       const { data: p } = await supabase
         .from("profiles")
         .select("email, full_name, first_name, last_name, phone, whatsapp, company, address1, address2, city, state, postcode, country")
@@ -94,10 +111,32 @@ function CheckoutPage() {
         postcode: prof.postcode || "",
         country: prof.country || "India",
       };
-      setB(merged);
+      setSavedProfile(merged);
+      // Only overwrite user edits on first load; on manual refresh we do overwrite.
+    setB((prev) => (prev === INITIAL_B ? merged : prev));
       if (merged.address1 && merged.city && merged.postcode) setPrefilled(true);
-    })();
+    } finally {
+      setProfileLoading(false);
+    }
   }, []);
+
+  useEffect(() => { loadProfile(); }, [loadProfile]);
+
+  // Re-sync when auth state changes (e.g. user updates profile in another tab).
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "USER_UPDATED" || event === "SIGNED_IN") loadProfile();
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [loadProfile]);
+
+  function resetToSavedAddress() {
+    if (!savedProfile) return;
+    setB(savedProfile);
+    setFieldErrors({});
+    setAddressEditing(false);
+  }
+
 
 
   const fullDomain = useMemo(
@@ -123,6 +162,23 @@ function CheckoutPage() {
   const savings = original - total;
   const monthly = plan.priceInr;
 
+  function validateBilling(): boolean {
+    const errs: Record<string, string> = {};
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const phoneRe = /^[+\d][\d\s\-()]{5,}$/;
+    if (!b.firstName.trim()) errs.firstName = "First name is required";
+    if (!b.lastName.trim()) errs.lastName = "Last name is required";
+    if (!emailRe.test(b.email.trim())) errs.email = "Enter a valid email address";
+    if (!phoneRe.test(b.phone.trim())) errs.phone = "Enter a valid phone number";
+    if (!phoneRe.test(b.whatsapp.trim())) errs.whatsapp = "Enter a valid WhatsApp number";
+    if (b.address1.trim().length < 3) errs.address1 = "Street address is required";
+    if (!b.city.trim()) errs.city = "City is required";
+    if (!b.state.trim()) errs.state = "State is required";
+    if (b.postcode.trim().length < 3) errs.postcode = "Enter a valid postcode";
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  }
+
   function next() {
     setError(null);
     if (step === 1) {
@@ -130,8 +186,7 @@ function CheckoutPage() {
       if (!domainChecked) return setError("Click Check to verify the domain first.");
     }
     if (step === 4) {
-      const req = ["firstName","lastName","email","phone","whatsapp","address1","city","state","postcode","country"] as const;
-      for (const k of req) if (!b[k].trim()) return setError("Please fill all required fields.");
+      if (!validateBilling()) return setError("Please fix the highlighted fields.");
     }
     setStep((s) => Math.min(5, (s + 1)) as Step);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -324,6 +379,34 @@ function CheckoutPage() {
                   </div>
                 </div>
 
+                {/* Address summary — visible when profile fields are populated */}
+                <div className="mt-6 overflow-hidden rounded-xl border border-hairline bg-white">
+                  <div className="flex items-center justify-between gap-3 border-b border-hairline bg-surface-muted px-5 py-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-mute">
+                      <MapPin className="size-3.5 text-brand" /> Billing & contact address
+                    </div>
+                    <button type="button" onClick={() => setStep(4)}
+                      className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:border-brand hover:text-brand">
+                      <Pencil className="size-3" /> Edit
+                    </button>
+                  </div>
+                  {hasAddress(b) ? (
+                    <div className="grid gap-3 p-5 text-sm sm:grid-cols-2">
+                      <SummaryRow label="Name" value={`${b.firstName} ${b.lastName}`.trim() || "—"} />
+                      <SummaryRow label="Email" value={b.email || "—"} />
+                      <SummaryRow label="Phone" value={b.phone || "—"} />
+                      <SummaryRow label="WhatsApp" value={b.whatsapp || "—"} />
+                      <SummaryRow label="Address" value={[b.address1, b.address2].filter(Boolean).join(", ") || "—"} className="sm:col-span-2" />
+                      <SummaryRow label="City / State" value={[b.city, b.state].filter(Boolean).join(", ") || "—"} />
+                      <SummaryRow label="Postcode / Country" value={[b.postcode, b.country].filter(Boolean).join(", ") || "—"} />
+                    </div>
+                  ) : (
+                    <div className="p-5 text-sm text-ink-soft">
+                      No address on file yet. Add it in the next step — we'll use it for this order.
+                    </div>
+                  )}
+                </div>
+
                 <h3 className="mt-8 text-lg font-bold text-brand-dark">Promotion</h3>
                 <div className="mt-3 overflow-hidden rounded-xl bg-gradient-to-r from-brand-dark to-brand p-4">
                   <div className="flex flex-col gap-3 md:flex-row">
@@ -367,55 +450,92 @@ function CheckoutPage() {
                   </div>
                 )}
 
-                {prefilled && authed && (
-                  <div className="mb-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-                    <Check className="mt-0.5 size-4 shrink-0" />
-                    <span>
-                      Prefilled from your account. Update any field below if it needs to change for this order — your saved profile won't be touched.
-                    </span>
+                {prefilled && authed && !addressEditing && (
+                  <div className="mb-4 overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/70 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Check className="size-4" /> This address will be used for this order
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button type="button" onClick={loadProfile} disabled={profileLoading}
+                          className="inline-flex items-center gap-1 rounded-md bg-white/70 px-2 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-white disabled:opacity-50">
+                          <RefreshCw className={`size-3 ${profileLoading ? "animate-spin" : ""}`} /> Refresh
+                        </button>
+                        <button type="button" onClick={() => setAddressEditing(true)}
+                          className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100">
+                          <Pencil className="size-3" /> Edit for this order
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid gap-2 p-4 text-xs text-emerald-900 sm:grid-cols-2">
+                      <SummaryRow label="Name" value={`${b.firstName} ${b.lastName}`.trim() || "—"} tone="emerald" />
+                      <SummaryRow label="Email" value={b.email || "—"} tone="emerald" />
+                      <SummaryRow label="Phone" value={b.phone || "—"} tone="emerald" />
+                      <SummaryRow label="WhatsApp" value={b.whatsapp || "—"} tone="emerald" />
+                      <SummaryRow label="Address" value={[b.address1, b.address2].filter(Boolean).join(", ") || "—"} tone="emerald" className="sm:col-span-2" />
+                      <SummaryRow label="City / State" value={[b.city, b.state].filter(Boolean).join(", ") || "—"} tone="emerald" />
+                      <SummaryRow label="Postcode / Country" value={[b.postcode, b.country].filter(Boolean).join(", ") || "—"} tone="emerald" />
+                    </div>
                   </div>
                 )}
 
-                <div className="rounded-2xl border border-hairline bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-sm font-bold text-brand-dark">
-                      <span className="flex size-4 items-center justify-center rounded-full border-2 border-brand">
-                        <span className="block size-2 rounded-full bg-brand" />
-                      </span>
-                      {authed ? "Signed-in customer" : "Create a New Account"}
+                {(!prefilled || !authed || addressEditing) && (
+                  <div className="rounded-2xl border border-hairline bg-white p-5 shadow-sm sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-sm font-bold text-brand-dark">
+                        <span className="flex size-4 items-center justify-center rounded-full border-2 border-brand">
+                          <span className="block size-2 rounded-full bg-brand" />
+                        </span>
+                        {authed ? "Signed-in customer" : "Create a New Account"}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {authed && b.email && (
+                          <span className="rounded-full bg-brand/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">{b.email}</span>
+                        )}
+                        {savedProfile && addressEditing && (
+                          <button type="button" onClick={resetToSavedAddress}
+                            className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 text-[11px] font-semibold text-ink-mute hover:border-brand hover:text-brand">
+                            <RefreshCw className="size-3" /> Reset to saved
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    {authed && b.email && (
-                      <span className="rounded-full bg-brand/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">{b.email}</span>
+
+                    <p className="mt-2 text-[11px] text-ink-mute">Fields marked <span className="font-semibold text-brand">*</span> are required.</p>
+
+                    <h3 className="mt-5 text-base font-bold text-brand-dark">Personal Information</h3>
+                    <div className="mt-3 grid gap-4 md:grid-cols-2">
+                      <Field label="First Name" required value={b.firstName} onChange={(v)=>setB({...b, firstName:v})} error={fieldErrors.firstName} />
+                      <Field label="Last Name" required value={b.lastName} onChange={(v)=>setB({...b, lastName:v})} error={fieldErrors.lastName} />
+                      <Field label="Email Address" type="email" required value={b.email} onChange={(v)=>setB({...b, email:v})} error={fieldErrors.email} />
+                      <Field label="Phone Number" required placeholder="+91 81234 56789" value={b.phone} onChange={(v)=>setB({...b, phone:v})} error={fieldErrors.phone} />
+                      <Field label="WhatsApp Number" required placeholder="+91 81234 56789" value={b.whatsapp} onChange={(v)=>setB({...b, whatsapp:v})} error={fieldErrors.whatsapp} className="md:col-span-2" />
+                    </div>
+
+                    <h3 className="mt-6 text-base font-bold text-brand-dark">Billing Address</h3>
+                    <div className="mt-3 grid gap-4 md:grid-cols-2">
+                      <Field label="Company Name" value={b.company} onChange={(v)=>setB({...b, company:v})} placeholder="Optional" />
+                      <Field label="Street Address" required value={b.address1} onChange={(v)=>setB({...b, address1:v})} error={fieldErrors.address1} />
+                      <Field label="Street Address 2" value={b.address2} onChange={(v)=>setB({...b, address2:v})} placeholder="Optional" />
+                      <Field label="City" required value={b.city} onChange={(v)=>setB({...b, city:v})} error={fieldErrors.city} />
+                      <label className="block">
+                        <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-mute">Country <span className="text-brand">*</span></span>
+                        <select value={b.country} onChange={(e)=>setB({...b, country:e.target.value})}
+                          className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20">
+                          {COUNTRIES.map((c)=><option key={c}>{c}</option>)}
+                        </select>
+                      </label>
+                      <Field label="State" required value={b.state} onChange={(v)=>setB({...b, state:v})} error={fieldErrors.state} />
+                      <Field label="Postcode" required value={b.postcode} onChange={(v)=>setB({...b, postcode:v})} error={fieldErrors.postcode} />
+                    </div>
+
+                    {addressEditing && prefilled && (
+                      <div className="mt-4 rounded-lg border border-brand/20 bg-brand/5 p-3 text-xs text-brand-dark">
+                        Changes here apply to this order only. Your saved profile stays as-is.
+                      </div>
                     )}
                   </div>
-
-
-                  <h3 className="mt-6 text-base font-bold text-brand-dark">Personal Information</h3>
-                  <div className="mt-3 grid gap-4 md:grid-cols-2">
-                    <Field label="First Name" required value={b.firstName} onChange={(v)=>setB({...b, firstName:v})} />
-                    <Field label="Last Name" required value={b.lastName} onChange={(v)=>setB({...b, lastName:v})} />
-                    <Field label="Email Address" type="email" required value={b.email} onChange={(v)=>setB({...b, email:v})} />
-                    <Field label="Phone Number" required placeholder="+91 81234 56789" value={b.phone} onChange={(v)=>setB({...b, phone:v})} />
-                    <Field label="WhatsApp Number" required placeholder="+91 81234 56789" value={b.whatsapp} onChange={(v)=>setB({...b, whatsapp:v})} className="md:col-span-2" />
-                  </div>
-
-                  <h3 className="mt-6 text-base font-bold text-brand-dark">Billing Address</h3>
-                  <div className="mt-3 grid gap-4 md:grid-cols-2">
-                    <Field label="Company Name (Optional)" value={b.company} onChange={(v)=>setB({...b, company:v})} />
-                    <Field label="Street Address" required value={b.address1} onChange={(v)=>setB({...b, address1:v})} />
-                    <Field label="Street Address 2 (Optional)" value={b.address2} onChange={(v)=>setB({...b, address2:v})} />
-                    <Field label="City" required value={b.city} onChange={(v)=>setB({...b, city:v})} />
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-mute">Country <span className="text-brand">*</span></span>
-                      <select value={b.country} onChange={(e)=>setB({...b, country:e.target.value})}
-                        className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20">
-                        {COUNTRIES.map((c)=><option key={c}>{c}</option>)}
-                      </select>
-                    </label>
-                    <Field label="State" required value={b.state} onChange={(v)=>setB({...b, state:v})} />
-                    <Field label="Postcode" required value={b.postcode} onChange={(v)=>setB({...b, postcode:v})} />
-                  </div>
-                </div>
+                )}
               </StepCard>
             )}
 
@@ -589,8 +709,8 @@ function PaymentOption({ id, active, onSelect, title, desc }: { id: string; acti
 }
 
 function Field({
-  label, value, onChange, type = "text", placeholder, required, className = "",
-}: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; required?: boolean; className?: string }) {
+  label, value, onChange, type = "text", placeholder, required, className = "", error,
+}: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; required?: boolean; className?: string; error?: string }) {
   return (
     <label className={`block ${className}`}>
       <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-mute">
@@ -601,9 +721,34 @@ function Field({
         value={value}
         placeholder={placeholder}
         required={required}
+        aria-invalid={error ? true : undefined}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/20"
+        className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink outline-none transition-colors focus:ring-2 ${
+          error
+            ? "border-rose-300 focus:border-rose-400 focus:ring-rose-200"
+            : "border-hairline focus:border-brand focus:ring-brand/20"
+        }`}
       />
+      {error && (
+        <span className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-600">
+          <AlertCircle className="size-3" /> {error}
+        </span>
+      )}
     </label>
   );
+}
+
+function SummaryRow({ label, value, className = "", tone = "default" }: { label: string; value: string; className?: string; tone?: "default" | "emerald" }) {
+  const labelClass = tone === "emerald" ? "text-emerald-700/80" : "text-ink-mute";
+  const valueClass = tone === "emerald" ? "text-emerald-900" : "text-ink";
+  return (
+    <div className={`min-w-0 ${className}`}>
+      <div className={`text-[10px] font-bold uppercase tracking-wider ${labelClass}`}>{label}</div>
+      <div className={`mt-0.5 truncate text-sm font-semibold ${valueClass}`}>{value}</div>
+    </div>
+  );
+}
+
+function hasAddress(b: BillingFields): boolean {
+  return !!(b.address1?.trim() && b.city?.trim() && b.postcode?.trim());
 }
