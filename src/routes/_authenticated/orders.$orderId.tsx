@@ -309,16 +309,15 @@ function OrderDetail() {
           </>
         )}
 
+        {/* Address used for this order */}
+        <AddressSummary order={order} />
+
         {/* Billing summary */}
         <div className="mt-6 rounded-2xl border border-hairline bg-white p-6">
           <h2 className="text-lg font-bold text-brand-dark">Billing</h2>
           <div className="mt-3 grid gap-2 text-sm text-ink-soft md:grid-cols-2">
             <div><span className="text-ink-mute">Amount:</span> <strong>{inr(order.amount_inr)}</strong> / {order.billing?.cycle ?? "monthly"}</div>
             <div><span className="text-ink-mute">Domain:</span> {order.domain ?? "—"}</div>
-            <div><span className="text-ink-mute">Name:</span> {order.billing?.fullName}</div>
-            <div><span className="text-ink-mute">Email:</span> {order.billing?.email}</div>
-            <div><span className="text-ink-mute">Phone:</span> {order.billing?.phone}</div>
-            <div><span className="text-ink-mute">WhatsApp:</span> {order.billing?.whatsapp}</div>
             {order.billing?.payment?.txnRef && (
               <div className="md:col-span-2 mt-2 rounded-lg bg-green-50 p-2 text-xs text-green-800">
                 <Check className="mr-1 inline size-3" /> Payment verified · Ref{" "}
