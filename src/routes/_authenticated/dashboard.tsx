@@ -401,18 +401,11 @@ function Dashboard() {
                       <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => setModalOrder(o)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs font-bold text-ink-soft transition-colors hover:border-brand hover:text-brand"
-                          title="View details"
-                        >
-                          <Eye className="size-3.5" /> Details
-                        </button>
-                        <Link
-                          to="/services"
-                          className="inline-flex items-center gap-1 rounded-lg bg-brand-dark px-2.5 py-1.5 text-xs font-bold text-white hover:bg-brand"
-                          title="Manage"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow-md"
+                          title={`Manage ${plan?.name ?? o.plan_id}`}
                         >
                           <Settings className="size-3.5" /> Manage
-                        </Link>
+                        </button>
                       </div>
                     </div>
                   );
@@ -470,9 +463,9 @@ function Dashboard() {
                             <div className="flex items-center justify-end gap-1.5">
                               <button
                                 onClick={() => setModalOrder(o)}
-                                className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 text-[11px] font-bold text-ink-soft transition-colors hover:border-brand hover:text-brand"
+                                className="inline-flex items-center gap-1 rounded-md bg-brand-dark px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow"
                               >
-                                <Eye className="size-3" /> View
+                                <Settings className="size-3" /> Manage
                               </button>
                               {o.status === "pending_payment" && (
                                 <Link
