@@ -159,9 +159,20 @@ export function SiteNav() {
                 {l.label}
               </Link>
             ))}
-            <Link to="/auth" onClick={() => setOpen(false)} className="py-3 text-sm font-semibold text-ink-soft">
-              Login
-            </Link>
+            {signedIn ? (
+              <>
+                <Link to="/dashboard" onClick={() => setOpen(false)} className="py-3 text-sm font-semibold text-brand-dark">
+                  My Dashboard
+                </Link>
+                <button onClick={signOut} className="py-3 text-left text-sm font-semibold text-rose-600">
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <Link to="/auth" onClick={() => setOpen(false)} className="py-3 text-sm font-semibold text-ink-soft">
+                Login / Sign up
+              </Link>
+            )}
             <a
               href={WHATSAPP_HREF}
               target="_blank"
