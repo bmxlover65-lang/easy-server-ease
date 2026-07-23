@@ -231,8 +231,6 @@ function Row({ label, value, copyValue, action, mono, copy, copied }: {
   );
 }
 
-function VpsControls({ loginUrl, serverIp }: { loginUrl: string; serverIp: string | null }) {
-  type PowerState = "running" | "stopped" | "rebooting" | "resetting";
 type PowerState = "running" | "stopped" | "rebooting" | "resetting";
 type ActionType = "start" | "stop" | "reboot" | "reset" | "recheck";
 type LogEntry = {
