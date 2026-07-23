@@ -427,21 +427,32 @@ function AccessCard({ cred, order }: { cred: Cred; order: Order }) {
 function InfoRow({ label, value, copyValue, action, mono }: {
   label: string; value: string; copyValue?: string; action?: React.ReactNode; mono?: boolean;
 }) {
-  const [copied, setCopied] = useState(false);
-  async function copy() {
-    try { await navigator.clipboard.writeText(copyValue ?? value); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {}
-  }
+  const { copy, copiedKey } = useCopy();
+  const copied = copiedKey === label;
   return (
-    <div className="rounded-xl border border-hairline bg-white px-3 py-2">
+    <div className="rounded-xl border border-hairline bg-white px-3 py-2 transition-colors">
       <div className="text-[10px] font-bold uppercase tracking-widest text-ink-mute">{label}</div>
       <div className="mt-0.5 flex items-center gap-2">
         <div className={`min-w-0 flex-1 truncate text-sm text-brand-dark ${mono ? "font-mono" : "font-semibold"}`}>{value}</div>
         {action}
-        <button onClick={copy} className="rounded p-1 text-ink-mute hover:bg-surface-muted hover:text-brand" aria-label="copy">
+        <button
+          onClick={() => copy(copyValue ?? value, label)}
+          className="rounded p-1 text-ink-mute transition-colors hover:bg-surface-muted hover:text-brand"
+          aria-label="copy"
+        >
           {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
         </button>
       </div>
     </div>
+  );
+}
+
+function LegendDot({ color, label }: { color: string; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className={`size-1.5 rounded-full ${color}`} />
+      <span className="font-semibold uppercase tracking-wider text-ink-soft">{label}</span>
+    </span>
   );
 }
 
@@ -478,16 +489,20 @@ function StatusTile({ icon, label, value, tone, pulse }: {
 }
 
 function StatusPill({ status }: { status: string }) {
-  const m: Record<string, { l: string; c: string; dot?: string }> = {
-    active: { l: "Active", c: "bg-emerald-100 text-emerald-700", dot: "bg-emerald-500" },
+  const m: Record<string, { l: string; c: string; dot?: string; icon?: React.ReactNode }> = {
+    active: { l: "Active", c: "bg-emerald-100 text-emerald-700", dot: "bg-emerald-500", icon: <CheckCircle2 className="size-3" /> },
     pending_payment: { l: "Unpaid", c: "bg-amber-100 text-amber-800", dot: "bg-amber-500" },
     payment_review: { l: "Review", c: "bg-blue-100 text-blue-700", dot: "bg-blue-500" },
     provisioning: { l: "Setup", c: "bg-slate-100 text-slate-700", dot: "bg-slate-500" },
+    suspended: { l: "Suspended", c: "bg-rose-100 text-rose-700", dot: "bg-rose-500", icon: <PauseCircle className="size-3" /> },
+    expired: { l: "Expired", c: "bg-zinc-100 text-zinc-600", dot: "bg-zinc-400", icon: <XCircle className="size-3" /> },
+    cancelled: { l: "Cancelled", c: "bg-zinc-100 text-zinc-600", dot: "bg-zinc-400", icon: <XCircle className="size-3" /> },
   };
   const s = m[status] ?? { l: status, c: "bg-slate-100 text-slate-700", dot: "bg-slate-500" };
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${s.c}`}>
-      <span className={`size-1.5 rounded-full ${s.dot}`} /> {s.l}
+      {s.icon ?? <span className={`size-1.5 rounded-full ${s.dot}`} />} {s.l}
     </span>
   );
 }
+
