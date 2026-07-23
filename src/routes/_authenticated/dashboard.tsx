@@ -4,10 +4,12 @@ import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
 import {
-  LogOut, Server, Plus, Globe2, Receipt, LifeBuoy, User as UserIcon,
+  LogOut, Server, Plus, Globe2, Receipt, LifeBuoy,
   ExternalLink, ChevronRight, Cpu, ShieldCheck, Clock, Activity,
   ArrowUpRight, Sparkles, MessageCircle, Zap, CreditCard, HardDrive,
+  Search, Filter, Eye, Settings, BookOpen,
 } from "lucide-react";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Client Area — HyperHost" }] }),
