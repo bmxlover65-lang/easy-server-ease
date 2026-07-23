@@ -162,6 +162,23 @@ function CheckoutPage() {
   const savings = original - total;
   const monthly = plan.priceInr;
 
+  function validateBilling(): boolean {
+    const errs: Record<string, string> = {};
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const phoneRe = /^[+\d][\d\s\-()]{5,}$/;
+    if (!b.firstName.trim()) errs.firstName = "First name is required";
+    if (!b.lastName.trim()) errs.lastName = "Last name is required";
+    if (!emailRe.test(b.email.trim())) errs.email = "Enter a valid email address";
+    if (!phoneRe.test(b.phone.trim())) errs.phone = "Enter a valid phone number";
+    if (!phoneRe.test(b.whatsapp.trim())) errs.whatsapp = "Enter a valid WhatsApp number";
+    if (b.address1.trim().length < 3) errs.address1 = "Street address is required";
+    if (!b.city.trim()) errs.city = "City is required";
+    if (!b.state.trim()) errs.state = "State is required";
+    if (b.postcode.trim().length < 3) errs.postcode = "Enter a valid postcode";
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  }
+
   function next() {
     setError(null);
     if (step === 1) {
@@ -169,8 +186,7 @@ function CheckoutPage() {
       if (!domainChecked) return setError("Click Check to verify the domain first.");
     }
     if (step === 4) {
-      const req = ["firstName","lastName","email","phone","whatsapp","address1","city","state","postcode","country"] as const;
-      for (const k of req) if (!b[k].trim()) return setError("Please fill all required fields.");
+      if (!validateBilling()) return setError("Please fix the highlighted fields.");
     }
     setStep((s) => Math.min(5, (s + 1)) as Step);
     window.scrollTo({ top: 0, behavior: "smooth" });
