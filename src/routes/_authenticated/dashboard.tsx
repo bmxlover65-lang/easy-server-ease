@@ -252,6 +252,42 @@ function Dashboard() {
               </div>
             )}
 
+            {/* TOOLBAR: search + filter */}
+            {orders && orders.length > 0 && (
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-hairline bg-white p-3 shadow-sm">
+                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-surface-muted px-3 py-2">
+                  <Search className="size-4 shrink-0 text-ink-mute" />
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search by order ID, domain, plan…"
+                    className="input-base min-w-0 flex-1 bg-transparent text-sm"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto">
+                  <Filter className="size-3.5 shrink-0 text-ink-mute" />
+                  {([
+                    { k: "all", l: "All" },
+                    { k: "active", l: "Active" },
+                    { k: "payment_review", l: "Review" },
+                    { k: "pending_payment", l: "Unpaid" },
+                  ] as const).map((f) => (
+                    <button
+                      key={f.k}
+                      onClick={() => setFilter(f.k)}
+                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                        filter === f.k
+                          ? "bg-brand-dark text-white"
+                          : "bg-surface-muted text-ink-soft hover:bg-brand/10 hover:text-brand"
+                      }`}
+                    >
+                      {f.l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* ACTIVE SERVICES */}
             <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-hairline bg-gradient-to-r from-surface-muted to-white px-5 py-4">
@@ -259,9 +295,14 @@ function Dashboard() {
                   <h2 className="text-sm font-bold uppercase tracking-widest text-brand-dark">Your Services</h2>
                   <p className="mt-0.5 text-xs text-ink-mute">All active hosting & VPS accounts</p>
                 </div>
-                <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-brand">
-                  <Plus className="size-3" /> New
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link to="/services" className="hidden items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand sm:inline-flex">
+                    <Server className="size-3" /> Client Panel
+                  </Link>
+                  <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-brand">
+                    <Plus className="size-3" /> New
+                  </Link>
+                </div>
               </div>
 
               {orders === null && (
@@ -286,18 +327,20 @@ function Dashboard() {
                 </div>
               )}
 
+              {orders && active.length > 0 && filteredActive.length === 0 && (
+                <div className="p-8 text-center text-sm text-ink-mute">No services match your search.</div>
+              )}
+
               <div className="divide-y divide-hairline">
-                {active.map((o) => {
+                {filteredActive.map((o) => {
                   const plan = getPlan(o.plan_id);
                   const isVps = plan?.category === "vps";
                   return (
-                    <Link
+                    <div
                       key={o.id}
-                      to="/orders/$orderId"
-                      params={{ orderId: o.id }}
                       className="group flex flex-wrap items-center gap-4 px-5 py-4 transition-colors hover:bg-brand/[0.03]"
                     >
-                      <div className={`grid size-12 place-items-center rounded-xl shadow-sm ${isVps ? "bg-gradient-to-br from-violet-500 to-purple-600 text-white" : "bg-gradient-to-br from-sky-500 to-blue-600 text-white"}`}>
+                      <div className={`grid size-12 shrink-0 place-items-center rounded-xl shadow-sm ${isVps ? "bg-gradient-to-br from-violet-500 to-purple-600 text-white" : "bg-gradient-to-br from-sky-500 to-blue-600 text-white"}`}>
                         {isVps ? <Cpu className="size-5" /> : <HardDrive className="size-5" />}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -307,7 +350,7 @@ function Dashboard() {
                             {plan?.category}
                           </span>
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Active
+                            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Online
                           </span>
                         </div>
                         <div className="mt-1 truncate text-xs text-ink-mute">
@@ -318,8 +361,24 @@ function Dashboard() {
                         <div className="font-mono text-sm font-bold text-brand-dark">{inr(o.amount_inr)}</div>
                         <div className="text-[10px] uppercase text-ink-mute">{o.billing?.cycle ?? "monthly"}</div>
                       </div>
-                      <ChevronRight className="size-4 text-ink-mute transition-transform group-hover:translate-x-1 group-hover:text-brand" />
-                    </Link>
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          to="/orders/$orderId"
+                          params={{ orderId: o.id }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs font-bold text-ink-soft hover:border-brand hover:text-brand"
+                          title="View details"
+                        >
+                          <Eye className="size-3.5" /> Details
+                        </Link>
+                        <Link
+                          to="/services"
+                          className="inline-flex items-center gap-1 rounded-lg bg-brand-dark px-2.5 py-1.5 text-xs font-bold text-white hover:bg-brand"
+                          title="Manage"
+                        >
+                          <Settings className="size-3.5" /> Manage
+                        </Link>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -341,11 +400,18 @@ function Dashboard() {
                         <th className="px-5 py-2.5 font-bold">Date</th>
                         <th className="px-5 py-2.5 font-bold">Total</th>
                         <th className="px-5 py-2.5 font-bold">Status</th>
-                        <th />
+                        <th className="px-5 py-2.5 text-right font-bold">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-hairline">
-                      {orders.filter((o) => o.status !== "active").map((o) => (
+                      {filteredHistory.length === 0 && (
+                        <tr>
+                          <td colSpan={6} className="px-5 py-6 text-center text-xs text-ink-mute">
+                            No orders match your search.
+                          </td>
+                        </tr>
+                      )}
+                      {filteredHistory.map((o) => (
                         <tr key={o.id} className="group hover:bg-brand/[0.03]">
                           <td className="px-5 py-3">
                             <Link to="/orders/$orderId" params={{ orderId: o.id }} className="font-mono text-xs font-bold text-brand hover:underline">
@@ -357,9 +423,24 @@ function Dashboard() {
                           <td className="px-5 py-3 font-mono font-semibold">{inr(o.amount_inr)}</td>
                           <td className="px-5 py-3"><OrderStatus status={o.status} /></td>
                           <td className="px-5 py-3">
-                            <Link to="/orders/$orderId" params={{ orderId: o.id }} className="text-ink-mute transition-colors group-hover:text-brand">
-                              <ExternalLink className="size-3.5" />
-                            </Link>
+                            <div className="flex items-center justify-end gap-1.5">
+                              <Link
+                                to="/orders/$orderId"
+                                params={{ orderId: o.id }}
+                                className="inline-flex items-center gap-1 rounded-md border border-hairline px-2 py-1 text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand"
+                              >
+                                <Eye className="size-3" /> View
+                              </Link>
+                              {o.status === "pending_payment" && (
+                                <Link
+                                  to="/pay/$orderId"
+                                  params={{ orderId: o.id }}
+                                  className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-1 text-[11px] font-bold text-white hover:bg-amber-600"
+                                >
+                                  <CreditCard className="size-3" /> Pay
+                                </Link>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -368,6 +449,7 @@ function Dashboard() {
                 </div>
               </div>
             )}
+
           </div>
         </div>
       </section>
