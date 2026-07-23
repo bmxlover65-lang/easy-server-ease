@@ -66,6 +66,24 @@ function Dashboard() {
     () => (orders ?? []).filter((o) => o.status === "active").reduce((s, o) => s + (o.amount_inr || 0), 0),
     [orders],
   );
+
+  const matches = (o: Order) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    const plan = getPlan(o.plan_id);
+    return (
+      o.id.toLowerCase().includes(q) ||
+      (o.domain ?? "").toLowerCase().includes(q) ||
+      (plan?.name ?? "").toLowerCase().includes(q) ||
+      (plan?.category ?? "").toLowerCase().includes(q)
+    );
+  };
+  const filteredActive = active.filter(matches).filter((o) => filter === "all" || filter === "active" || o.status === filter);
+  const filteredHistory = (orders ?? [])
+    .filter((o) => o.status !== "active")
+    .filter(matches)
+    .filter((o) => filter === "all" || o.status === filter);
+
   const latestBilling = orders?.find((o) => o.billing?.address1)?.billing;
   const displayName = profile?.full_name || latestBilling?.fullName || email.split("@")[0] || "Client";
   const hour = new Date().getHours();
