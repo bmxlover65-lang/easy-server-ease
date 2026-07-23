@@ -161,12 +161,13 @@ function Dashboard() {
             <NavCard
               title="Quick Actions"
               items={[
-                { icon: "🌐", label: "Web Hosting", to: "/hosting" },
-                { icon: "🖥", label: "Cloud VPS", to: "/vps" },
-                { icon: "🔍", label: "Plan Finder", to: "/plan-finder" },
-                { icon: "📖", label: "DNS Guide", to: "/dns-guide" },
+                { icon: <HardDrive className="size-4" />, label: "Web Hosting", to: "/hosting", tint: "sky" },
+                { icon: <Cpu className="size-4" />, label: "Cloud VPS", to: "/vps", tint: "violet" },
+                { icon: <Zap className="size-4" />, label: "Plan Finder", to: "/plan-finder", tint: "amber" },
+                { icon: <BookOpen className="size-4" />, label: "DNS Guide", to: "/dns-guide", tint: "emerald" },
               ]}
             />
+
 
             <div className="overflow-hidden rounded-2xl border border-hairline bg-gradient-to-br from-emerald-500 to-emerald-600 p-5 text-white shadow-md">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/80">
