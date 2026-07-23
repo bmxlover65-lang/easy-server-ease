@@ -170,23 +170,25 @@ export function ServiceDetailsModal({ order, onClose }: { order: ModalOrder; onC
         </div>
 
         {/* Footer / quick actions */}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline bg-surface-muted/40 px-5 py-3">
-          <Link to="/orders/$orderId" params={{ orderId: order.id }} className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">
-            <Eye className="size-3.5" /> Full order page
-          </Link>
-          <Link to="/services" className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">
-            <Settings className="size-3.5" /> Manage
-          </Link>
-          {order.status === "pending_payment" && (
-            <Link to="/pay/$orderId" params={{ orderId: order.id }} className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-3 py-2 text-xs font-bold text-white hover:bg-amber-600">
-              <CreditCard className="size-3.5" /> Pay now
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-surface-muted/40 px-5 py-3">
+          <button onClick={onClose} className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-bold text-ink-soft hover:border-brand hover:text-brand">
+            Close
+          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/orders/$orderId" params={{ orderId: order.id }} className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">
+              <Eye className="size-3.5" /> Receipt & invoice
             </Link>
-          )}
-          {isActive && cred?.login_url && (
-            <a href={cred.login_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-2 text-xs font-bold text-white hover:bg-brand">
-              <ExternalLink className="size-3.5" /> Login to {cred.control_panel ?? "panel"}
-            </a>
-          )}
+            {order.status === "pending_payment" && (
+              <Link to="/pay/$orderId" params={{ orderId: order.id }} className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-3 py-2 text-xs font-bold text-white hover:bg-amber-600">
+                <CreditCard className="size-3.5" /> Pay now
+              </Link>
+            )}
+            {isActive && cred?.login_url && (
+              <a href={cred.login_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-2 text-xs font-bold text-white hover:bg-brand">
+                <ExternalLink className="size-3.5" /> Login to {cred.control_panel ?? "panel"}
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </div>
