@@ -1,7 +1,26 @@
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Menu, X, MessageCircle } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Menu, X, MessageCircle, LayoutDashboard, LogOut, User as UserIcon, ChevronDown } from "lucide-react";
 import { WHATSAPP_HREF, WHATSAPP_DISPLAY } from "@/components/whatsapp-fab";
+import { supabase } from "@/integrations/supabase/client";
+
+function useSessionEmail() {
+  const [email, setEmail] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setEmail(data.session?.user?.email ?? null);
+      setReady(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+      setEmail(s?.user?.email ?? null);
+    });
+    return () => { mounted = false; sub.subscription.unsubscribe(); };
+  }, []);
+  return { email, ready, signedIn: !!email };
+}
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
