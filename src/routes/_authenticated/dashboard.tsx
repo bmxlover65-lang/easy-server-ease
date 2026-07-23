@@ -525,7 +525,15 @@ function HeroStat({ icon, value, label, flash, isText }: { icon: React.ReactNode
       <div className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/70">{label}</div>
     </div>
   );
+function SortBtn({ active, dir, onClick, children }: { active: boolean; dir: "asc" | "desc"; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className={`inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase tracking-widest transition ${active ? "text-brand" : "hover:text-brand"}`}>
+      {children}
+      {active ? (dir === "asc" ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />) : null}
+    </button>
+  );
 }
+
 
 function NavCard({ title, items }: { title: string; items: { icon: React.ReactNode; label: string; to: string; tint: string }[] }) {
   const tintMap: Record<string, string> = {
