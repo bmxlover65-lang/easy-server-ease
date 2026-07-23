@@ -6,7 +6,7 @@ import { getPlan, inr } from "@/lib/plans";
 import {
   ArrowLeft, Search, Filter, Cpu, HardDrive, Server, Globe, Copy, Check,
   ExternalLink, Eye, EyeOff, ShieldCheck, Activity, Clock, KeyRound,
-  Network, Gauge, Plus,
+  Network, Gauge, Plus, RefreshCw,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/services")({
@@ -34,29 +34,42 @@ function ClientPanel() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "vps" | "shared" | "cloud">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
+  const load = async (silent = false) => {
+    if (!silent) setRefreshing(true);
+    const { data: os } = await supabase
+      .from("orders")
+      .select("id, plan_id, status, amount_inr, billing, domain, created_at, activated_at")
+      .order("created_at", { ascending: false });
+    const list = (os as Order[]) ?? [];
+    setOrders(list);
+    const activeIds = list.filter((o) => o.status === "active").map((o) => o.id);
+    if (activeIds.length) {
+      const { data: cs } = await supabase
+        .from("credentials")
+        .select("order_id, login_url, username, password, server_ip, nameservers, control_panel")
+        .in("order_id", activeIds);
+      const map: Record<string, Cred> = {};
+      ((cs as Cred[]) ?? []).forEach((c) => { map[c.order_id] = c; });
+      setCreds(map);
+    }
+    setLastUpdated(new Date());
+    setRefreshing(false);
+    return list;
+  };
 
   useEffect(() => {
     (async () => {
-      const { data: os } = await supabase
-        .from("orders")
-        .select("id, plan_id, status, amount_inr, billing, domain, created_at, activated_at")
-        .order("created_at", { ascending: false });
-      const list = (os as Order[]) ?? [];
-      setOrders(list);
-      const activeIds = list.filter((o) => o.status === "active").map((o) => o.id);
-      if (activeIds.length) {
-        const { data: cs } = await supabase
-          .from("credentials")
-          .select("order_id, login_url, username, password, server_ip, nameservers, control_panel")
-          .in("order_id", activeIds);
-        const map: Record<string, Cred> = {};
-        ((cs as Cred[]) ?? []).forEach((c) => { map[c.order_id] = c; });
-        setCreds(map);
-      }
+      const list = await load(true);
       if (list.length && !selectedId) setSelectedId(list.find((o) => o.status === "active")?.id ?? list[0].id);
     })();
+    const t = setInterval(() => { load(true); }, 30000);
+    return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   const visible = useMemo(() => {
     if (!orders) return [];
@@ -82,24 +95,42 @@ function ClientPanel() {
 
       {/* Header */}
       <div className="border-b border-hairline bg-white">
-        <div className="w-full px-6 py-6 lg:px-10 xl:px-12">
+        <div className="w-full px-4 py-5 sm:px-6 sm:py-6 lg:px-10 xl:px-12">
           <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs font-semibold text-ink-mute hover:text-brand">
             <ArrowLeft className="size-3.5" /> Back to dashboard
           </Link>
-          <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-            <div>
+          <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
+            <div className="min-w-0">
               <div className="eyebrow">Client Panel</div>
-              <h1 className="mt-1 text-3xl font-extrabold text-brand-dark sm:text-4xl">My Services</h1>
-              <p className="mt-1 text-sm text-ink-mute">
+              <h1 className="mt-1 truncate text-2xl font-extrabold text-brand-dark sm:text-4xl">My Services</h1>
+              <p className="mt-1 text-xs text-ink-mute sm:text-sm">
                 Every hosting and VPS you own — access credentials, IPs, nameservers and server health in one clean panel.
               </p>
+              {lastUpdated && (
+                <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-ink-mute">
+                  <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                  Live · updated {lastUpdated.toLocaleTimeString()}
+                </div>
+              )}
             </div>
-            <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-4 py-2 text-xs font-bold text-white hover:bg-brand">
-              <Plus className="size-3.5" /> New service
-            </Link>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                onClick={() => load(false)}
+                disabled={refreshing}
+                className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand disabled:opacity-60"
+                title="Refresh now"
+              >
+                <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                <span className="hidden sm:inline">Refresh</span>
+              </button>
+              <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-2 text-xs font-bold text-white hover:bg-brand sm:px-4">
+                <Plus className="size-3.5" /> <span className="hidden sm:inline">New service</span><span className="sm:hidden">New</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>
+
 
       <section className="w-full px-6 py-6 lg:px-10 xl:px-12">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
