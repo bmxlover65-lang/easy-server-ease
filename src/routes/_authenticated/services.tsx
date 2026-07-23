@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
+import { useCopy } from "@/lib/use-copy";
 import {
   ArrowLeft, Search, Filter, Cpu, HardDrive, Server, Globe, Copy, Check,
   ExternalLink, Eye, EyeOff, ShieldCheck, Activity, Clock, KeyRound,
-  Network, Gauge, Plus, RefreshCw,
+  Network, Gauge, Plus, RefreshCw, Info, PauseCircle, XCircle, CheckCircle2,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/services")({
@@ -33,6 +34,7 @@ function ClientPanel() {
   const [creds, setCreds] = useState<Record<string, Cred>>({});
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "vps" | "shared" | "cloud">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "pending" | "suspended" | "expired">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
