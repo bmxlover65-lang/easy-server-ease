@@ -368,25 +368,35 @@ function HeroStat({ icon, value, label, flash, isText }: { icon: React.ReactNode
   );
 }
 
-function NavCard({ title, items }: { title: string; items: { icon: string; label: string; to: string }[] }) {
+function NavCard({ title, items }: { title: string; items: { icon: React.ReactNode; label: string; to: string; tint: string }[] }) {
+  const tintMap: Record<string, string> = {
+    sky: "bg-sky-100 text-sky-700",
+    violet: "bg-violet-100 text-violet-700",
+    amber: "bg-amber-100 text-amber-700",
+    emerald: "bg-emerald-100 text-emerald-700",
+  };
   return (
     <div className="rounded-2xl border border-hairline bg-white p-5 shadow-sm">
       <h3 className="text-xs font-bold uppercase tracking-widest text-ink-mute">{title}</h3>
-      <div className="mt-3 space-y-0.5">
+      <div className="mt-3 space-y-1">
         {items.map((it) => (
           <Link
             key={it.to}
             to={it.to}
-            className="flex items-center justify-between rounded-lg px-2 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-brand/5 hover:text-brand"
+            className="group flex items-center justify-between rounded-lg px-2 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-brand/5 hover:text-brand"
           >
-            <span className="flex items-center gap-2"><span>{it.icon}</span>{it.label}</span>
-            <ChevronRight className="size-4" />
+            <span className="flex items-center gap-2.5">
+              <span className={`grid size-7 place-items-center rounded-lg ${tintMap[it.tint] ?? "bg-surface-muted text-ink"}`}>{it.icon}</span>
+              {it.label}
+            </span>
+            <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         ))}
       </div>
     </div>
   );
 }
+
 
 function OrderStatus({ status }: { status: string }) {
   const m: Record<string, { l: string; c: string }> = {
