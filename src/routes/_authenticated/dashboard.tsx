@@ -399,14 +399,16 @@ function Dashboard() {
                         <div className="text-[10px] uppercase text-ink-mute">{o.billing?.cycle ?? "monthly"}</div>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={() => setModalOrder(o)}
+                        <Link
+                          to="/services/$orderId"
+                          params={{ orderId: o.id }}
                           className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow-md"
                           title={`Manage ${plan?.name ?? o.plan_id}`}
                         >
                           <Settings className="size-3.5" /> Manage
-                        </button>
+                        </Link>
                       </div>
+
                     </div>
                   );
                 })}
