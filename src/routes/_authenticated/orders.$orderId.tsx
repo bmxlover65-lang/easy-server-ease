@@ -1,14 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan, inr } from "@/lib/plans";
 import {
   Copy, Check, Eye, EyeOff, Download, MessageCircle, Mail, ArrowLeft,
   ExternalLink, Server, Globe, Cloud, Info, Clock, ShieldCheck,
-  MapPin, User, Phone, Building2, FileText,
+  MapPin, User, Phone, Building2, FileText, Printer, Edit3, X, Send,
 } from "lucide-react";
 import { toast } from "sonner";
+import jsPDF from "jspdf";
+
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
   head: () => ({ meta: [{ title: "Order details — HyperHost" }] }),
@@ -98,11 +100,21 @@ function OrderDetail() {
 
   return (
     <div className="min-h-screen bg-background">
-      <SiteNav />
-      <section className="mx-auto max-w-5xl px-6 py-10 lg:px-8">
-        <Link to="/dashboard" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-mute hover:text-brand">
+      <style>{`
+        @media print {
+          @page { margin: 14mm; }
+          body { background: #fff !important; }
+          .no-print, nav, footer { display: none !important; }
+          .print-area { box-shadow: none !important; }
+          .print-break-avoid { break-inside: avoid; }
+        }
+      `}</style>
+      <div className="no-print"><SiteNav /></div>
+      <section className="mx-auto max-w-5xl px-6 py-10 lg:px-8 print-area">
+        <Link to="/dashboard" className="no-print mb-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-mute hover:text-brand">
           <ArrowLeft className="size-4" /> Back to dashboard
         </Link>
+
 
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -312,8 +324,11 @@ function OrderDetail() {
         {/* Address used for this order */}
         <AddressSummary order={order} />
 
+        {/* Receipt actions: print, PDF, email, address correction */}
+        <ReceiptActions order={order} plan={plan} cred={cred} />
+
         {/* Billing summary */}
-        <div className="mt-6 rounded-2xl border border-hairline bg-white p-6">
+        <div className="mt-6 rounded-2xl border border-hairline bg-white p-6 print-break-avoid">
           <h2 className="text-lg font-bold text-brand-dark">Billing</h2>
           <div className="mt-3 grid gap-2 text-sm text-ink-soft md:grid-cols-2">
             <div><span className="text-ink-mute">Amount:</span> <strong>{inr(order.amount_inr)}</strong> / {order.billing?.cycle ?? "monthly"}</div>
@@ -327,10 +342,11 @@ function OrderDetail() {
           </div>
         </div>
       </section>
-      <SiteFooter />
+      <div className="no-print"><SiteFooter /></div>
     </div>
   );
 }
+
 
 function StatusTimeline({ order }: { order: Order }) {
   const payment = order.billing?.payment ?? {};
@@ -553,6 +569,245 @@ function AddressSummary({ order }: { order: Order }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+const ADMIN_WA = "919065210128";
+const CHANGE_WINDOW_HOURS = 24;
+
+function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: Cred | null }) {
+  const [openChange, setOpenChange] = useState(false);
+  const b = order.billing ?? {};
+
+  const hoursSince = (Date.now() - new Date(order.created_at).getTime()) / 36e5;
+  const canChange = hoursSince <= CHANGE_WINDOW_HOURS;
+  const hoursLeft = Math.max(0, Math.ceil(CHANGE_WINDOW_HOURS - hoursSince));
+
+  const addressLines = [
+    b.fullName, b.company, b.street,
+    [b.city, b.state, b.postalCode].filter(Boolean).join(", "),
+    b.country,
+  ].filter(Boolean) as string[];
+
+  function buildReceiptText() {
+    const lines = [
+      `HyperHost — Order Receipt`,
+      `Order #${order.id.slice(0, 8).toUpperCase()}`,
+      `Date: ${new Date(order.created_at).toLocaleString()}`,
+      `Status: ${order.status.toUpperCase()}`,
+      ``,
+      `Plan: ${plan?.name ?? order.plan_id}`,
+      `Domain: ${order.domain ?? "—"}`,
+      `Amount: ${inr(order.amount_inr)} / ${b.cycle ?? "monthly"}`,
+      b.payment?.txnRef ? `Payment Ref: ${b.payment.txnRef} (${(b.payment.method ?? "").toUpperCase()})` : "",
+      ``,
+      `Billing Address:`,
+      ...addressLines,
+      ``,
+      b.email && `Email: ${b.email}`,
+      b.phone && `Phone: ${b.phone}`,
+      b.whatsapp && `WhatsApp: ${b.whatsapp}`,
+      ``,
+      cred?.server_ip ? `Server IP: ${cred.server_ip}` : "",
+      cred?.nameservers?.length ? `Nameservers: ${cred.nameservers.join(", ")}` : "",
+      ``,
+      `Thank you for choosing HyperHost.`,
+    ].filter(Boolean) as string[];
+    return lines.join("\n");
+  }
+
+  function handlePrint() {
+    window.print();
+  }
+
+  function handlePdf() {
+    const doc = new jsPDF({ unit: "pt", format: "a4" });
+    const marginX = 48;
+    let y = 56;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.text("HyperHost", marginX, y);
+    doc.setFontSize(11);
+    doc.setFont("helvetica", "normal");
+    doc.text("Order Receipt", marginX, y + 18);
+    doc.text(new Date().toLocaleString(), 500 - marginX, y + 18, { align: "right" });
+    y += 44;
+    doc.setDrawColor(220); doc.line(marginX, y, 547, y); y += 20;
+
+    const rows: [string, string][] = [
+      ["Order ID", `#${order.id.slice(0, 8).toUpperCase()}`],
+      ["Plan", plan?.name ?? order.plan_id],
+      ["Domain", order.domain ?? "—"],
+      ["Amount", `${inr(order.amount_inr)} / ${b.cycle ?? "monthly"}`],
+      ["Status", order.status.toUpperCase()],
+    ];
+    if (b.payment?.txnRef) rows.push(["Payment Ref", `${b.payment.txnRef} (${(b.payment.method ?? "").toUpperCase()})`]);
+
+    doc.setFontSize(10);
+    rows.forEach(([k, v]) => {
+      doc.setFont("helvetica", "bold"); doc.text(k, marginX, y);
+      doc.setFont("helvetica", "normal"); doc.text(String(v), marginX + 110, y);
+      y += 18;
+    });
+
+    y += 12;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Billing Address", marginX, y); y += 16;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+    addressLines.forEach((l) => { doc.text(l, marginX, y); y += 14; });
+
+    y += 10;
+    [b.email && `Email: ${b.email}`, b.phone && `Phone: ${b.phone}`, b.whatsapp && `WhatsApp: ${b.whatsapp}`]
+      .filter(Boolean).forEach((l) => { doc.text(l as string, marginX, y); y += 14; });
+
+    if (cred?.server_ip || cred?.nameservers?.length) {
+      y += 14;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Server", marginX, y); y += 16;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+      if (cred?.server_ip) { doc.text(`Server IP: ${cred.server_ip}`, marginX, y); y += 14; }
+      if (cred?.nameservers?.length) { doc.text(`Nameservers: ${cred.nameservers.join(", ")}`, marginX, y); y += 14; }
+    }
+
+    y += 24;
+    doc.setFontSize(9); doc.setTextColor(120);
+    doc.text("Thank you for choosing HyperHost. Support: wa.me/" + ADMIN_WA, marginX, y);
+
+    doc.save(`hyperhost-receipt-${order.id.slice(0, 8)}.pdf`);
+    toast.success("PDF receipt downloaded");
+  }
+
+  function handleEmail() {
+    const to = b.email ?? "";
+    if (!to) { toast.error("No email on file"); return; }
+    const subject = encodeURIComponent(`HyperHost Receipt — Order #${order.id.slice(0, 8).toUpperCase()}`);
+    const body = encodeURIComponent(buildReceiptText());
+    window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
+    toast.success("Opening your email app…");
+  }
+
+  return (
+    <div className="mt-6 rounded-2xl border border-hairline bg-white p-5 sm:p-6 print-break-avoid no-print">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-base font-extrabold text-brand-dark">Receipt & actions</h2>
+          <p className="mt-0.5 text-xs text-ink-mute">
+            Print, download PDF, email a copy, or request an address correction.
+          </p>
+        </div>
+        {canChange ? (
+          <span className="rounded-full bg-amber-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-800">
+            Address edit open · {hoursLeft}h left
+          </span>
+        ) : (
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-600">
+            Edit window closed
+          </span>
+        )}
+      </div>
+
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <button onClick={handlePrint} className="inline-flex items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-4 py-2.5 text-sm font-bold text-brand-dark hover:border-brand hover:bg-brand/5">
+          <Printer className="size-4" /> Print
+        </button>
+        <button onClick={handlePdf} className="inline-flex items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-4 py-2.5 text-sm font-bold text-brand-dark hover:border-brand hover:bg-brand/5">
+          <Download className="size-4" /> Download PDF
+        </button>
+        <button onClick={handleEmail} className="inline-flex items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-4 py-2.5 text-sm font-bold text-brand-dark hover:border-brand hover:bg-brand/5">
+          <Mail className="size-4" /> Email receipt
+        </button>
+        <button
+          onClick={() => canChange ? setOpenChange(true) : toast.error(`Address change window closed (${CHANGE_WINDOW_HOURS}h). Contact support.`)}
+          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold ${canChange ? "bg-brand-dark text-white hover:bg-brand" : "border border-hairline bg-surface-muted text-ink-mute cursor-not-allowed"}`}
+        >
+          <Edit3 className="size-4" /> Request address change
+        </button>
+      </div>
+
+      {openChange && (
+        <AddressChangeModal
+          order={order}
+          onClose={() => setOpenChange(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function AddressChangeModal({ order, onClose }: { order: Order; onClose: () => void }) {
+  const b = order.billing ?? {};
+  const [form, setForm] = useState({
+    fullName: b.fullName ?? "",
+    phone: b.phone ?? "",
+    street: b.street ?? "",
+    city: b.city ?? "",
+    state: b.state ?? "",
+    postalCode: b.postalCode ?? "",
+    country: b.country ?? "India",
+    reason: "",
+  });
+  const [sent, setSent] = useState(false);
+
+  function submit() {
+    if (!form.street || !form.city) { toast.error("Street and city are required"); return; }
+    const text = [
+      `📝 *Address change request*`,
+      `Order: #${order.id.slice(0, 8).toUpperCase()}`,
+      `Customer: ${b.fullName ?? "—"} (${b.email ?? "—"})`,
+      ``,
+      `*New address:*`,
+      form.fullName,
+      form.street,
+      `${form.city}, ${form.state} ${form.postalCode}`,
+      form.country,
+      `Phone: ${form.phone}`,
+      ``,
+      form.reason ? `Reason: ${form.reason}` : "",
+    ].filter(Boolean).join("\n");
+    const url = `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(text)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+    setSent(true);
+    toast.success("Request sent to support on WhatsApp");
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+      <div className="w-full max-w-lg overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
+          <div>
+            <div className="text-sm font-extrabold text-brand-dark">Request address correction</div>
+            <div className="text-xs text-ink-mute">We review requests within the {CHANGE_WINDOW_HOURS}h window.</div>
+          </div>
+          <button onClick={onClose} className="rounded p-1 text-ink-mute hover:bg-surface-muted"><X className="size-4" /></button>
+        </div>
+        <div className="max-h-[70vh] space-y-3 overflow-y-auto p-5">
+          {(["fullName","phone","street","city","state","postalCode","country"] as const).map((k) => (
+            <label key={k} className="block">
+              <span className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">{k}</span>
+              <input
+                value={(form as any)[k]}
+                onChange={(e) => setForm({ ...form, [k]: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-hairline bg-surface-muted px-3 py-2 text-sm outline-none focus:border-brand focus:bg-white"
+              />
+            </label>
+          ))}
+          <label className="block">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">Reason (optional)</span>
+            <textarea
+              value={form.reason}
+              onChange={(e) => setForm({ ...form, reason: e.target.value })}
+              rows={2}
+              className="mt-1 w-full rounded-lg border border-hairline bg-surface-muted px-3 py-2 text-sm outline-none focus:border-brand focus:bg-white"
+            />
+          </label>
+        </div>
+        <div className="flex items-center justify-end gap-2 border-t border-hairline bg-surface-muted/50 px-5 py-3">
+          <button onClick={onClose} className="rounded-lg px-3 py-2 text-sm font-bold text-ink-soft hover:bg-white">Cancel</button>
+          <button onClick={submit} className="inline-flex items-center gap-2 rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white hover:bg-brand">
+            {sent ? <Check className="size-4" /> : <Send className="size-4" />}
+            {sent ? "Resend" : "Send request"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
