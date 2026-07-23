@@ -7,9 +7,14 @@ import {
   Copy, Check, Eye, EyeOff, Download, MessageCircle, Mail, ArrowLeft,
   ExternalLink, Server, Globe, Cloud, Info, Clock, ShieldCheck,
   MapPin, User, Phone, Building2, FileText, Printer, Edit3, X, Send,
+  RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
-import jsPDF from "jspdf";
+import {
+  buildReceiptText, renderReceiptPdf, ADMIN_WA,
+  DEFAULT_CHANGE_TEMPLATE, loadChangeTemplate, saveChangeTemplate, renderChangeTemplate,
+} from "@/lib/receipt";
+
 
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
@@ -573,114 +578,28 @@ function AddressSummary({ order }: { order: Order }) {
   );
 }
 
-const ADMIN_WA = "919065210128";
 const CHANGE_WINDOW_HOURS = 24;
 
 function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: Cred | null }) {
   const [openChange, setOpenChange] = useState(false);
-  const b = order.billing ?? {};
 
   const hoursSince = (Date.now() - new Date(order.created_at).getTime()) / 36e5;
   const canChange = hoursSince <= CHANGE_WINDOW_HOURS;
   const hoursLeft = Math.max(0, Math.ceil(CHANGE_WINDOW_HOURS - hoursSince));
 
-  const addressLines = [
-    b.fullName, b.company, b.street,
-    [b.city, b.state, b.postalCode].filter(Boolean).join(", "),
-    b.country,
-  ].filter(Boolean) as string[];
-
-  function buildReceiptText() {
-    const lines = [
-      `HyperHost — Order Receipt`,
-      `Order #${order.id.slice(0, 8).toUpperCase()}`,
-      `Date: ${new Date(order.created_at).toLocaleString()}`,
-      `Status: ${order.status.toUpperCase()}`,
-      ``,
-      `Plan: ${plan?.name ?? order.plan_id}`,
-      `Domain: ${order.domain ?? "—"}`,
-      `Amount: ${inr(order.amount_inr)} / ${b.cycle ?? "monthly"}`,
-      b.payment?.txnRef ? `Payment Ref: ${b.payment.txnRef} (${(b.payment.method ?? "").toUpperCase()})` : "",
-      ``,
-      `Billing Address:`,
-      ...addressLines,
-      ``,
-      b.email && `Email: ${b.email}`,
-      b.phone && `Phone: ${b.phone}`,
-      b.whatsapp && `WhatsApp: ${b.whatsapp}`,
-      ``,
-      cred?.server_ip ? `Server IP: ${cred.server_ip}` : "",
-      cred?.nameservers?.length ? `Nameservers: ${cred.nameservers.join(", ")}` : "",
-      ``,
-      `Thank you for choosing HyperHost.`,
-    ].filter(Boolean) as string[];
-    return lines.join("\n");
-  }
-
-  function handlePrint() {
-    window.print();
-  }
+  function handlePrint() { window.print(); }
 
   function handlePdf() {
-    const doc = new jsPDF({ unit: "pt", format: "a4" });
-    const marginX = 48;
-    let y = 56;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(20);
-    doc.text("HyperHost", marginX, y);
-    doc.setFontSize(11);
-    doc.setFont("helvetica", "normal");
-    doc.text("Order Receipt", marginX, y + 18);
-    doc.text(new Date().toLocaleString(), 500 - marginX, y + 18, { align: "right" });
-    y += 44;
-    doc.setDrawColor(220); doc.line(marginX, y, 547, y); y += 20;
-
-    const rows: [string, string][] = [
-      ["Order ID", `#${order.id.slice(0, 8).toUpperCase()}`],
-      ["Plan", plan?.name ?? order.plan_id],
-      ["Domain", order.domain ?? "—"],
-      ["Amount", `${inr(order.amount_inr)} / ${b.cycle ?? "monthly"}`],
-      ["Status", order.status.toUpperCase()],
-    ];
-    if (b.payment?.txnRef) rows.push(["Payment Ref", `${b.payment.txnRef} (${(b.payment.method ?? "").toUpperCase()})`]);
-
-    doc.setFontSize(10);
-    rows.forEach(([k, v]) => {
-      doc.setFont("helvetica", "bold"); doc.text(k, marginX, y);
-      doc.setFont("helvetica", "normal"); doc.text(String(v), marginX + 110, y);
-      y += 18;
-    });
-
-    y += 12;
-    doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Billing Address", marginX, y); y += 16;
-    doc.setFont("helvetica", "normal"); doc.setFontSize(10);
-    addressLines.forEach((l) => { doc.text(l, marginX, y); y += 14; });
-
-    y += 10;
-    [b.email && `Email: ${b.email}`, b.phone && `Phone: ${b.phone}`, b.whatsapp && `WhatsApp: ${b.whatsapp}`]
-      .filter(Boolean).forEach((l) => { doc.text(l as string, marginX, y); y += 14; });
-
-    if (cred?.server_ip || cred?.nameservers?.length) {
-      y += 14;
-      doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Server", marginX, y); y += 16;
-      doc.setFont("helvetica", "normal"); doc.setFontSize(10);
-      if (cred?.server_ip) { doc.text(`Server IP: ${cred.server_ip}`, marginX, y); y += 14; }
-      if (cred?.nameservers?.length) { doc.text(`Nameservers: ${cred.nameservers.join(", ")}`, marginX, y); y += 14; }
-    }
-
-    y += 24;
-    doc.setFontSize(9); doc.setTextColor(120);
-    doc.text("Thank you for choosing HyperHost. Support: wa.me/" + ADMIN_WA, marginX, y);
-
+    const doc = renderReceiptPdf(order, cred);
     doc.save(`hyperhost-receipt-${order.id.slice(0, 8)}.pdf`);
     toast.success("PDF receipt downloaded");
   }
 
   function handleEmail() {
-    const to = b.email ?? "";
+    const to = order.billing?.email ?? "";
     if (!to) { toast.error("No email on file"); return; }
     const subject = encodeURIComponent(`HyperHost Receipt — Order #${order.id.slice(0, 8).toUpperCase()}`);
-    const body = encodeURIComponent(buildReceiptText());
+    const body = encodeURIComponent(buildReceiptText(order, cred));
     window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
     toast.success("Opening your email app…");
   }
@@ -691,7 +610,7 @@ function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: 
         <div>
           <h2 className="text-base font-extrabold text-brand-dark">Receipt & actions</h2>
           <p className="mt-0.5 text-xs text-ink-mute">
-            Print, download PDF, email a copy, or request an address correction.
+            Preview, print, download PDF, email a copy, or request an address correction. Print, PDF and email use the exact same address summary.
           </p>
         </div>
         {canChange ? (
@@ -705,7 +624,14 @@ function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: 
         )}
       </div>
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <Link
+          to="/orders/$orderId/receipt"
+          params={{ orderId: order.id }}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-dark px-4 py-2.5 text-sm font-bold text-white hover:bg-brand"
+        >
+          <FileText className="size-4" /> Preview receipt
+        </Link>
         <button onClick={handlePrint} className="inline-flex items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-4 py-2.5 text-sm font-bold text-brand-dark hover:border-brand hover:bg-brand/5">
           <Printer className="size-4" /> Print
         </button>
@@ -717,11 +643,12 @@ function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: 
         </button>
         <button
           onClick={() => canChange ? setOpenChange(true) : toast.error(`Address change window closed (${CHANGE_WINDOW_HOURS}h). Contact support.`)}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold ${canChange ? "bg-brand-dark text-white hover:bg-brand" : "border border-hairline bg-surface-muted text-ink-mute cursor-not-allowed"}`}
+          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold ${canChange ? "border border-brand/40 bg-brand/5 text-brand-dark hover:bg-brand/10" : "border border-hairline bg-surface-muted text-ink-mute cursor-not-allowed"}`}
         >
-          <Edit3 className="size-4" /> Request address change
+          <Edit3 className="size-4" /> Address change
         </button>
       </div>
+
 
       {openChange && (
         <AddressChangeModal
@@ -745,28 +672,41 @@ function AddressChangeModal({ order, onClose }: { order: Order; onClose: () => v
     country: b.country ?? "India",
     reason: "",
   });
+  const [template, setTemplate] = useState<string>(DEFAULT_CHANGE_TEMPLATE);
+  const [showTpl, setShowTpl] = useState(false);
   const [sent, setSent] = useState(false);
+
+  useEffect(() => { setTemplate(loadChangeTemplate()); }, []);
+
+  const vars = useMemo(() => ({
+    orderId: order.id.slice(0, 8).toUpperCase(),
+    customerName: b.fullName ?? "—",
+    customerEmail: b.email ?? "—",
+    fullName: form.fullName,
+    phone: form.phone,
+    street: form.street,
+    city: form.city,
+    state: form.state,
+    postalCode: form.postalCode,
+    country: form.country,
+    reasonLine: form.reason ? `Reason: ${form.reason}` : "",
+  }), [order.id, b.fullName, b.email, form]);
+
+  const preview = useMemo(() => renderChangeTemplate(template, vars), [template, vars]);
 
   function submit() {
     if (!form.street || !form.city) { toast.error("Street and city are required"); return; }
-    const text = [
-      `📝 *Address change request*`,
-      `Order: #${order.id.slice(0, 8).toUpperCase()}`,
-      `Customer: ${b.fullName ?? "—"} (${b.email ?? "—"})`,
-      ``,
-      `*New address:*`,
-      form.fullName,
-      form.street,
-      `${form.city}, ${form.state} ${form.postalCode}`,
-      form.country,
-      `Phone: ${form.phone}`,
-      ``,
-      form.reason ? `Reason: ${form.reason}` : "",
-    ].filter(Boolean).join("\n");
-    const url = `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(text)}`;
+    saveChangeTemplate(template);
+    const url = `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(preview)}`;
     window.open(url, "_blank", "noopener,noreferrer");
     setSent(true);
     toast.success("Request sent to support on WhatsApp");
+  }
+
+  function resetTpl() {
+    setTemplate(DEFAULT_CHANGE_TEMPLATE);
+    saveChangeTemplate(DEFAULT_CHANGE_TEMPLATE);
+    toast.success("Template reset to default");
   }
 
   return (
@@ -799,6 +739,36 @@ function AddressChangeModal({ order, onClose }: { order: Order; onClose: () => v
               className="mt-1 w-full rounded-lg border border-hairline bg-surface-muted px-3 py-2 text-sm outline-none focus:border-brand focus:bg-white"
             />
           </label>
+
+          <div className="rounded-xl border border-hairline bg-surface-muted/50 p-3">
+            <div className="flex items-center justify-between">
+              <button onClick={() => setShowTpl((s) => !s)} className="text-[11px] font-bold uppercase tracking-wide text-brand-dark hover:underline">
+                {showTpl ? "Hide" : "Customize"} WhatsApp template
+              </button>
+              {showTpl && (
+                <button onClick={resetTpl} className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-mute hover:text-brand-dark">
+                  <RotateCcw className="size-3" /> Reset
+                </button>
+              )}
+            </div>
+            {showTpl && (
+              <>
+                <p className="mt-1 text-[11px] text-ink-mute">
+                  Placeholders: <code>{"{{orderId}}"}</code>, <code>{"{{fullName}}"}</code>, <code>{"{{street}}"}</code>, <code>{"{{city}}"}</code>, <code>{"{{state}}"}</code>, <code>{"{{postalCode}}"}</code>, <code>{"{{country}}"}</code>, <code>{"{{phone}}"}</code>, <code>{"{{customerName}}"}</code>, <code>{"{{customerEmail}}"}</code>, <code>{"{{reasonLine}}"}</code>.
+                </p>
+                <textarea
+                  value={template}
+                  onChange={(e) => setTemplate(e.target.value)}
+                  rows={8}
+                  className="mt-2 w-full rounded-lg border border-hairline bg-white px-3 py-2 font-mono text-xs outline-none focus:border-brand"
+                />
+              </>
+            )}
+            <div className="mt-2 rounded-lg border border-hairline bg-white p-3">
+              <div className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">Preview</div>
+              <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-xs text-brand-dark">{preview}</pre>
+            </div>
+          </div>
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-hairline bg-surface-muted/50 px-5 py-3">
           <button onClick={onClose} className="rounded-lg px-3 py-2 text-sm font-bold text-ink-soft hover:bg-white">Cancel</button>
@@ -811,3 +781,4 @@ function AddressChangeModal({ order, onClose }: { order: Order; onClose: () => v
     </div>
   );
 }
+
