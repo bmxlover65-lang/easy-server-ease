@@ -83,10 +83,29 @@ function Dashboard() {
     );
   };
   const filteredActive = active.filter(matches).filter((o) => filter === "all" || filter === "active" || o.status === filter);
-  const filteredHistory = (orders ?? [])
+  const filteredHistoryAll = (orders ?? [])
     .filter((o) => o.status !== "active")
     .filter(matches)
     .filter((o) => filter === "all" || o.status === filter);
+  const sortedHistory = useMemo(() => {
+    const arr = [...filteredHistoryAll];
+    arr.sort((a, b) => {
+      let cmp = 0;
+      if (sortKey === "date") cmp = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      else if (sortKey === "total") cmp = (a.amount_inr || 0) - (b.amount_inr || 0);
+      else cmp = a.status.localeCompare(b.status);
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+    return arr;
+  }, [filteredHistoryAll, sortKey, sortDir]);
+  const totalPages = Math.max(1, Math.ceil(sortedHistory.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const filteredHistory = sortedHistory.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const toggleSort = (k: "date" | "total" | "status") => {
+    if (sortKey === k) setSortDir(sortDir === "asc" ? "desc" : "asc");
+    else { setSortKey(k); setSortDir("desc"); }
+    setPage(1);
+  };
 
   const latestBilling = orders?.find((o) => o.billing?.address1)?.billing;
   const displayName = profile?.full_name || latestBilling?.fullName || email.split("@")[0] || "Client";
