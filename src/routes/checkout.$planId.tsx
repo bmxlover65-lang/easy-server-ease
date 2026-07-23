@@ -42,6 +42,10 @@ function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [prefilled, setPrefilled] = useState(false);
+  const [savedProfile, setSavedProfile] = useState<typeof INITIAL_B | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [addressEditing, setAddressEditing] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Step 1: domain
   const [domainChoice, setDomainChoice] = useState<DomainChoice>("register");
@@ -57,20 +61,18 @@ function CheckoutPage() {
   const [promoApplied, setPromoApplied] = useState(false);
 
   // Step 4: personal + billing address
-  const [b, setB] = useState({
-    firstName: "", lastName: "", email: "", phone: "", whatsapp: "",
-    company: "", address1: "", address2: "", city: "", state: "", postcode: "", country: "India",
-  });
+  const [b, setB] = useState(INITIAL_B);
 
   // Step 5: payment + notes
   const [paymentMethod, setPaymentMethod] = useState("upi");
   const [notes, setNotes] = useState("");
 
-  useEffect(() => {
-    (async () => {
+  const loadProfile = useCallback(async () => {
+    setProfileLoading(true);
+    try {
       const { data: u } = await supabase.auth.getUser();
       setAuthed(!!u.user);
-      if (!u.user) return;
+      if (!u.user) { setSavedProfile(null); return; }
       const { data: p } = await supabase
         .from("profiles")
         .select("email, full_name, first_name, last_name, phone, whatsapp, company, address1, address2, city, state, postcode, country")
@@ -94,10 +96,32 @@ function CheckoutPage() {
         postcode: prof.postcode || "",
         country: prof.country || "India",
       };
-      setB(merged);
+      setSavedProfile(merged);
+      // Only overwrite user edits on first load; on manual refresh we do overwrite.
+      setB((prev) => (prev === INITIAL_B ? merged : prev));
       if (merged.address1 && merged.city && merged.postcode) setPrefilled(true);
-    })();
+    } finally {
+      setProfileLoading(false);
+    }
   }, []);
+
+  useEffect(() => { loadProfile(); }, [loadProfile]);
+
+  // Re-sync when auth state changes (e.g. user updates profile in another tab).
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "USER_UPDATED" || event === "SIGNED_IN") loadProfile();
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [loadProfile]);
+
+  function resetToSavedAddress() {
+    if (!savedProfile) return;
+    setB(savedProfile);
+    setFieldErrors({});
+    setAddressEditing(false);
+  }
+
 
 
   const fullDomain = useMemo(
