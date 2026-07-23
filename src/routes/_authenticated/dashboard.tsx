@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
 import {
   LogOut, Server, Plus, Globe2, Receipt, LifeBuoy, User as UserIcon,
-  ExternalLink, ChevronRight, Cpu, ShieldCheck, Clock,
+  ExternalLink, ChevronRight, Cpu, ShieldCheck, Clock, Activity,
+  ArrowUpRight, Sparkles, MessageCircle, Zap, CreditCard, HardDrive,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -56,126 +57,208 @@ function Dashboard() {
   const unpaid = orders?.filter((o) => o.status === "pending_payment") ?? [];
   const review = orders?.filter((o) => o.status === "payment_review") ?? [];
   const domains = new Set((orders ?? []).map((o) => o.domain).filter(Boolean));
+  const totalSpend = useMemo(
+    () => (orders ?? []).filter((o) => o.status === "active").reduce((s, o) => s + (o.amount_inr || 0), 0),
+    [orders],
+  );
   const latestBilling = orders?.find((o) => o.billing?.address1)?.billing;
   const displayName = profile?.full_name || latestBilling?.fullName || email.split("@")[0] || "Client";
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
     <div className="min-h-screen bg-surface">
       <SiteNav />
 
-      <div className="border-b border-hairline bg-white">
-        <div className="w-full px-6 py-8 lg:px-10 xl:px-12">
-          <h1 className="text-3xl font-extrabold text-brand-dark">My Dashboard</h1>
-          <div className="mt-1 text-xs text-ink-mute">
-            <Link to="/" className="hover:text-brand">Portal Home</Link>
-            <span className="mx-1">/</span>
-            <span className="text-ink-soft">Client Area</span>
+      {/* HERO */}
+      <div className="relative overflow-hidden border-b border-hairline bg-gradient-to-br from-brand-dark via-brand-dark to-brand">
+        <div className="pointer-events-none absolute inset-0 opacity-30" style={{
+          backgroundImage: "radial-gradient(circle at 20% 20%, rgba(255,255,255,0.15) 0, transparent 40%), radial-gradient(circle at 80% 60%, rgba(255,255,255,0.1) 0, transparent 40%)",
+        }} />
+        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{
+          backgroundImage: "linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)",
+          backgroundSize: "40px 40px",
+        }} />
+        <div className="relative w-full px-6 py-10 lg:px-10 xl:px-12">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white/90 backdrop-blur">
+                <Sparkles className="size-3" /> Client Portal
+              </div>
+              <h1 className="mt-3 font-display text-4xl font-normal text-white sm:text-5xl">
+                {greet}, <span className="italic">{displayName}</span>
+              </h1>
+              <p className="mt-2 max-w-xl text-sm text-white/70">
+                Manage your services, credentials, invoices and DNS from one console. Everything you deploy with HyperHost lives here.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to="/plan-finder"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-brand-dark shadow-lg transition-all hover:-translate-y-0.5"
+              >
+                <Zap className="size-3.5" /> Find a plan
+              </Link>
+              <Link
+                to="/hosting"
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-4 py-2.5 text-xs font-bold text-white backdrop-blur transition-all hover:bg-white/15"
+              >
+                <Plus className="size-3.5" /> New order
+              </Link>
+              <button
+                onClick={signOut}
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/0 px-3 py-2.5 text-xs font-bold text-white/80 transition-all hover:bg-white/10"
+              >
+                <LogOut className="size-3.5" /> Sign out
+              </button>
+            </div>
+          </div>
+
+          {/* STAT STRIP */}
+          <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <HeroStat icon={<Server className="size-4" />} value={active.length} label="Active services" />
+            <HeroStat icon={<Globe2 className="size-4" />} value={domains.size} label="Domains" />
+            <HeroStat icon={<Receipt className="size-4" />} value={unpaid.length + review.length} label="Unpaid invoices" flash={unpaid.length + review.length > 0} />
+            <HeroStat icon={<CreditCard className="size-4" />} value={inr(totalSpend)} label="Monthly spend" isText />
           </div>
         </div>
       </div>
 
       <section className="w-full px-6 py-8 lg:px-10 xl:px-12">
         <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-          {/* LEFT SIDEBAR */}
-          <aside className="space-y-6">
+          {/* SIDEBAR */}
+          <aside className="space-y-5">
             <div className="rounded-2xl border border-hairline bg-white p-5 shadow-sm">
               <div className="flex items-start gap-3">
-                <div className="flex size-11 items-center justify-center rounded-full bg-brand/10 text-brand">
-                  <UserIcon className="size-5" />
+                <div className="grid size-12 place-items-center rounded-full bg-gradient-to-br from-brand to-brand-dark text-lg font-black text-white shadow-brand">
+                  {(displayName?.[0] ?? "U").toUpperCase()}
                 </div>
                 <div className="min-w-0">
                   <div className="truncate font-bold text-brand-dark">{displayName}</div>
                   <div className="truncate text-xs text-ink-mute">{email}</div>
+                  <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                    <ShieldCheck className="size-2.5" /> Verified
+                  </div>
                 </div>
               </div>
 
               {latestBilling ? (
-                <div className="mt-4 space-y-0.5 text-sm text-ink-soft">
+                <div className="mt-4 space-y-0.5 border-t border-hairline pt-4 text-sm text-ink-soft">
                   {latestBilling.address1 && <div>{latestBilling.address1}</div>}
                   {latestBilling.address2 && <div>{latestBilling.address2}</div>}
                   <div>{[latestBilling.city, latestBilling.state, latestBilling.postcode].filter(Boolean).join(", ")}</div>
                   {latestBilling.country && <div>{latestBilling.country}</div>}
                 </div>
               ) : (
-                <p className="mt-4 text-xs text-ink-mute">Place your first order to set a billing address.</p>
+                <p className="mt-4 border-t border-hairline pt-4 text-xs text-ink-mute">
+                  Place your first order to set a billing address.
+                </p>
               )}
-
-              <div className="mt-5 flex gap-2">
-                <button className="flex-1 rounded-lg border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand hover:bg-brand/10">Update</button>
-                <button onClick={signOut} className="flex-1 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-ink-soft hover:bg-surface-muted">
-                  <LogOut className="mr-1 inline size-3" /> Logout
-                </button>
-              </div>
             </div>
 
-            <div className="rounded-2xl border border-hairline bg-white p-5 shadow-sm">
-              <h3 className="font-bold text-brand-dark">Quick Actions</h3>
-              <div className="mt-3 space-y-1 text-sm">
-                <Link to="/hosting" className="flex items-center justify-between rounded-lg px-2 py-1.5 text-ink-soft hover:bg-brand/5 hover:text-brand"><span>🌐 Browse Hosting</span><ChevronRight className="size-4" /></Link>
-                <Link to="/vps" className="flex items-center justify-between rounded-lg px-2 py-1.5 text-ink-soft hover:bg-brand/5 hover:text-brand"><span>🖥 Browse VPS</span><ChevronRight className="size-4" /></Link>
-                <Link to="/plan-finder" className="flex items-center justify-between rounded-lg px-2 py-1.5 text-ink-soft hover:bg-brand/5 hover:text-brand"><span>🔍 Plan Finder</span><ChevronRight className="size-4" /></Link>
-                <Link to="/dns-guide" className="flex items-center justify-between rounded-lg px-2 py-1.5 text-ink-soft hover:bg-brand/5 hover:text-brand"><span>📖 DNS Guide</span><ChevronRight className="size-4" /></Link>
-              </div>
-            </div>
+            <NavCard
+              title="Quick Actions"
+              items={[
+                { icon: "🌐", label: "Web Hosting", to: "/hosting" },
+                { icon: "🖥", label: "Cloud VPS", to: "/vps" },
+                { icon: "🔍", label: "Plan Finder", to: "/plan-finder" },
+                { icon: "📖", label: "DNS Guide", to: "/dns-guide" },
+              ]}
+            />
 
-            <div className="rounded-2xl border border-hairline bg-white p-5 shadow-sm">
-              <h3 className="font-bold text-brand-dark">Support</h3>
-              <p className="mt-2 text-xs text-ink-mute">Need help with your service?</p>
-              <a href="https://wa.me/919999999999" target="_blank" rel="noopener noreferrer" className="mt-3 block rounded-lg bg-green-600 px-3 py-2 text-center text-xs font-bold text-white hover:bg-green-700">
-                💬 WhatsApp Support
+            <div className="overflow-hidden rounded-2xl border border-hairline bg-gradient-to-br from-emerald-500 to-emerald-600 p-5 text-white shadow-md">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/80">
+                <LifeBuoy className="size-3.5" /> Support
+              </div>
+              <p className="mt-2 text-sm text-white/90">Need help? Our team is on WhatsApp 24×7.</p>
+              <a
+                href="https://wa.me/919065210128"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-white/95 px-3 py-2.5 text-xs font-bold text-emerald-700 transition-all hover:bg-white"
+              >
+                <MessageCircle className="size-3.5" /> Chat on WhatsApp
               </a>
             </div>
           </aside>
 
-          {/* MAIN COLUMN */}
+          {/* MAIN */}
           <div className="space-y-6">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard icon={<Server className="size-4" />} value={active.length} label="Services" accent="brand" />
-              <StatCard icon={<Globe2 className="size-4" />} value={domains.size} label="Domains" accent="sky" />
-              <StatCard icon={<Receipt className="size-4" />} value={unpaid.length + review.length} label="Unpaid Invoices" accent="amber" />
-              <StatCard icon={<LifeBuoy className="size-4" />} value={0} label="Tickets" accent="violet" />
-            </div>
-
-            {/* Attention needed */}
+            {/* Attention */}
             {(unpaid.length > 0 || review.length > 0) && (
-              <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/50 p-5">
-                <div className="flex items-center gap-2 font-bold text-amber-900">
-                  <Clock className="size-4" /> Needs your attention
+              <div className="overflow-hidden rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-50 to-white shadow-sm">
+                <div className="flex items-center justify-between border-b border-amber-200 bg-amber-100/50 px-5 py-3">
+                  <div className="flex items-center gap-2 text-sm font-bold text-amber-900">
+                    <Clock className="size-4" /> Needs your attention
+                  </div>
+                  <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                    {unpaid.length + review.length}
+                  </span>
                 </div>
-                <div className="mt-3 space-y-2">
+                <div className="divide-y divide-amber-100">
                   {unpaid.map((o) => (
-                    <Link key={o.id} to="/pay/$orderId" params={{ orderId: o.id }} className="flex items-center justify-between rounded-lg border border-amber-200 bg-white p-3 text-sm hover:border-amber-400">
-                      <div><b>#{o.id.slice(0, 8).toUpperCase()}</b> · {getPlan(o.plan_id)?.name} · <span className="text-amber-700">Payment pending</span></div>
-                      <span className="rounded bg-amber-500 px-3 py-1 text-xs font-bold text-white">Pay now →</span>
+                    <Link key={o.id} to="/pay/$orderId" params={{ orderId: o.id }} className="flex items-center justify-between px-5 py-3 text-sm hover:bg-amber-50/60">
+                      <div>
+                        <span className="font-mono font-bold text-brand-dark">#{o.id.slice(0, 8).toUpperCase()}</span>
+                        <span className="mx-2 text-ink-mute">·</span>
+                        <span className="font-semibold text-ink">{getPlan(o.plan_id)?.name}</span>
+                        <span className="mx-2 text-ink-mute">·</span>
+                        <span className="text-amber-700">Payment pending</span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-amber-600">
+                        Pay now <ArrowUpRight className="size-3" />
+                      </span>
                     </Link>
                   ))}
                   {review.map((o) => (
-                    <Link key={o.id} to="/orders/$orderId" params={{ orderId: o.id }} className="flex items-center justify-between rounded-lg border border-blue-200 bg-white p-3 text-sm hover:border-blue-400">
-                      <div><b>#{o.id.slice(0, 8).toUpperCase()}</b> · {getPlan(o.plan_id)?.name} · <span className="text-blue-700">Payment under review</span></div>
-                      <span className="rounded bg-blue-500 px-3 py-1 text-xs font-bold text-white">View →</span>
+                    <Link key={o.id} to="/orders/$orderId" params={{ orderId: o.id }} className="flex items-center justify-between px-5 py-3 text-sm hover:bg-blue-50/60">
+                      <div>
+                        <span className="font-mono font-bold text-brand-dark">#{o.id.slice(0, 8).toUpperCase()}</span>
+                        <span className="mx-2 text-ink-mute">·</span>
+                        <span className="font-semibold text-ink">{getPlan(o.plan_id)?.name}</span>
+                        <span className="mx-2 text-ink-mute">·</span>
+                        <span className="text-blue-700">Under review</span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-blue-600">
+                        View <ArrowUpRight className="size-3" />
+                      </span>
                     </Link>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Active Products / Services */}
+            {/* ACTIVE SERVICES */}
             <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
-              <div className="flex items-center justify-between border-b border-hairline bg-surface-muted px-5 py-3">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark">Your Active Products / Services</h2>
-                <Link to="/hosting" className="inline-flex items-center gap-1 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand">
-                  <Plus className="size-3" /> New Order
+              <div className="flex items-center justify-between border-b border-hairline bg-gradient-to-r from-surface-muted to-white px-5 py-4">
+                <div>
+                  <h2 className="text-sm font-bold uppercase tracking-widest text-brand-dark">Your Services</h2>
+                  <p className="mt-0.5 text-xs text-ink-mute">All active hosting & VPS accounts</p>
+                </div>
+                <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-brand">
+                  <Plus className="size-3" /> New
                 </Link>
               </div>
 
-              {orders === null && <div className="p-10 text-center text-sm text-ink-mute">Loading…</div>}
+              {orders === null && (
+                <div className="flex items-center justify-center gap-2 p-12 text-sm text-ink-mute">
+                  <Activity className="size-4 animate-pulse" /> Loading services…
+                </div>
+              )}
 
               {orders && active.length === 0 && (
-                <div className="p-10 text-center">
-                  <Server className="mx-auto size-10 text-brand/30" />
-                  <p className="mt-3 font-semibold text-ink">No active services yet.</p>
-                  <p className="mt-1 text-xs text-ink-mute">Order your first plan to get started.</p>
-                  <Link to="/plan-finder" className="mt-4 inline-block rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white hover:bg-brand">Find your plan</Link>
+                <div className="p-12 text-center">
+                  <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-brand/5 text-brand">
+                    <Server className="size-7" />
+                  </div>
+                  <p className="mt-4 text-base font-bold text-brand-dark">No active services yet</p>
+                  <p className="mt-1 text-sm text-ink-mute">Deploy your first hosting or VPS plan in 60 seconds.</p>
+                  <Link
+                    to="/plan-finder"
+                    className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-5 py-2.5 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-brand hover:shadow-brand"
+                  >
+                    <Zap className="size-3.5" /> Find your plan
+                  </Link>
                 </div>
               )}
 
@@ -188,62 +271,77 @@ function Dashboard() {
                       key={o.id}
                       to="/orders/$orderId"
                       params={{ orderId: o.id }}
-                      className="flex flex-wrap items-center gap-4 px-5 py-4 hover:bg-brand/5"
+                      className="group flex flex-wrap items-center gap-4 px-5 py-4 transition-colors hover:bg-brand/[0.03]"
                     >
-                      <div className={`flex size-11 items-center justify-center rounded-xl ${isVps ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
-                        {isVps ? <Cpu className="size-5" /> : <Server className="size-5" />}
+                      <div className={`grid size-12 place-items-center rounded-xl shadow-sm ${isVps ? "bg-gradient-to-br from-violet-500 to-purple-600 text-white" : "bg-gradient-to-br from-sky-500 to-blue-600 text-white"}`}>
+                        {isVps ? <Cpu className="size-5" /> : <HardDrive className="size-5" />}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <div className="truncate font-bold text-brand-dark">{plan?.name ?? o.plan_id}</div>
-                          <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${isVps ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>{plan?.category}</span>
+                          <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${isVps ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
+                            {plan?.category}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Active
+                          </span>
                         </div>
-                        <div className="mt-0.5 truncate text-xs text-ink-mute">
-                          {o.domain ? o.domain + " · " : ""}Since {new Date(o.activated_at ?? o.created_at).toLocaleDateString()}
+                        <div className="mt-1 truncate text-xs text-ink-mute">
+                          {o.domain ? <span className="font-mono">{o.domain}</span> : "No domain set"} · Since {new Date(o.activated_at ?? o.created_at).toLocaleDateString()}
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="font-mono text-sm font-bold text-brand-dark">{inr(o.amount_inr)}</div>
-                        <div className="text-[10px] text-ink-mute uppercase">{o.billing?.cycle ?? "monthly"}</div>
+                        <div className="text-[10px] uppercase text-ink-mute">{o.billing?.cycle ?? "monthly"}</div>
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-green-700">
-                        <ShieldCheck className="size-3" /> Active
-                      </span>
-                      <ExternalLink className="size-4 text-ink-mute" />
+                      <ChevronRight className="size-4 text-ink-mute transition-transform group-hover:translate-x-1 group-hover:text-brand" />
                     </Link>
                   );
                 })}
               </div>
             </div>
 
-            {/* Order history */}
+            {/* HISTORY */}
             {orders && orders.length > active.length && (
               <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
-                <div className="border-b border-hairline bg-surface-muted px-5 py-3">
-                  <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark">Recent Orders</h2>
+                <div className="border-b border-hairline bg-gradient-to-r from-surface-muted to-white px-5 py-4">
+                  <h2 className="text-sm font-bold uppercase tracking-widest text-brand-dark">Recent Orders</h2>
+                  <p className="mt-0.5 text-xs text-ink-mute">Order history & invoices</p>
                 </div>
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-white text-xs uppercase text-ink-mute">
-                    <tr>
-                      <th className="px-5 py-2">Order</th>
-                      <th className="px-5 py-2">Product</th>
-                      <th className="px-5 py-2">Date</th>
-                      <th className="px-5 py-2">Total</th>
-                      <th className="px-5 py-2">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-hairline">
-                    {orders.filter((o) => o.status !== "active").map((o) => (
-                      <tr key={o.id} className="hover:bg-brand/5">
-                        <td className="px-5 py-3"><Link to="/orders/$orderId" params={{ orderId: o.id }} className="font-mono text-xs font-bold text-brand hover:underline">#{o.id.slice(0, 8).toUpperCase()}</Link></td>
-                        <td className="px-5 py-3">{getPlan(o.plan_id)?.name}</td>
-                        <td className="px-5 py-3 text-xs text-ink-mute">{new Date(o.created_at).toLocaleDateString()}</td>
-                        <td className="px-5 py-3 font-mono">{inr(o.amount_inr)}</td>
-                        <td className="px-5 py-3"><OrderStatus status={o.status} /></td>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-white text-[10px] uppercase tracking-widest text-ink-mute">
+                      <tr>
+                        <th className="px-5 py-2.5 font-bold">Order</th>
+                        <th className="px-5 py-2.5 font-bold">Product</th>
+                        <th className="px-5 py-2.5 font-bold">Date</th>
+                        <th className="px-5 py-2.5 font-bold">Total</th>
+                        <th className="px-5 py-2.5 font-bold">Status</th>
+                        <th />
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-hairline">
+                      {orders.filter((o) => o.status !== "active").map((o) => (
+                        <tr key={o.id} className="group hover:bg-brand/[0.03]">
+                          <td className="px-5 py-3">
+                            <Link to="/orders/$orderId" params={{ orderId: o.id }} className="font-mono text-xs font-bold text-brand hover:underline">
+                              #{o.id.slice(0, 8).toUpperCase()}
+                            </Link>
+                          </td>
+                          <td className="px-5 py-3 font-semibold text-ink">{getPlan(o.plan_id)?.name}</td>
+                          <td className="px-5 py-3 text-xs text-ink-mute">{new Date(o.created_at).toLocaleDateString()}</td>
+                          <td className="px-5 py-3 font-mono font-semibold">{inr(o.amount_inr)}</td>
+                          <td className="px-5 py-3"><OrderStatus status={o.status} /></td>
+                          <td className="px-5 py-3">
+                            <Link to="/orders/$orderId" params={{ orderId: o.id }} className="text-ink-mute transition-colors group-hover:text-brand">
+                              <ExternalLink className="size-3.5" />
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
@@ -254,18 +352,35 @@ function Dashboard() {
   );
 }
 
-function StatCard({ icon, value, label, accent }: { icon: React.ReactNode; value: number; label: string; accent: "brand" | "sky" | "amber" | "violet" }) {
-  const map = {
-    brand: "text-brand bg-brand/10",
-    sky: "text-sky-700 bg-sky-100",
-    amber: "text-amber-700 bg-amber-100",
-    violet: "text-violet-700 bg-violet-100",
-  } as const;
+function HeroStat({ icon, value, label, flash, isText }: { icon: React.ReactNode; value: number | string; label: string; flash?: boolean; isText?: boolean }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-hairline bg-white p-5 shadow-sm">
-      <div className={`absolute right-4 top-4 flex size-8 items-center justify-center rounded-lg ${map[accent]}`}>{icon}</div>
-      <div className="text-5xl font-extrabold text-brand">{value}</div>
-      <div className="mt-2 text-sm font-semibold text-ink-soft">{label}</div>
+    <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur transition-all hover:bg-white/15">
+      <div className="flex items-center justify-between">
+        <div className="grid size-8 place-items-center rounded-lg bg-white/15 text-white">{icon}</div>
+        {flash && <span className="size-2 animate-pulse rounded-full bg-amber-300" />}
+      </div>
+      <div className={`mt-3 font-extrabold text-white ${isText ? "text-2xl" : "text-3xl"}`}>{value}</div>
+      <div className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/70">{label}</div>
+    </div>
+  );
+}
+
+function NavCard({ title, items }: { title: string; items: { icon: string; label: string; to: string }[] }) {
+  return (
+    <div className="rounded-2xl border border-hairline bg-white p-5 shadow-sm">
+      <h3 className="text-xs font-bold uppercase tracking-widest text-ink-mute">{title}</h3>
+      <div className="mt-3 space-y-0.5">
+        {items.map((it) => (
+          <Link
+            key={it.to}
+            to={it.to}
+            className="flex items-center justify-between rounded-lg px-2 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-brand/5 hover:text-brand"
+          >
+            <span className="flex items-center gap-2"><span>{it.icon}</span>{it.label}</span>
+            <ChevronRight className="size-4" />
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
