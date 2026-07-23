@@ -129,7 +129,7 @@ export function ServiceDetailsModal({ order, onClose }: { order: ModalOrder; onC
                   </>
                 ) : null}
 
-                {isVps && <VpsControls loginUrl={cred.login_url} serverIp={cred.server_ip} />}
+                {isVps && <VpsControls orderId={order.id} loginUrl={cred.login_url} serverIp={cred.server_ip} />}
 
                 <SectionTitle icon={<History className="size-4 text-brand" />} title="cPanel access history" />
                 <div className="overflow-hidden rounded-xl border border-hairline">
