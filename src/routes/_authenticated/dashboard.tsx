@@ -526,9 +526,11 @@ function Dashboard() {
         </div>
       </section>
       <SiteFooter />
+      {modalOrder && <ServiceDetailsModal order={modalOrder} onClose={() => setModalOrder(null)} />}
     </div>
   );
 }
+
 
 function HeroStat({ icon, value, label, flash, isText }: { icon: React.ReactNode; value: number | string; label: string; flash?: boolean; isText?: boolean }) {
   return (
