@@ -100,11 +100,21 @@ function OrderDetail() {
 
   return (
     <div className="min-h-screen bg-background">
-      <SiteNav />
-      <section className="mx-auto max-w-5xl px-6 py-10 lg:px-8">
-        <Link to="/dashboard" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-mute hover:text-brand">
+      <style>{`
+        @media print {
+          @page { margin: 14mm; }
+          body { background: #fff !important; }
+          .no-print, nav, footer { display: none !important; }
+          .print-area { box-shadow: none !important; }
+          .print-break-avoid { break-inside: avoid; }
+        }
+      `}</style>
+      <div className="no-print"><SiteNav /></div>
+      <section className="mx-auto max-w-5xl px-6 py-10 lg:px-8 print-area">
+        <Link to="/dashboard" className="no-print mb-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-mute hover:text-brand">
           <ArrowLeft className="size-4" /> Back to dashboard
         </Link>
+
 
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
