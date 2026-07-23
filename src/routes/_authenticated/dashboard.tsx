@@ -4,10 +4,12 @@ import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
 import {
-  LogOut, Server, Plus, Globe2, Receipt, LifeBuoy, User as UserIcon,
+  LogOut, Server, Plus, Globe2, Receipt, LifeBuoy,
   ExternalLink, ChevronRight, Cpu, ShieldCheck, Clock, Activity,
   ArrowUpRight, Sparkles, MessageCircle, Zap, CreditCard, HardDrive,
+  Search, Filter, Eye, Settings, BookOpen,
 } from "lucide-react";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Client Area — HyperHost" }] }),
@@ -30,7 +32,10 @@ function Dashboard() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [email, setEmail] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "active" | "pending_payment" | "payment_review">("all");
   const navigate = useNavigate();
+
 
   useEffect(() => {
     (async () => {
@@ -61,6 +66,24 @@ function Dashboard() {
     () => (orders ?? []).filter((o) => o.status === "active").reduce((s, o) => s + (o.amount_inr || 0), 0),
     [orders],
   );
+
+  const matches = (o: Order) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    const plan = getPlan(o.plan_id);
+    return (
+      o.id.toLowerCase().includes(q) ||
+      (o.domain ?? "").toLowerCase().includes(q) ||
+      (plan?.name ?? "").toLowerCase().includes(q) ||
+      (plan?.category ?? "").toLowerCase().includes(q)
+    );
+  };
+  const filteredActive = active.filter(matches).filter((o) => filter === "all" || filter === "active" || o.status === filter);
+  const filteredHistory = (orders ?? [])
+    .filter((o) => o.status !== "active")
+    .filter(matches)
+    .filter((o) => filter === "all" || o.status === filter);
+
   const latestBilling = orders?.find((o) => o.billing?.address1)?.billing;
   const displayName = profile?.full_name || latestBilling?.fullName || email.split("@")[0] || "Client";
   const hour = new Date().getHours();
@@ -159,12 +182,13 @@ function Dashboard() {
             <NavCard
               title="Quick Actions"
               items={[
-                { icon: "🌐", label: "Web Hosting", to: "/hosting" },
-                { icon: "🖥", label: "Cloud VPS", to: "/vps" },
-                { icon: "🔍", label: "Plan Finder", to: "/plan-finder" },
-                { icon: "📖", label: "DNS Guide", to: "/dns-guide" },
+                { icon: <HardDrive className="size-4" />, label: "Web Hosting", to: "/hosting", tint: "sky" },
+                { icon: <Cpu className="size-4" />, label: "Cloud VPS", to: "/vps", tint: "violet" },
+                { icon: <Zap className="size-4" />, label: "Plan Finder", to: "/plan-finder", tint: "amber" },
+                { icon: <BookOpen className="size-4" />, label: "DNS Guide", to: "/dns-guide", tint: "emerald" },
               ]}
             />
+
 
             <div className="overflow-hidden rounded-2xl border border-hairline bg-gradient-to-br from-emerald-500 to-emerald-600 p-5 text-white shadow-md">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/80">
@@ -228,6 +252,42 @@ function Dashboard() {
               </div>
             )}
 
+            {/* TOOLBAR: search + filter */}
+            {orders && orders.length > 0 && (
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-hairline bg-white p-3 shadow-sm">
+                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-surface-muted px-3 py-2">
+                  <Search className="size-4 shrink-0 text-ink-mute" />
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search by order ID, domain, plan…"
+                    className="input-base min-w-0 flex-1 bg-transparent text-sm"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto">
+                  <Filter className="size-3.5 shrink-0 text-ink-mute" />
+                  {([
+                    { k: "all", l: "All" },
+                    { k: "active", l: "Active" },
+                    { k: "payment_review", l: "Review" },
+                    { k: "pending_payment", l: "Unpaid" },
+                  ] as const).map((f) => (
+                    <button
+                      key={f.k}
+                      onClick={() => setFilter(f.k)}
+                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                        filter === f.k
+                          ? "bg-brand-dark text-white"
+                          : "bg-surface-muted text-ink-soft hover:bg-brand/10 hover:text-brand"
+                      }`}
+                    >
+                      {f.l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* ACTIVE SERVICES */}
             <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-hairline bg-gradient-to-r from-surface-muted to-white px-5 py-4">
@@ -235,9 +295,14 @@ function Dashboard() {
                   <h2 className="text-sm font-bold uppercase tracking-widest text-brand-dark">Your Services</h2>
                   <p className="mt-0.5 text-xs text-ink-mute">All active hosting & VPS accounts</p>
                 </div>
-                <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-brand">
-                  <Plus className="size-3" /> New
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link to="/services" className="hidden items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand sm:inline-flex">
+                    <Server className="size-3" /> Client Panel
+                  </Link>
+                  <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-brand">
+                    <Plus className="size-3" /> New
+                  </Link>
+                </div>
               </div>
 
               {orders === null && (
@@ -262,18 +327,20 @@ function Dashboard() {
                 </div>
               )}
 
+              {orders && active.length > 0 && filteredActive.length === 0 && (
+                <div className="p-8 text-center text-sm text-ink-mute">No services match your search.</div>
+              )}
+
               <div className="divide-y divide-hairline">
-                {active.map((o) => {
+                {filteredActive.map((o) => {
                   const plan = getPlan(o.plan_id);
                   const isVps = plan?.category === "vps";
                   return (
-                    <Link
+                    <div
                       key={o.id}
-                      to="/orders/$orderId"
-                      params={{ orderId: o.id }}
                       className="group flex flex-wrap items-center gap-4 px-5 py-4 transition-colors hover:bg-brand/[0.03]"
                     >
-                      <div className={`grid size-12 place-items-center rounded-xl shadow-sm ${isVps ? "bg-gradient-to-br from-violet-500 to-purple-600 text-white" : "bg-gradient-to-br from-sky-500 to-blue-600 text-white"}`}>
+                      <div className={`grid size-12 shrink-0 place-items-center rounded-xl shadow-sm ${isVps ? "bg-gradient-to-br from-violet-500 to-purple-600 text-white" : "bg-gradient-to-br from-sky-500 to-blue-600 text-white"}`}>
                         {isVps ? <Cpu className="size-5" /> : <HardDrive className="size-5" />}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -283,7 +350,7 @@ function Dashboard() {
                             {plan?.category}
                           </span>
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Active
+                            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Online
                           </span>
                         </div>
                         <div className="mt-1 truncate text-xs text-ink-mute">
@@ -294,8 +361,24 @@ function Dashboard() {
                         <div className="font-mono text-sm font-bold text-brand-dark">{inr(o.amount_inr)}</div>
                         <div className="text-[10px] uppercase text-ink-mute">{o.billing?.cycle ?? "monthly"}</div>
                       </div>
-                      <ChevronRight className="size-4 text-ink-mute transition-transform group-hover:translate-x-1 group-hover:text-brand" />
-                    </Link>
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          to="/orders/$orderId"
+                          params={{ orderId: o.id }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs font-bold text-ink-soft hover:border-brand hover:text-brand"
+                          title="View details"
+                        >
+                          <Eye className="size-3.5" /> Details
+                        </Link>
+                        <Link
+                          to="/services"
+                          className="inline-flex items-center gap-1 rounded-lg bg-brand-dark px-2.5 py-1.5 text-xs font-bold text-white hover:bg-brand"
+                          title="Manage"
+                        >
+                          <Settings className="size-3.5" /> Manage
+                        </Link>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -317,11 +400,18 @@ function Dashboard() {
                         <th className="px-5 py-2.5 font-bold">Date</th>
                         <th className="px-5 py-2.5 font-bold">Total</th>
                         <th className="px-5 py-2.5 font-bold">Status</th>
-                        <th />
+                        <th className="px-5 py-2.5 text-right font-bold">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-hairline">
-                      {orders.filter((o) => o.status !== "active").map((o) => (
+                      {filteredHistory.length === 0 && (
+                        <tr>
+                          <td colSpan={6} className="px-5 py-6 text-center text-xs text-ink-mute">
+                            No orders match your search.
+                          </td>
+                        </tr>
+                      )}
+                      {filteredHistory.map((o) => (
                         <tr key={o.id} className="group hover:bg-brand/[0.03]">
                           <td className="px-5 py-3">
                             <Link to="/orders/$orderId" params={{ orderId: o.id }} className="font-mono text-xs font-bold text-brand hover:underline">
@@ -333,9 +423,24 @@ function Dashboard() {
                           <td className="px-5 py-3 font-mono font-semibold">{inr(o.amount_inr)}</td>
                           <td className="px-5 py-3"><OrderStatus status={o.status} /></td>
                           <td className="px-5 py-3">
-                            <Link to="/orders/$orderId" params={{ orderId: o.id }} className="text-ink-mute transition-colors group-hover:text-brand">
-                              <ExternalLink className="size-3.5" />
-                            </Link>
+                            <div className="flex items-center justify-end gap-1.5">
+                              <Link
+                                to="/orders/$orderId"
+                                params={{ orderId: o.id }}
+                                className="inline-flex items-center gap-1 rounded-md border border-hairline px-2 py-1 text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand"
+                              >
+                                <Eye className="size-3" /> View
+                              </Link>
+                              {o.status === "pending_payment" && (
+                                <Link
+                                  to="/pay/$orderId"
+                                  params={{ orderId: o.id }}
+                                  className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-1 text-[11px] font-bold text-white hover:bg-amber-600"
+                                >
+                                  <CreditCard className="size-3" /> Pay
+                                </Link>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -344,6 +449,7 @@ function Dashboard() {
                 </div>
               </div>
             )}
+
           </div>
         </div>
       </section>
@@ -365,25 +471,35 @@ function HeroStat({ icon, value, label, flash, isText }: { icon: React.ReactNode
   );
 }
 
-function NavCard({ title, items }: { title: string; items: { icon: string; label: string; to: string }[] }) {
+function NavCard({ title, items }: { title: string; items: { icon: React.ReactNode; label: string; to: string; tint: string }[] }) {
+  const tintMap: Record<string, string> = {
+    sky: "bg-sky-100 text-sky-700",
+    violet: "bg-violet-100 text-violet-700",
+    amber: "bg-amber-100 text-amber-700",
+    emerald: "bg-emerald-100 text-emerald-700",
+  };
   return (
     <div className="rounded-2xl border border-hairline bg-white p-5 shadow-sm">
       <h3 className="text-xs font-bold uppercase tracking-widest text-ink-mute">{title}</h3>
-      <div className="mt-3 space-y-0.5">
+      <div className="mt-3 space-y-1">
         {items.map((it) => (
           <Link
             key={it.to}
             to={it.to}
-            className="flex items-center justify-between rounded-lg px-2 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-brand/5 hover:text-brand"
+            className="group flex items-center justify-between rounded-lg px-2 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-brand/5 hover:text-brand"
           >
-            <span className="flex items-center gap-2"><span>{it.icon}</span>{it.label}</span>
-            <ChevronRight className="size-4" />
+            <span className="flex items-center gap-2.5">
+              <span className={`grid size-7 place-items-center rounded-lg ${tintMap[it.tint] ?? "bg-surface-muted text-ink"}`}>{it.icon}</span>
+              {it.label}
+            </span>
+            <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         ))}
       </div>
     </div>
   );
 }
+
 
 function OrderStatus({ status }: { status: string }) {
   const m: Record<string, { l: string; c: string }> = {
