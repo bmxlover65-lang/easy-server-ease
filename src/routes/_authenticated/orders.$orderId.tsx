@@ -6,7 +6,9 @@ import { getPlan, inr } from "@/lib/plans";
 import {
   Copy, Check, Eye, EyeOff, Download, MessageCircle, Mail, ArrowLeft,
   ExternalLink, Server, Globe, Cloud, Info, Clock, ShieldCheck,
+  MapPin, User, Phone, Building2, FileText,
 } from "lucide-react";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
   head: () => ({ meta: [{ title: "Order details — HyperHost" }] }),
