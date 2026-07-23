@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { WhatsAppFab } from "../components/whatsapp-fab";
 import { HyperBot } from "../components/hyper-bot";
+import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
   return (
