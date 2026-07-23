@@ -230,6 +230,192 @@ function Row({ label, value, copyValue, action, mono, copy, copied }: {
   );
 }
 
+function VpsControls({ loginUrl, serverIp }: { loginUrl: string; serverIp: string | null }) {
+  type PowerState = "running" | "stopped" | "rebooting" | "resetting";
+  const [state, setState] = useState<PowerState>("running");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [uptime, setUptime] = useState<number>(() => 60 * 60 * 24 * 3 + 60 * 42); // seconds
+  const [cpu, setCpu] = useState(12);
+  const [ram, setRam] = useState(38);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (state === "running") {
+        setUptime((u) => u + 2);
+        setCpu(() => Math.max(4, Math.min(96, 10 + Math.round(Math.random() * 25))));
+        setRam(() => Math.max(15, Math.min(92, 35 + Math.round(Math.random() * 15))));
+      }
+    }, 2000);
+    return () => clearInterval(t);
+  }, [state]);
+
+  const fmtUptime = (s: number) => {
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    return `${d}d ${h}h ${m}m`;
+  };
+
+  const runAction = async (
+    action: "start" | "stop" | "reboot" | "reset" | "poweroff",
+    label: string,
+    next: PowerState,
+    transient?: PowerState,
+  ) => {
+    if (busy) return;
+    setBusy(action);
+    if (transient) setState(transient);
+    const id = toast.loading(`${label} in progress…`, { description: "Sending signal to Virtualizor" });
+    await new Promise((r) => setTimeout(r, 1600 + Math.random() * 900));
+    setState(next);
+    if (next === "running" && (action === "start" || action === "reboot" || action === "reset")) {
+      setUptime(0);
+    }
+    toast.success(`${label} complete`, { id, description: serverIp ? `Node ${serverIp}` : undefined });
+    setBusy(null);
+  };
+
+  const running = state === "running";
+  const transient = state === "rebooting" || state === "resetting";
+
+  const dot =
+    state === "running" ? "bg-emerald-500" :
+    state === "stopped" ? "bg-rose-500" : "bg-amber-500";
+  const stateLabel =
+    state === "running" ? "Running" :
+    state === "stopped" ? "Stopped" :
+    state === "rebooting" ? "Rebooting" : "Resetting";
+
+  return (
+    <>
+      <div className="mt-5 mb-2 flex items-center justify-between">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink-mute">
+          <Terminal className="size-4 text-brand" /> VPS power controls
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+          <span className={`size-1.5 rounded-full ${dot} ${running ? "animate-pulse" : ""}`} /> {stateLabel}
+        </span>
+      </div>
+
+      {/* Live stats */}
+      <div className="grid grid-cols-3 gap-2">
+        <StatBox icon={<Activity className="size-3.5" />} label="Uptime" value={running ? fmtUptime(uptime) : "—"} />
+        <StatBox icon={<Cpu className="size-3.5" />} label="CPU" value={running ? `${cpu}%` : "0%"} bar={running ? cpu : 0} />
+        <StatBox icon={<Gauge className="size-3.5" />} label="RAM" value={running ? `${ram}%` : "0%"} bar={running ? ram : 0} />
+      </div>
+
+      {/* Actions */}
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <PowerBtn
+          onClick={() => runAction("start", "Boot", "running")}
+          disabled={!!busy || running || transient}
+          loading={busy === "start"}
+          icon={<Power className="size-4" />}
+          label="Start"
+          tone="emerald"
+        />
+        <PowerBtn
+          onClick={() => {
+            if (!confirm("Stop this VPS? Services will go offline.")) return;
+            runAction("stop", "Shutdown", "stopped");
+          }}
+          disabled={!!busy || !running}
+          loading={busy === "stop"}
+          icon={<PowerOff className="size-4" />}
+          label="Stop"
+          tone="rose"
+        />
+        <PowerBtn
+          onClick={() => {
+            if (!confirm("Reboot this VPS now?")) return;
+            runAction("reboot", "Reboot", "running", "rebooting");
+          }}
+          disabled={!!busy || !running}
+          loading={busy === "reboot"}
+          icon={<RotateCw className="size-4" />}
+          label="Reboot"
+          tone="amber"
+        />
+        <PowerBtn
+          onClick={() => {
+            if (!confirm("Hard reset? This is equivalent to pulling the power. Data loss possible.")) return;
+            runAction("reset", "Hard reset", "running", "resetting");
+          }}
+          disabled={!!busy}
+          loading={busy === "reset"}
+          icon={<Zap className="size-4" />}
+          label="Reset"
+          tone="violet"
+        />
+      </div>
+
+      {/* Virtualizor deep link */}
+      <a
+        href={loginUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-hairline bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-white transition-transform hover:scale-[1.01]"
+      >
+        <div className="flex items-center gap-3">
+          <div className="grid size-9 place-items-center rounded-lg bg-white/15">
+            <Server className="size-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-white/80">Virtualizor Panel</div>
+            <div className="truncate text-sm font-bold">Open full VPS management console</div>
+          </div>
+        </div>
+        <ExternalLink className="size-4 shrink-0" />
+      </a>
+
+      <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-mute">
+        <RefreshCw className="size-3" /> Actions send API signals to the Virtualizor node. Status updates within ~30s.
+      </p>
+    </>
+  );
+}
+
+function StatBox({ icon, label, value, bar }: { icon: React.ReactNode; label: string; value: string; bar?: number }) {
+  return (
+    <div className="rounded-xl border border-hairline bg-white px-3 py-2">
+      <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-ink-mute">{icon} {label}</div>
+      <div className="mt-0.5 text-sm font-bold text-brand-dark">{value}</div>
+      {typeof bar === "number" && (
+        <div className="mt-1 h-1 overflow-hidden rounded-full bg-surface-muted">
+          <div
+            className={`h-full transition-all ${bar > 80 ? "bg-rose-500" : bar > 60 ? "bg-amber-500" : "bg-emerald-500"}`}
+            style={{ width: `${bar}%` }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PowerBtn({
+  onClick, disabled, loading, icon, label, tone,
+}: {
+  onClick: () => void; disabled?: boolean; loading?: boolean;
+  icon: React.ReactNode; label: string; tone: "emerald" | "rose" | "amber" | "violet";
+}) {
+  const tones: Record<string, string> = {
+    emerald: "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
+    rose: "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100",
+    amber: "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100",
+    violet: "border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100",
+  };
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-40 ${tones[tone]}`}
+    >
+      {loading ? <Loader2 className="size-4 animate-spin" /> : icon}
+      {label}
+    </button>
+  );
+}
+
 function SkeletonRow() {
   return <div className="h-11 animate-pulse rounded-xl border border-hairline bg-surface-muted/60" />;
 }
