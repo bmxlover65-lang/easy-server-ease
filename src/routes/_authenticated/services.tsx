@@ -34,29 +34,42 @@ function ClientPanel() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "vps" | "shared" | "cloud">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
+  const load = async (silent = false) => {
+    if (!silent) setRefreshing(true);
+    const { data: os } = await supabase
+      .from("orders")
+      .select("id, plan_id, status, amount_inr, billing, domain, created_at, activated_at")
+      .order("created_at", { ascending: false });
+    const list = (os as Order[]) ?? [];
+    setOrders(list);
+    const activeIds = list.filter((o) => o.status === "active").map((o) => o.id);
+    if (activeIds.length) {
+      const { data: cs } = await supabase
+        .from("credentials")
+        .select("order_id, login_url, username, password, server_ip, nameservers, control_panel")
+        .in("order_id", activeIds);
+      const map: Record<string, Cred> = {};
+      ((cs as Cred[]) ?? []).forEach((c) => { map[c.order_id] = c; });
+      setCreds(map);
+    }
+    setLastUpdated(new Date());
+    setRefreshing(false);
+    return list;
+  };
 
   useEffect(() => {
     (async () => {
-      const { data: os } = await supabase
-        .from("orders")
-        .select("id, plan_id, status, amount_inr, billing, domain, created_at, activated_at")
-        .order("created_at", { ascending: false });
-      const list = (os as Order[]) ?? [];
-      setOrders(list);
-      const activeIds = list.filter((o) => o.status === "active").map((o) => o.id);
-      if (activeIds.length) {
-        const { data: cs } = await supabase
-          .from("credentials")
-          .select("order_id, login_url, username, password, server_ip, nameservers, control_panel")
-          .in("order_id", activeIds);
-        const map: Record<string, Cred> = {};
-        ((cs as Cred[]) ?? []).forEach((c) => { map[c.order_id] = c; });
-        setCreds(map);
-      }
+      const list = await load(true);
       if (list.length && !selectedId) setSelectedId(list.find((o) => o.status === "active")?.id ?? list[0].id);
     })();
+    const t = setInterval(() => { load(true); }, 30000);
+    return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   const visible = useMemo(() => {
     if (!orders) return [];
