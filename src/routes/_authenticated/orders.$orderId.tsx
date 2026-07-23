@@ -6,7 +6,9 @@ import { getPlan, inr } from "@/lib/plans";
 import {
   Copy, Check, Eye, EyeOff, Download, MessageCircle, Mail, ArrowLeft,
   ExternalLink, Server, Globe, Cloud, Info, Clock, ShieldCheck,
+  MapPin, User, Phone, Building2, FileText,
 } from "lucide-react";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
   head: () => ({ meta: [{ title: "Order details — HyperHost" }] }),
@@ -307,16 +309,15 @@ function OrderDetail() {
           </>
         )}
 
+        {/* Address used for this order */}
+        <AddressSummary order={order} />
+
         {/* Billing summary */}
         <div className="mt-6 rounded-2xl border border-hairline bg-white p-6">
           <h2 className="text-lg font-bold text-brand-dark">Billing</h2>
           <div className="mt-3 grid gap-2 text-sm text-ink-soft md:grid-cols-2">
             <div><span className="text-ink-mute">Amount:</span> <strong>{inr(order.amount_inr)}</strong> / {order.billing?.cycle ?? "monthly"}</div>
             <div><span className="text-ink-mute">Domain:</span> {order.domain ?? "—"}</div>
-            <div><span className="text-ink-mute">Name:</span> {order.billing?.fullName}</div>
-            <div><span className="text-ink-mute">Email:</span> {order.billing?.email}</div>
-            <div><span className="text-ink-mute">Phone:</span> {order.billing?.phone}</div>
-            <div><span className="text-ink-mute">WhatsApp:</span> {order.billing?.whatsapp}</div>
             {order.billing?.payment?.txnRef && (
               <div className="md:col-span-2 mt-2 rounded-lg bg-green-50 p-2 text-xs text-green-800">
                 <Check className="mr-1 inline size-3" /> Payment verified · Ref{" "}
@@ -425,6 +426,133 @@ function CredRow({ label, value, raw, action }: { label: string; value: string; 
       >
         {copied ? <Check className="size-4 text-green-600" /> : <Copy className="size-4" />}
       </button>
+    </div>
+  );
+}
+
+function AddressSummary({ order }: { order: Order }) {
+  const b = order.billing ?? {};
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [copiedAll, setCopiedAll] = useState(false);
+
+  const line2Parts = [b.city, b.state, b.postalCode].filter(Boolean);
+  const addressLines = [
+    b.fullName,
+    b.company,
+    b.street,
+    line2Parts.join(", "),
+    b.country,
+  ].filter(Boolean) as string[];
+
+  const contactLines = [
+    b.email && `Email: ${b.email}`,
+    b.phone && `Phone: ${b.phone}`,
+    b.whatsapp && `WhatsApp: ${b.whatsapp}`,
+  ].filter(Boolean) as string[];
+
+  const fullText = [
+    `Order #${order.id.slice(0, 8).toUpperCase()}`,
+    "",
+    "Billing Address:",
+    ...addressLines,
+    "",
+    ...contactLines,
+  ].join("\n");
+
+  async function copy(key: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(key);
+      toast.success(`${key} copied`);
+      setTimeout(() => setCopiedField(null), 1500);
+    } catch {
+      toast.error("Could not copy");
+    }
+  }
+
+  async function copyAll() {
+    try {
+      await navigator.clipboard.writeText(fullText);
+      setCopiedAll(true);
+      toast.success("Full address copied");
+      setTimeout(() => setCopiedAll(false), 1800);
+    } catch {
+      toast.error("Could not copy");
+    }
+  }
+
+  const Row = ({ icon: Icon, label, value }: { icon: any; label: string; value?: string | null }) => {
+    if (!value) return null;
+    const isCopied = copiedField === label;
+    return (
+      <div className="flex items-start gap-3 rounded-lg border border-hairline bg-surface-muted/60 px-3 py-2.5">
+        <Icon className="mt-0.5 size-4 shrink-0 text-brand" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">{label}</div>
+          <div className="mt-0.5 break-words text-sm font-medium text-brand-dark">{value}</div>
+        </div>
+        <button
+          onClick={() => copy(label, value)}
+          className="rounded p-1.5 text-ink-mute hover:bg-white hover:text-brand-dark"
+          aria-label={`Copy ${label}`}
+        >
+          {isCopied ? <Check className="size-4 text-green-600" /> : <Copy className="size-4" />}
+        </button>
+      </div>
+    );
+  };
+
+  return (
+    <div className="mt-6 overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-gradient-to-r from-brand/5 to-transparent px-6 py-4">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-brand-dark text-white">
+            <MapPin className="size-4" />
+          </div>
+          <div>
+            <h2 className="text-base font-extrabold text-brand-dark">Address used for this order</h2>
+            <p className="text-xs text-ink-mute">This is the exact billing snapshot captured at checkout.</p>
+          </div>
+        </div>
+        <button
+          onClick={copyAll}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:bg-brand/5"
+        >
+          {copiedAll ? <Check className="size-3.5 text-green-600" /> : <FileText className="size-3.5" />}
+          {copiedAll ? "Copied" : "Copy all"}
+        </button>
+      </div>
+
+      <div className="grid gap-3 p-5 sm:p-6 md:grid-cols-2">
+        <Row icon={User} label="Full name" value={b.fullName} />
+        <Row icon={Building2} label="Company" value={b.company} />
+        <Row icon={Mail} label="Email" value={b.email} />
+        <Row icon={Phone} label="Phone" value={b.phone} />
+        <Row icon={MessageCircle} label="WhatsApp" value={b.whatsapp} />
+        <Row icon={MapPin} label="Street" value={b.street} />
+        <Row icon={MapPin} label="City" value={b.city} />
+        <Row icon={MapPin} label="State" value={b.state} />
+        <Row icon={MapPin} label="Postal code" value={b.postalCode} />
+        <Row icon={Globe} label="Country" value={b.country} />
+      </div>
+
+      {addressLines.length > 0 && (
+        <div className="border-t border-hairline bg-surface-muted/40 px-5 py-4 sm:px-6">
+          <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-ink-mute">Formatted address</div>
+          <div className="flex items-start justify-between gap-3">
+            <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-brand-dark">
+{addressLines.join("\n")}
+            </pre>
+            <button
+              onClick={() => copy("Address", addressLines.join("\n"))}
+              className="shrink-0 rounded p-1.5 text-ink-mute hover:bg-white hover:text-brand-dark"
+              aria-label="Copy formatted address"
+            >
+              {copiedField === "Address" ? <Check className="size-4 text-green-600" /> : <Copy className="size-4" />}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
