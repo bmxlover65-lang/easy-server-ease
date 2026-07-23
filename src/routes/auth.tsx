@@ -156,6 +156,14 @@ function AuthPage() {
     if (anyBusy) return;
     clearMessages();
     if (!validate({ email: true, password: true, name: true })) return;
+    const missing: Record<string, string> = {};
+    if (phone.trim().length < 6) missing.phone = "Enter a valid phone number";
+    if (whatsapp.trim().length < 6) missing.whatsapp = "Enter your WhatsApp number";
+    if (address1.trim().length < 3) missing.address1 = "Enter your street address";
+    if (city.trim().length < 1) missing.city = "Enter your city";
+    if (stateName.trim().length < 1) missing.state = "Enter your state";
+    if (postcode.trim().length < 3) missing.postcode = "Enter a valid postcode";
+    if (Object.keys(missing).length) { setFieldErrors((p) => ({ ...p, ...missing })); return; }
     if (!agree) { setError("Please accept the Terms & Privacy Policy to continue."); return; }
     setSigningUp(true);
     try {
@@ -170,6 +178,24 @@ function AuthPage() {
       if (!data.session) {
         const login = await supabase.auth.signInWithPassword({ email, password });
         if (login.error) throw login.error;
+      }
+      const { data: authed } = await supabase.auth.getUser();
+      if (authed.user?.id) {
+        const [firstName, ...rest] = fullName.trim().split(/\s+/);
+        await supabase.from("profiles").upsert({
+          id: authed.user.id,
+          email,
+          full_name: fullName.trim(),
+          first_name: firstName ?? "",
+          last_name: rest.join(" "),
+          phone: phone.trim(),
+          whatsapp: whatsapp.trim(),
+          address1: address1.trim(),
+          city: city.trim(),
+          state: stateName.trim(),
+          postcode: postcode.trim(),
+          country,
+        }, { onConflict: "id" });
       }
       await afterAuth();
     } catch (err) {
