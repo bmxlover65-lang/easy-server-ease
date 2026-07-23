@@ -146,27 +146,54 @@ export type Database = {
       }
       profiles: {
         Row: {
+          address1: string | null
+          address2: string | null
+          city: string | null
+          company: string | null
+          country: string | null
           created_at: string
           email: string | null
+          first_name: string | null
           full_name: string | null
           id: string
+          last_name: string | null
           phone: string | null
+          postcode: string | null
+          state: string | null
           whatsapp: string | null
         }
         Insert: {
+          address1?: string | null
+          address2?: string | null
+          city?: string | null
+          company?: string | null
+          country?: string | null
           created_at?: string
           email?: string | null
+          first_name?: string | null
           full_name?: string | null
           id: string
+          last_name?: string | null
           phone?: string | null
+          postcode?: string | null
+          state?: string | null
           whatsapp?: string | null
         }
         Update: {
+          address1?: string | null
+          address2?: string | null
+          city?: string | null
+          company?: string | null
+          country?: string | null
           created_at?: string
           email?: string | null
+          first_name?: string | null
           full_name?: string | null
           id?: string
+          last_name?: string | null
           phone?: string | null
+          postcode?: string | null
+          state?: string | null
           whatsapp?: string | null
         }
         Relationships: []

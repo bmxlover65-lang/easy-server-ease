@@ -12,7 +12,7 @@ import {
 import {
   Eye, EyeOff, Mail, Lock, User, ArrowRight,
   CheckCircle2, Loader2, ArrowLeft, AlertCircle,
-  Server, ShieldCheck, Zap, HeadphonesIcon,
+  Server, ShieldCheck, Zap, HeadphonesIcon, Phone, MapPin, Globe2,
 } from "lucide-react";
 
 const SearchSchema = z.object({ next: z.string().optional() });
@@ -67,6 +67,13 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [address1, setAddress1] = useState("");
+  const [city, setCity] = useState("");
+  const [stateName, setStateName] = useState("");
+  const [postcode, setPostcode] = useState("");
+  const [country, setCountry] = useState("India");
 
   const [showPw, setShowPw] = useState(false);
   const [remember, setRemember] = useState(true);
@@ -149,6 +156,14 @@ function AuthPage() {
     if (anyBusy) return;
     clearMessages();
     if (!validate({ email: true, password: true, name: true })) return;
+    const missing: Record<string, string> = {};
+    if (phone.trim().length < 6) missing.phone = "Enter a valid phone number";
+    if (whatsapp.trim().length < 6) missing.whatsapp = "Enter your WhatsApp number";
+    if (address1.trim().length < 3) missing.address1 = "Enter your street address";
+    if (city.trim().length < 1) missing.city = "Enter your city";
+    if (stateName.trim().length < 1) missing.state = "Enter your state";
+    if (postcode.trim().length < 3) missing.postcode = "Enter a valid postcode";
+    if (Object.keys(missing).length) { setFieldErrors((p) => ({ ...p, ...missing })); return; }
     if (!agree) { setError("Please accept the Terms & Privacy Policy to continue."); return; }
     setSigningUp(true);
     try {
@@ -163,6 +178,24 @@ function AuthPage() {
       if (!data.session) {
         const login = await supabase.auth.signInWithPassword({ email, password });
         if (login.error) throw login.error;
+      }
+      const { data: authed } = await supabase.auth.getUser();
+      if (authed.user?.id) {
+        const [firstName, ...rest] = fullName.trim().split(/\s+/);
+        await supabase.from("profiles").upsert({
+          id: authed.user.id,
+          email,
+          full_name: fullName.trim(),
+          first_name: firstName ?? "",
+          last_name: rest.join(" "),
+          phone: phone.trim(),
+          whatsapp: whatsapp.trim(),
+          address1: address1.trim(),
+          city: city.trim(),
+          state: stateName.trim(),
+          postcode: postcode.trim(),
+          country,
+        }, { onConflict: "id" });
       }
       await afterAuth();
     } catch (err) {
@@ -403,6 +436,50 @@ function AuthPage() {
                       {strongPw ? "✓ Strong password" : "Use 8+ characters with a letter and a number."}
                     </div>
                   )}
+
+                  <div className="!mt-5 rounded-xl border border-hairline bg-surface/60 p-3">
+                    <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-mute">
+                      <MapPin className="size-3.5 text-brand" /> Contact & billing address
+                      <span className="ml-auto text-[10px] font-medium normal-case tracking-normal text-ink-mute">Used automatically at checkout</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Field icon={Phone} label="Phone" error={fieldErrors.phone}>
+                        <input type="tel" placeholder="+91 98765 43210" value={phone} disabled={anyBusy}
+                          onChange={(e) => setPhone(e.target.value)} className="input-base" />
+                      </Field>
+                      <Field icon={Phone} label="WhatsApp" error={fieldErrors.whatsapp}>
+                        <input type="tel" placeholder="+91 98765 43210" value={whatsapp} disabled={anyBusy}
+                          onChange={(e) => setWhatsapp(e.target.value)} className="input-base" />
+                      </Field>
+                      <div className="col-span-2">
+                        <Field icon={MapPin} label="Street address" error={fieldErrors.address1}>
+                          <input type="text" placeholder="House / street / area" value={address1} disabled={anyBusy}
+                            onChange={(e) => setAddress1(e.target.value)} className="input-base" />
+                        </Field>
+                      </div>
+                      <Field icon={MapPin} label="City" error={fieldErrors.city}>
+                        <input type="text" placeholder="Mumbai" value={city} disabled={anyBusy}
+                          onChange={(e) => setCity(e.target.value)} className="input-base" />
+                      </Field>
+                      <Field icon={MapPin} label="State" error={fieldErrors.state}>
+                        <input type="text" placeholder="Maharashtra" value={stateName} disabled={anyBusy}
+                          onChange={(e) => setStateName(e.target.value)} className="input-base" />
+                      </Field>
+                      <Field icon={MapPin} label="Postcode" error={fieldErrors.postcode}>
+                        <input type="text" placeholder="400001" value={postcode} disabled={anyBusy}
+                          onChange={(e) => setPostcode(e.target.value)} className="input-base" />
+                      </Field>
+                      <Field icon={Globe2} label="Country">
+                        <select value={country} disabled={anyBusy}
+                          onChange={(e) => setCountry(e.target.value)} className="input-base bg-transparent">
+                          {["India","United States","United Kingdom","United Arab Emirates","Singapore","Germany","Canada","Australia"].map((c) => (
+                            <option key={c}>{c}</option>
+                          ))}
+                        </select>
+                      </Field>
+                    </div>
+                  </div>
+
 
                   <label className="inline-flex cursor-pointer items-start gap-2 text-xs text-ink-mute">
                     <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)}
