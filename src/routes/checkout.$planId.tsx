@@ -450,55 +450,92 @@ function CheckoutPage() {
                   </div>
                 )}
 
-                {prefilled && authed && (
-                  <div className="mb-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-                    <Check className="mt-0.5 size-4 shrink-0" />
-                    <span>
-                      Prefilled from your account. Update any field below if it needs to change for this order — your saved profile won't be touched.
-                    </span>
+                {prefilled && authed && !addressEditing && (
+                  <div className="mb-4 overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/70 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Check className="size-4" /> This address will be used for this order
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button type="button" onClick={loadProfile} disabled={profileLoading}
+                          className="inline-flex items-center gap-1 rounded-md bg-white/70 px-2 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-white disabled:opacity-50">
+                          <RefreshCw className={`size-3 ${profileLoading ? "animate-spin" : ""}`} /> Refresh
+                        </button>
+                        <button type="button" onClick={() => setAddressEditing(true)}
+                          className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100">
+                          <Pencil className="size-3" /> Edit for this order
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid gap-2 p-4 text-xs text-emerald-900 sm:grid-cols-2">
+                      <SummaryRow label="Name" value={`${b.firstName} ${b.lastName}`.trim() || "—"} tone="emerald" />
+                      <SummaryRow label="Email" value={b.email || "—"} tone="emerald" />
+                      <SummaryRow label="Phone" value={b.phone || "—"} tone="emerald" />
+                      <SummaryRow label="WhatsApp" value={b.whatsapp || "—"} tone="emerald" />
+                      <SummaryRow label="Address" value={[b.address1, b.address2].filter(Boolean).join(", ") || "—"} tone="emerald" className="sm:col-span-2" />
+                      <SummaryRow label="City / State" value={[b.city, b.state].filter(Boolean).join(", ") || "—"} tone="emerald" />
+                      <SummaryRow label="Postcode / Country" value={[b.postcode, b.country].filter(Boolean).join(", ") || "—"} tone="emerald" />
+                    </div>
                   </div>
                 )}
 
-                <div className="rounded-2xl border border-hairline bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-sm font-bold text-brand-dark">
-                      <span className="flex size-4 items-center justify-center rounded-full border-2 border-brand">
-                        <span className="block size-2 rounded-full bg-brand" />
-                      </span>
-                      {authed ? "Signed-in customer" : "Create a New Account"}
+                {(!prefilled || !authed || addressEditing) && (
+                  <div className="rounded-2xl border border-hairline bg-white p-5 shadow-sm sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-sm font-bold text-brand-dark">
+                        <span className="flex size-4 items-center justify-center rounded-full border-2 border-brand">
+                          <span className="block size-2 rounded-full bg-brand" />
+                        </span>
+                        {authed ? "Signed-in customer" : "Create a New Account"}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {authed && b.email && (
+                          <span className="rounded-full bg-brand/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">{b.email}</span>
+                        )}
+                        {savedProfile && addressEditing && (
+                          <button type="button" onClick={resetToSavedAddress}
+                            className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 text-[11px] font-semibold text-ink-mute hover:border-brand hover:text-brand">
+                            <RefreshCw className="size-3" /> Reset to saved
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    {authed && b.email && (
-                      <span className="rounded-full bg-brand/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">{b.email}</span>
+
+                    <p className="mt-2 text-[11px] text-ink-mute">Fields marked <span className="font-semibold text-brand">*</span> are required.</p>
+
+                    <h3 className="mt-5 text-base font-bold text-brand-dark">Personal Information</h3>
+                    <div className="mt-3 grid gap-4 md:grid-cols-2">
+                      <Field label="First Name" required value={b.firstName} onChange={(v)=>setB({...b, firstName:v})} error={fieldErrors.firstName} />
+                      <Field label="Last Name" required value={b.lastName} onChange={(v)=>setB({...b, lastName:v})} error={fieldErrors.lastName} />
+                      <Field label="Email Address" type="email" required value={b.email} onChange={(v)=>setB({...b, email:v})} error={fieldErrors.email} />
+                      <Field label="Phone Number" required placeholder="+91 81234 56789" value={b.phone} onChange={(v)=>setB({...b, phone:v})} error={fieldErrors.phone} />
+                      <Field label="WhatsApp Number" required placeholder="+91 81234 56789" value={b.whatsapp} onChange={(v)=>setB({...b, whatsapp:v})} error={fieldErrors.whatsapp} className="md:col-span-2" />
+                    </div>
+
+                    <h3 className="mt-6 text-base font-bold text-brand-dark">Billing Address</h3>
+                    <div className="mt-3 grid gap-4 md:grid-cols-2">
+                      <Field label="Company Name" value={b.company} onChange={(v)=>setB({...b, company:v})} placeholder="Optional" />
+                      <Field label="Street Address" required value={b.address1} onChange={(v)=>setB({...b, address1:v})} error={fieldErrors.address1} />
+                      <Field label="Street Address 2" value={b.address2} onChange={(v)=>setB({...b, address2:v})} placeholder="Optional" />
+                      <Field label="City" required value={b.city} onChange={(v)=>setB({...b, city:v})} error={fieldErrors.city} />
+                      <label className="block">
+                        <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-mute">Country <span className="text-brand">*</span></span>
+                        <select value={b.country} onChange={(e)=>setB({...b, country:e.target.value})}
+                          className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20">
+                          {COUNTRIES.map((c)=><option key={c}>{c}</option>)}
+                        </select>
+                      </label>
+                      <Field label="State" required value={b.state} onChange={(v)=>setB({...b, state:v})} error={fieldErrors.state} />
+                      <Field label="Postcode" required value={b.postcode} onChange={(v)=>setB({...b, postcode:v})} error={fieldErrors.postcode} />
+                    </div>
+
+                    {addressEditing && prefilled && (
+                      <div className="mt-4 rounded-lg border border-brand/20 bg-brand/5 p-3 text-xs text-brand-dark">
+                        Changes here apply to this order only. Your saved profile stays as-is.
+                      </div>
                     )}
                   </div>
-
-
-                  <h3 className="mt-6 text-base font-bold text-brand-dark">Personal Information</h3>
-                  <div className="mt-3 grid gap-4 md:grid-cols-2">
-                    <Field label="First Name" required value={b.firstName} onChange={(v)=>setB({...b, firstName:v})} />
-                    <Field label="Last Name" required value={b.lastName} onChange={(v)=>setB({...b, lastName:v})} />
-                    <Field label="Email Address" type="email" required value={b.email} onChange={(v)=>setB({...b, email:v})} />
-                    <Field label="Phone Number" required placeholder="+91 81234 56789" value={b.phone} onChange={(v)=>setB({...b, phone:v})} />
-                    <Field label="WhatsApp Number" required placeholder="+91 81234 56789" value={b.whatsapp} onChange={(v)=>setB({...b, whatsapp:v})} className="md:col-span-2" />
-                  </div>
-
-                  <h3 className="mt-6 text-base font-bold text-brand-dark">Billing Address</h3>
-                  <div className="mt-3 grid gap-4 md:grid-cols-2">
-                    <Field label="Company Name (Optional)" value={b.company} onChange={(v)=>setB({...b, company:v})} />
-                    <Field label="Street Address" required value={b.address1} onChange={(v)=>setB({...b, address1:v})} />
-                    <Field label="Street Address 2 (Optional)" value={b.address2} onChange={(v)=>setB({...b, address2:v})} />
-                    <Field label="City" required value={b.city} onChange={(v)=>setB({...b, city:v})} />
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-mute">Country <span className="text-brand">*</span></span>
-                      <select value={b.country} onChange={(e)=>setB({...b, country:e.target.value})}
-                        className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20">
-                        {COUNTRIES.map((c)=><option key={c}>{c}</option>)}
-                      </select>
-                    </label>
-                    <Field label="State" required value={b.state} onChange={(v)=>setB({...b, state:v})} />
-                    <Field label="Postcode" required value={b.postcode} onChange={(v)=>setB({...b, postcode:v})} />
-                  </div>
-                </div>
+                )}
               </StepCard>
             )}
 
