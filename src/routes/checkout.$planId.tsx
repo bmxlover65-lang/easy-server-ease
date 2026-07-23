@@ -379,6 +379,34 @@ function CheckoutPage() {
                   </div>
                 </div>
 
+                {/* Address summary — visible when profile fields are populated */}
+                <div className="mt-6 overflow-hidden rounded-xl border border-hairline bg-white">
+                  <div className="flex items-center justify-between gap-3 border-b border-hairline bg-surface-muted px-5 py-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-mute">
+                      <MapPin className="size-3.5 text-brand" /> Billing & contact address
+                    </div>
+                    <button type="button" onClick={() => setStep(4)}
+                      className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:border-brand hover:text-brand">
+                      <Pencil className="size-3" /> Edit
+                    </button>
+                  </div>
+                  {hasAddress(b) ? (
+                    <div className="grid gap-3 p-5 text-sm sm:grid-cols-2">
+                      <SummaryRow label="Name" value={`${b.firstName} ${b.lastName}`.trim() || "—"} />
+                      <SummaryRow label="Email" value={b.email || "—"} />
+                      <SummaryRow label="Phone" value={b.phone || "—"} />
+                      <SummaryRow label="WhatsApp" value={b.whatsapp || "—"} />
+                      <SummaryRow label="Address" value={[b.address1, b.address2].filter(Boolean).join(", ") || "—"} className="sm:col-span-2" />
+                      <SummaryRow label="City / State" value={[b.city, b.state].filter(Boolean).join(", ") || "—"} />
+                      <SummaryRow label="Postcode / Country" value={[b.postcode, b.country].filter(Boolean).join(", ") || "—"} />
+                    </div>
+                  ) : (
+                    <div className="p-5 text-sm text-ink-soft">
+                      No address on file yet. Add it in the next step — we'll use it for this order.
+                    </div>
+                  )}
+                </div>
+
                 <h3 className="mt-8 text-lg font-bold text-brand-dark">Promotion</h3>
                 <div className="mt-3 overflow-hidden rounded-xl bg-gradient-to-r from-brand-dark to-brand p-4">
                   <div className="flex flex-col gap-3 md:flex-row">
