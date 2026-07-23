@@ -49,6 +49,16 @@ const NAV_LINKS = [
 
 export function SiteNav() {
   const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const { email, signedIn } = useSessionEmail();
+  const navigate = useNavigate();
+
+  async function signOut() {
+    await supabase.auth.signOut();
+    setMenu(false);
+    navigate({ to: "/" });
+  }
+
   return (
     <nav className="sticky top-0 z-50 border-b border-hairline bg-white/85 backdrop-blur-md">
       <div className="container-page flex items-center justify-between py-3.5 sm:py-4">
@@ -73,15 +83,60 @@ export function SiteNav() {
           >
             <MessageCircle className="size-3.5" /> WhatsApp
           </a>
-          <Link to="/auth" className="hidden text-sm font-semibold text-ink-soft transition-colors hover:text-brand md:block">
-            Login
-          </Link>
-          <Link
-            to="/dashboard"
-            className="rounded-full bg-brand-dark px-4 py-2 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-brand hover:shadow-brand sm:px-5 sm:py-2.5 sm:text-sm"
-          >
-            Client Portal
-          </Link>
+
+          {signedIn ? (
+            <div className="relative">
+              <button
+                onClick={() => setMenu((m) => !m)}
+                className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-2.5 py-1.5 pr-3 text-xs font-bold text-brand-dark shadow-sm transition-all hover:border-brand hover:text-brand sm:text-sm"
+              >
+                <span className="grid size-6 place-items-center rounded-full bg-brand text-[10px] font-black text-white">
+                  {(email?.[0] ?? "U").toUpperCase()}
+                </span>
+                <span className="hidden max-w-[140px] truncate sm:inline">{email}</span>
+                <ChevronDown className="size-3.5" />
+              </button>
+              {menu && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setMenu(false)} />
+                  <div className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-hairline bg-white shadow-xl">
+                    <div className="border-b border-hairline bg-surface-muted px-4 py-3">
+                      <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-mute">
+                        <UserIcon className="size-3" /> Signed in
+                      </div>
+                      <div className="mt-1 truncate text-sm font-semibold text-brand-dark">{email}</div>
+                    </div>
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setMenu(false)}
+                      className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-ink hover:bg-brand/5 hover:text-brand"
+                    >
+                      <LayoutDashboard className="size-4" /> My Dashboard
+                    </Link>
+                    <button
+                      onClick={signOut}
+                      className="flex w-full items-center gap-2 border-t border-hairline px-4 py-2.5 text-left text-sm font-semibold text-rose-600 hover:bg-rose-50"
+                    >
+                      <LogOut className="size-4" /> Sign out
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <Link to="/auth" className="hidden text-sm font-semibold text-ink-soft transition-colors hover:text-brand md:block">
+                Login
+              </Link>
+              <Link
+                to="/auth"
+                className="rounded-full bg-brand-dark px-4 py-2 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-brand hover:shadow-brand sm:px-5 sm:py-2.5 sm:text-sm"
+              >
+                Get Started
+              </Link>
+            </>
+          )}
+
           <button
             aria-label="Toggle menu"
             onClick={() => setOpen((o) => !o)}
