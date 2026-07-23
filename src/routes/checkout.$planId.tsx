@@ -31,6 +31,21 @@ const STEPS: { id: Step; label: string }[] = [
 const TLDS = [".com", ".in", ".net", ".org", ".co", ".io", ".shop", ".store", ".tech"];
 const COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Singapore", "Germany", "Canada", "Australia"];
 
+type BillingFields = {
+  firstName: string; lastName: string; email: string; phone: string; whatsapp: string;
+  company: string; address1: string; address2: string; city: string; state: string; postcode: string; country: string;
+};
+const INITIAL_B: BillingFields = {
+  firstName: "", lastName: "", email: "", phone: "", whatsapp: "",
+  company: "", address1: "", address2: "", city: "", state: "", postcode: "", country: "India",
+};
+
+const FIELD_LABELS: Record<keyof BillingFields, string> = {
+  firstName: "First name", lastName: "Last name", email: "Email", phone: "Phone",
+  whatsapp: "WhatsApp", company: "Company", address1: "Street address", address2: "Address line 2",
+  city: "City", state: "State", postcode: "Postcode", country: "Country",
+};
+
 function CheckoutPage() {
   const { planId } = Route.useParams();
   const plan = getPlan(planId);
