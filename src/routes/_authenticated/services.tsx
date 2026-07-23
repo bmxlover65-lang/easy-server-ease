@@ -73,12 +73,22 @@ function ClientPanel() {
   }, []);
 
 
+  const matchStatus = (s: string) => {
+    if (statusFilter === "all") return true;
+    if (statusFilter === "active") return s === "active";
+    if (statusFilter === "pending") return s === "pending_payment" || s === "payment_review" || s === "provisioning";
+    if (statusFilter === "suspended") return s === "suspended";
+    if (statusFilter === "expired") return s === "expired" || s === "cancelled";
+    return true;
+  };
+
   const visible = useMemo(() => {
     if (!orders) return [];
     const q = query.trim().toLowerCase();
     return orders.filter((o) => {
       const plan = getPlan(o.plan_id);
       if (filter !== "all" && plan?.category !== filter) return false;
+      if (!matchStatus(o.status)) return false;
       if (!q) return true;
       return (
         o.id.toLowerCase().includes(q) ||
@@ -86,7 +96,7 @@ function ClientPanel() {
         (plan?.name ?? "").toLowerCase().includes(q)
       );
     });
-  }, [orders, query, filter]);
+  }, [orders, query, filter, statusFilter]);
 
   const selected = orders?.find((o) => o.id === selectedId) ?? null;
   const selectedCred = selected ? creds[selected.id] : null;
