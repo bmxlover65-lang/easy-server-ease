@@ -34,6 +34,10 @@ function Dashboard() {
   const [email, setEmail] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "active" | "pending_payment" | "payment_review">("all");
+  const [sortKey, setSortKey] = useState<"date" | "total" | "status">("date");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 8;
   const navigate = useNavigate();
 
 
