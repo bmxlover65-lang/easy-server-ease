@@ -582,110 +582,24 @@ const CHANGE_WINDOW_HOURS = 24;
 
 function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: Cred | null }) {
   const [openChange, setOpenChange] = useState(false);
-  const b = order.billing ?? {};
-
 
   const hoursSince = (Date.now() - new Date(order.created_at).getTime()) / 36e5;
   const canChange = hoursSince <= CHANGE_WINDOW_HOURS;
   const hoursLeft = Math.max(0, Math.ceil(CHANGE_WINDOW_HOURS - hoursSince));
 
-  const addressLines = [
-    b.fullName, b.company, b.street,
-    [b.city, b.state, b.postalCode].filter(Boolean).join(", "),
-    b.country,
-  ].filter(Boolean) as string[];
-
-  function buildReceiptText() {
-    const lines = [
-      `HyperHost — Order Receipt`,
-      `Order #${order.id.slice(0, 8).toUpperCase()}`,
-      `Date: ${new Date(order.created_at).toLocaleString()}`,
-      `Status: ${order.status.toUpperCase()}`,
-      ``,
-      `Plan: ${plan?.name ?? order.plan_id}`,
-      `Domain: ${order.domain ?? "—"}`,
-      `Amount: ${inr(order.amount_inr)} / ${b.cycle ?? "monthly"}`,
-      b.payment?.txnRef ? `Payment Ref: ${b.payment.txnRef} (${(b.payment.method ?? "").toUpperCase()})` : "",
-      ``,
-      `Billing Address:`,
-      ...addressLines,
-      ``,
-      b.email && `Email: ${b.email}`,
-      b.phone && `Phone: ${b.phone}`,
-      b.whatsapp && `WhatsApp: ${b.whatsapp}`,
-      ``,
-      cred?.server_ip ? `Server IP: ${cred.server_ip}` : "",
-      cred?.nameservers?.length ? `Nameservers: ${cred.nameservers.join(", ")}` : "",
-      ``,
-      `Thank you for choosing HyperHost.`,
-    ].filter(Boolean) as string[];
-    return lines.join("\n");
-  }
-
-  function handlePrint() {
-    window.print();
-  }
+  function handlePrint() { window.print(); }
 
   function handlePdf() {
-    const doc = new jsPDF({ unit: "pt", format: "a4" });
-    const marginX = 48;
-    let y = 56;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(20);
-    doc.text("HyperHost", marginX, y);
-    doc.setFontSize(11);
-    doc.setFont("helvetica", "normal");
-    doc.text("Order Receipt", marginX, y + 18);
-    doc.text(new Date().toLocaleString(), 500 - marginX, y + 18, { align: "right" });
-    y += 44;
-    doc.setDrawColor(220); doc.line(marginX, y, 547, y); y += 20;
-
-    const rows: [string, string][] = [
-      ["Order ID", `#${order.id.slice(0, 8).toUpperCase()}`],
-      ["Plan", plan?.name ?? order.plan_id],
-      ["Domain", order.domain ?? "—"],
-      ["Amount", `${inr(order.amount_inr)} / ${b.cycle ?? "monthly"}`],
-      ["Status", order.status.toUpperCase()],
-    ];
-    if (b.payment?.txnRef) rows.push(["Payment Ref", `${b.payment.txnRef} (${(b.payment.method ?? "").toUpperCase()})`]);
-
-    doc.setFontSize(10);
-    rows.forEach(([k, v]) => {
-      doc.setFont("helvetica", "bold"); doc.text(k, marginX, y);
-      doc.setFont("helvetica", "normal"); doc.text(String(v), marginX + 110, y);
-      y += 18;
-    });
-
-    y += 12;
-    doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Billing Address", marginX, y); y += 16;
-    doc.setFont("helvetica", "normal"); doc.setFontSize(10);
-    addressLines.forEach((l) => { doc.text(l, marginX, y); y += 14; });
-
-    y += 10;
-    [b.email && `Email: ${b.email}`, b.phone && `Phone: ${b.phone}`, b.whatsapp && `WhatsApp: ${b.whatsapp}`]
-      .filter(Boolean).forEach((l) => { doc.text(l as string, marginX, y); y += 14; });
-
-    if (cred?.server_ip || cred?.nameservers?.length) {
-      y += 14;
-      doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Server", marginX, y); y += 16;
-      doc.setFont("helvetica", "normal"); doc.setFontSize(10);
-      if (cred?.server_ip) { doc.text(`Server IP: ${cred.server_ip}`, marginX, y); y += 14; }
-      if (cred?.nameservers?.length) { doc.text(`Nameservers: ${cred.nameservers.join(", ")}`, marginX, y); y += 14; }
-    }
-
-    y += 24;
-    doc.setFontSize(9); doc.setTextColor(120);
-    doc.text("Thank you for choosing HyperHost. Support: wa.me/" + ADMIN_WA, marginX, y);
-
+    const doc = renderReceiptPdf(order, cred);
     doc.save(`hyperhost-receipt-${order.id.slice(0, 8)}.pdf`);
     toast.success("PDF receipt downloaded");
   }
 
   function handleEmail() {
-    const to = b.email ?? "";
+    const to = order.billing?.email ?? "";
     if (!to) { toast.error("No email on file"); return; }
     const subject = encodeURIComponent(`HyperHost Receipt — Order #${order.id.slice(0, 8).toUpperCase()}`);
-    const body = encodeURIComponent(buildReceiptText());
+    const body = encodeURIComponent(buildReceiptText(order, cred));
     window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
     toast.success("Opening your email app…");
   }
@@ -696,7 +610,7 @@ function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: 
         <div>
           <h2 className="text-base font-extrabold text-brand-dark">Receipt & actions</h2>
           <p className="mt-0.5 text-xs text-ink-mute">
-            Print, download PDF, email a copy, or request an address correction.
+            Preview, print, download PDF, email a copy, or request an address correction. Print, PDF and email use the exact same address summary.
           </p>
         </div>
         {canChange ? (
@@ -710,7 +624,14 @@ function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: 
         )}
       </div>
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <Link
+          to="/orders/$orderId/receipt"
+          params={{ orderId: order.id }}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-dark px-4 py-2.5 text-sm font-bold text-white hover:bg-brand"
+        >
+          <FileText className="size-4" /> Preview receipt
+        </Link>
         <button onClick={handlePrint} className="inline-flex items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-4 py-2.5 text-sm font-bold text-brand-dark hover:border-brand hover:bg-brand/5">
           <Printer className="size-4" /> Print
         </button>
@@ -722,11 +643,12 @@ function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: 
         </button>
         <button
           onClick={() => canChange ? setOpenChange(true) : toast.error(`Address change window closed (${CHANGE_WINDOW_HOURS}h). Contact support.`)}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold ${canChange ? "bg-brand-dark text-white hover:bg-brand" : "border border-hairline bg-surface-muted text-ink-mute cursor-not-allowed"}`}
+          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold ${canChange ? "border border-brand/40 bg-brand/5 text-brand-dark hover:bg-brand/10" : "border border-hairline bg-surface-muted text-ink-mute cursor-not-allowed"}`}
         >
-          <Edit3 className="size-4" /> Request address change
+          <Edit3 className="size-4" /> Address change
         </button>
       </div>
+
 
       {openChange && (
         <AddressChangeModal
