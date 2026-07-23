@@ -41,6 +41,7 @@ function CheckoutPage() {
   const [step, setStep] = useState<Step>(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [prefilled, setPrefilled] = useState(false);
 
   // Step 1: domain
   const [domainChoice, setDomainChoice] = useState<DomainChoice>("register");
@@ -66,16 +67,38 @@ function CheckoutPage() {
   const [notes, setNotes] = useState("");
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setAuthed(!!data.user);
-      if (data.user) {
-        setB((prev) => ({
-          ...prev,
-          email: prev.email || (data.user!.email ?? ""),
-        }));
-      }
-    });
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      setAuthed(!!u.user);
+      if (!u.user) return;
+      const { data: p } = await supabase
+        .from("profiles")
+        .select("email, full_name, first_name, last_name, phone, whatsapp, company, address1, address2, city, state, postcode, country")
+        .eq("id", u.user.id)
+        .maybeSingle();
+      const prof = (p ?? {}) as Record<string, string | null>;
+      const nameParts = (prof.full_name ?? "").trim().split(/\s+/);
+      const fn = prof.first_name || nameParts[0] || "";
+      const ln = prof.last_name || nameParts.slice(1).join(" ") || "";
+      const merged = {
+        firstName: fn,
+        lastName: ln,
+        email: prof.email || u.user.email || "",
+        phone: prof.phone || "",
+        whatsapp: prof.whatsapp || "",
+        company: prof.company || "",
+        address1: prof.address1 || "",
+        address2: prof.address2 || "",
+        city: prof.city || "",
+        state: prof.state || "",
+        postcode: prof.postcode || "",
+        country: prof.country || "India",
+      };
+      setB(merged);
+      if (merged.address1 && merged.city && merged.postcode) setPrefilled(true);
+    })();
   }, []);
+
 
   const fullDomain = useMemo(
     () => (domainChoice === "register" || domainChoice === "transfer" ? `${domainName.trim().toLowerCase()}${tld}` : domainName.trim().toLowerCase()),
