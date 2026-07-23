@@ -1,0 +1,255 @@
+import { useEffect, useState } from "react";
+import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
+import {
+  ArrowLeft, Copy, Check, ExternalLink, Server, Globe, KeyRound, Eye, EyeOff,
+  Cpu, HardDrive, ShieldCheck, Clock, CreditCard, FileText, Loader2,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { getPlan, inr } from "@/lib/plans";
+import { useCopy } from "@/lib/use-copy";
+import { VpsControls } from "@/components/service-details-modal";
+
+export const Route = createFileRoute("/_authenticated/services/$orderId")({
+  head: () => ({
+    meta: [
+      { title: "Manage service · HyperHost" },
+      { name: "description", content: "Manage your HyperHost VPS or hosting service — credentials, nameservers, and power controls in one place." },
+    ],
+  }),
+  component: ManageServicePage,
+});
+
+type Order = {
+  id: string; plan_id: string; status: string; amount_inr: number;
+  billing: any; domain: string | null; created_at: string; activated_at: string | null;
+};
+type Cred = {
+  order_id: string; login_url: string; username: string; password: string;
+  server_ip: string | null; nameservers: string[]; control_panel: string | null;
+};
+
+function ManageServicePage() {
+  const { orderId } = useParams({ from: "/_authenticated/services/$orderId" });
+  const navigate = useNavigate();
+  const [order, setOrder] = useState<Order | null>(null);
+  const [cred, setCred] = useState<Cred | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [showPw, setShowPw] = useState(false);
+  const { copy, copiedKey } = useCopy();
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      setLoading(true);
+      const { data: o } = await supabase
+        .from("orders")
+        .select("id, plan_id, status, amount_inr, billing, domain, created_at, activated_at")
+        .eq("id", orderId)
+        .maybeSingle();
+      if (!alive) return;
+      if (!o) { setOrder(null); setLoading(false); return; }
+      setOrder(o as Order);
+      if (o.status === "active") {
+        const { data: c } = await supabase
+          .from("credentials")
+          .select("order_id, login_url, username, password, server_ip, nameservers, control_panel")
+          .eq("order_id", orderId)
+          .maybeSingle();
+        if (alive) setCred((c as Cred) ?? null);
+      }
+      if (alive) setLoading(false);
+    })();
+    return () => { alive = false; };
+  }, [orderId]);
+
+  if (loading) {
+    return (
+      <div className="min-h-[60vh] grid place-items-center text-ink-mute">
+        <div className="flex items-center gap-2 text-sm"><Loader2 className="size-4 animate-spin" /> Loading service…</div>
+      </div>
+    );
+  }
+
+  if (!order) {
+    return (
+      <div className="container-page section-pad">
+        <div className="mx-auto max-w-lg rounded-2xl border border-hairline bg-white p-8 text-center">
+          <h1 className="text-xl font-extrabold text-brand-dark">Service not found</h1>
+          <p className="mt-2 text-sm text-ink-mute">This order doesn't exist or you don't have access to it.</p>
+          <Link to="/dashboard" className="btn-primary mt-5 inline-flex">Back to dashboard</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const plan = getPlan(order.plan_id);
+  const isVps = plan?.category === "vps";
+  const isActive = order.status === "active";
+
+  return (
+    <div className="container-page section-pad">
+      {/* Top bar */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <button
+          onClick={() => navigate({ to: "/dashboard" })}
+          className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-ink-soft hover:border-brand hover:text-brand"
+        >
+          <ArrowLeft className="size-3.5" /> Back to dashboard
+        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/orders/$orderId"
+            params={{ orderId: order.id }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand"
+          >
+            <FileText className="size-3.5" /> Receipt
+          </Link>
+          {order.status === "pending_payment" && (
+            <Link
+              to="/pay/$orderId"
+              params={{ orderId: order.id }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-600"
+            >
+              <CreditCard className="size-3.5" /> Pay now
+            </Link>
+          )}
+          {isActive && cred?.login_url && (
+            <a
+              href={cred.login_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand"
+            >
+              <ExternalLink className="size-3.5" /> Login to {cred.control_panel ?? "panel"}
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Hero header */}
+      <div className={`overflow-hidden rounded-2xl ${isVps ? "bg-gradient-to-br from-violet-600 to-purple-700" : "bg-gradient-to-br from-sky-600 to-blue-700"} px-6 py-6 text-white shadow-lg sm:px-8 sm:py-7`}>
+        <div className="flex items-center gap-4">
+          <div className="grid size-12 place-items-center rounded-xl bg-white/20 backdrop-blur sm:size-14">
+            {isVps ? <Cpu className="size-6" /> : <HardDrive className="size-6" />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/80">
+              {plan?.category} · <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span>
+              <span className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                isActive ? "bg-emerald-400/20 text-emerald-100" :
+                order.status === "pending_payment" ? "bg-amber-400/20 text-amber-100" :
+                order.status === "payment_review" ? "bg-sky-400/20 text-sky-100" :
+                "bg-white/15 text-white/90"
+              }`}>{order.status.replace("_", " ")}</span>
+            </div>
+            <h1 className="mt-1 truncate text-2xl font-extrabold sm:text-3xl">{plan?.name ?? order.plan_id}</h1>
+            <p className="mt-1 truncate text-sm text-white/80">
+              {order.domain ? <span className="font-mono">{order.domain}</span> : "No domain set"} · {inr(order.amount_inr)} / {order.billing?.cycle ?? "mo"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="mt-6 space-y-6">
+        {!isActive && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+            <div className="flex items-start gap-2 text-sm text-amber-900">
+              <Clock className="mt-0.5 size-4 text-amber-600" />
+              <div>
+                <div className="font-bold">Access unlocks once your service is Active.</div>
+                <p className="mt-0.5 text-amber-800/90">
+                  {order.status === "pending_payment" ? "Complete your payment to start provisioning." :
+                    order.status === "payment_review" ? "Payment received — verification in progress." :
+                    "Service is being prepared."}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isActive && cred && (
+          <>
+            {/* Credentials */}
+            <Card
+              icon={<KeyRound className="size-4 text-brand" />}
+              title="Access credentials"
+              badge={<span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700"><ShieldCheck className="size-3" /> Encrypted</span>}
+            >
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Row label="Username" value={cred.username} copy={copy} copied={copiedKey === "Username"} />
+                <Row
+                  label="Password"
+                  value={showPw ? cred.password : "••••••••••••"}
+                  copyValue={cred.password}
+                  copy={copy} copied={copiedKey === "Password"}
+                  action={<button onClick={() => setShowPw((s) => !s)} className="rounded p-1 hover:bg-surface-muted" aria-label="toggle">{showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>}
+                />
+                {cred.server_ip && <Row label="Server IP" value={cred.server_ip} mono copy={copy} copied={copiedKey === "Server IP"} />}
+                <Row label="Control panel" value={cred.control_panel ?? "cPanel"} copy={copy} copied={copiedKey === "Control panel"} />
+                <Row label="Login URL" value={cred.login_url} copy={copy} copied={copiedKey === "Login URL"} />
+                {order.domain && <Row label="Primary domain" value={order.domain} mono copy={copy} copied={copiedKey === "Primary domain"} />}
+              </div>
+            </Card>
+
+            {/* Nameservers */}
+            {cred.nameservers?.length ? (
+              <Card icon={<Globe className="size-4 text-brand" />} title="Nameservers">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {cred.nameservers.map((ns, i) => (
+                    <Row key={ns} label={`NS${i + 1}`} value={ns} mono copy={copy} copied={copiedKey === `NS${i + 1}`} />
+                  ))}
+                </div>
+              </Card>
+            ) : null}
+
+            {/* VPS controls */}
+            {isVps && (
+              <Card icon={<Server className="size-4 text-brand" />} title="Power & performance">
+                <VpsControls orderId={order.id} loginUrl={cred.login_url} serverIp={cred.server_ip} />
+              </Card>
+            )}
+          </>
+        )}
+
+        {isActive && !cred && (
+          <div className="rounded-2xl border border-hairline bg-surface-muted/40 p-5 text-sm text-ink-mute">
+            Credentials not attached yet. Please contact support.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Card({ icon, title, badge, children }: { icon: React.ReactNode; title: string; badge?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-hairline bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-3 flex items-center justify-between">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink-mute">
+          {icon} {title}
+        </div>
+        {badge}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Row({ label, value, copyValue, action, mono, copy, copied }: {
+  label: string; value: string; copyValue?: string; action?: React.ReactNode; mono?: boolean;
+  copy: (v: string, l?: string) => Promise<boolean>; copied: boolean;
+}) {
+  return (
+    <div className="rounded-xl border border-hairline bg-white px-3 py-2">
+      <div className="text-[10px] font-bold uppercase tracking-widest text-ink-mute">{label}</div>
+      <div className="mt-0.5 flex items-center gap-2">
+        <div className={`min-w-0 flex-1 truncate text-sm text-brand-dark ${mono ? "font-mono" : "font-semibold"}`}>{value}</div>
+        {action}
+        <button onClick={() => copy(copyValue ?? value, label)} className="rounded p-1 text-ink-mute transition-colors hover:bg-surface-muted hover:text-brand" aria-label="copy">
+          {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
+        </button>
+      </div>
+    </div>
+  );
+}
