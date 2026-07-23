@@ -3,11 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
+import { ServiceDetailsModal } from "@/components/service-details-modal";
+import { useCopy } from "@/lib/use-copy";
 import {
   LogOut, Server, Plus, Globe2, Receipt, LifeBuoy,
   ExternalLink, ChevronRight, Cpu, ShieldCheck, Clock, Activity,
   ArrowUpRight, Sparkles, MessageCircle, Zap, CreditCard, HardDrive,
   Search, Filter, Eye, Settings, BookOpen, ArrowUp, ArrowDown, ChevronLeft,
+  Check,
 } from "lucide-react";
 
 
