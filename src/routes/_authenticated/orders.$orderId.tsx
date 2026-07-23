@@ -672,28 +672,41 @@ function AddressChangeModal({ order, onClose }: { order: Order; onClose: () => v
     country: b.country ?? "India",
     reason: "",
   });
+  const [template, setTemplate] = useState<string>(DEFAULT_CHANGE_TEMPLATE);
+  const [showTpl, setShowTpl] = useState(false);
   const [sent, setSent] = useState(false);
+
+  useEffect(() => { setTemplate(loadChangeTemplate()); }, []);
+
+  const vars = useMemo(() => ({
+    orderId: order.id.slice(0, 8).toUpperCase(),
+    customerName: b.fullName ?? "—",
+    customerEmail: b.email ?? "—",
+    fullName: form.fullName,
+    phone: form.phone,
+    street: form.street,
+    city: form.city,
+    state: form.state,
+    postalCode: form.postalCode,
+    country: form.country,
+    reasonLine: form.reason ? `Reason: ${form.reason}` : "",
+  }), [order.id, b.fullName, b.email, form]);
+
+  const preview = useMemo(() => renderChangeTemplate(template, vars), [template, vars]);
 
   function submit() {
     if (!form.street || !form.city) { toast.error("Street and city are required"); return; }
-    const text = [
-      `📝 *Address change request*`,
-      `Order: #${order.id.slice(0, 8).toUpperCase()}`,
-      `Customer: ${b.fullName ?? "—"} (${b.email ?? "—"})`,
-      ``,
-      `*New address:*`,
-      form.fullName,
-      form.street,
-      `${form.city}, ${form.state} ${form.postalCode}`,
-      form.country,
-      `Phone: ${form.phone}`,
-      ``,
-      form.reason ? `Reason: ${form.reason}` : "",
-    ].filter(Boolean).join("\n");
-    const url = `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(text)}`;
+    saveChangeTemplate(template);
+    const url = `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(preview)}`;
     window.open(url, "_blank", "noopener,noreferrer");
     setSent(true);
     toast.success("Request sent to support on WhatsApp");
+  }
+
+  function resetTpl() {
+    setTemplate(DEFAULT_CHANGE_TEMPLATE);
+    saveChangeTemplate(DEFAULT_CHANGE_TEMPLATE);
+    toast.success("Template reset to default");
   }
 
   return (
@@ -726,6 +739,36 @@ function AddressChangeModal({ order, onClose }: { order: Order; onClose: () => v
               className="mt-1 w-full rounded-lg border border-hairline bg-surface-muted px-3 py-2 text-sm outline-none focus:border-brand focus:bg-white"
             />
           </label>
+
+          <div className="rounded-xl border border-hairline bg-surface-muted/50 p-3">
+            <div className="flex items-center justify-between">
+              <button onClick={() => setShowTpl((s) => !s)} className="text-[11px] font-bold uppercase tracking-wide text-brand-dark hover:underline">
+                {showTpl ? "Hide" : "Customize"} WhatsApp template
+              </button>
+              {showTpl && (
+                <button onClick={resetTpl} className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-mute hover:text-brand-dark">
+                  <RotateCcw className="size-3" /> Reset
+                </button>
+              )}
+            </div>
+            {showTpl && (
+              <>
+                <p className="mt-1 text-[11px] text-ink-mute">
+                  Placeholders: <code>{"{{orderId}}"}</code>, <code>{"{{fullName}}"}</code>, <code>{"{{street}}"}</code>, <code>{"{{city}}"}</code>, <code>{"{{state}}"}</code>, <code>{"{{postalCode}}"}</code>, <code>{"{{country}}"}</code>, <code>{"{{phone}}"}</code>, <code>{"{{customerName}}"}</code>, <code>{"{{customerEmail}}"}</code>, <code>{"{{reasonLine}}"}</code>.
+                </p>
+                <textarea
+                  value={template}
+                  onChange={(e) => setTemplate(e.target.value)}
+                  rows={8}
+                  className="mt-2 w-full rounded-lg border border-hairline bg-white px-3 py-2 font-mono text-xs outline-none focus:border-brand"
+                />
+              </>
+            )}
+            <div className="mt-2 rounded-lg border border-hairline bg-white p-3">
+              <div className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">Preview</div>
+              <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-xs text-brand-dark">{preview}</pre>
+            </div>
+          </div>
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-hairline bg-surface-muted/50 px-5 py-3">
           <button onClick={onClose} className="rounded-lg px-3 py-2 text-sm font-bold text-ink-soft hover:bg-white">Cancel</button>
@@ -738,3 +781,4 @@ function AddressChangeModal({ order, onClose }: { order: Order; onClose: () => v
     </div>
   );
 }
+
