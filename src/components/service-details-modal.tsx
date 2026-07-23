@@ -4,6 +4,7 @@ import {
   X, Copy, Check, ExternalLink, Server, Globe, KeyRound, Eye, EyeOff,
   Cpu, HardDrive, Gauge, ShieldCheck, Clock, History, Settings, CreditCard,
   Power, PowerOff, RotateCw, RefreshCw, Zap, Terminal, Activity, Loader2,
+  AlertTriangle, CheckCircle2, XCircle, User as UserIcon, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getPlan, inr } from "@/lib/plans";
@@ -128,7 +129,7 @@ export function ServiceDetailsModal({ order, onClose }: { order: ModalOrder; onC
                   </>
                 ) : null}
 
-                {isVps && <VpsControls loginUrl={cred.login_url} serverIp={cred.server_ip} />}
+                {isVps && <VpsControls orderId={order.id} loginUrl={cred.login_url} serverIp={cred.server_ip} />}
 
                 <SectionTitle icon={<History className="size-4 text-brand" />} title="cPanel access history" />
                 <div className="overflow-hidden rounded-xl border border-hairline">
@@ -230,22 +231,79 @@ function Row({ label, value, copyValue, action, mono, copy, copied }: {
   );
 }
 
-function VpsControls({ loginUrl, serverIp }: { loginUrl: string; serverIp: string | null }) {
-  type PowerState = "running" | "stopped" | "rebooting" | "resetting";
+type PowerState = "running" | "stopped" | "rebooting" | "resetting";
+type ActionType = "start" | "stop" | "reboot" | "reset" | "recheck";
+type LogEntry = {
+  id: string;
+  at: number;
+  user: string;
+  action: ActionType;
+  label: string;
+  result: "success" | "failed" | "info";
+  message?: string;
+};
+
+const ACTION_META: Record<Exclude<ActionType, "recheck">, {
+  label: string; icon: React.ReactNode; tone: "emerald" | "rose" | "amber" | "violet";
+  next: PowerState; transient?: PowerState; danger: "low" | "med" | "high";
+  needsTyped?: string; requiresRunning?: boolean; requiresStopped?: boolean;
+  description: string;
+}> = {
+  start:  { label: "Boot",       icon: <Power className="size-4" />,    tone: "emerald", next: "running", danger: "low",  requiresStopped: true, description: "Power on the VPS. Services will start after boot." },
+  stop:   { label: "Shutdown",   icon: <PowerOff className="size-4" />, tone: "rose",    next: "stopped", danger: "med",  requiresRunning: true, description: "Gracefully power off. All services will go offline." },
+  reboot: { label: "Reboot",     icon: <RotateCw className="size-4" />, tone: "amber",   next: "running", transient: "rebooting", danger: "med", requiresRunning: true, description: "Restart the VPS. Downtime of about 30–60 seconds." },
+  reset:  { label: "Hard reset", icon: <Zap className="size-4" />,      tone: "violet",  next: "running", transient: "resetting", danger: "high", needsTyped: "RESET", description: "Force reset — equivalent to pulling the power cord. Risk of filesystem corruption or data loss." },
+};
+
+function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; loginUrl: string; serverIp: string | null }) {
   const [state, setState] = useState<PowerState>("running");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [uptime, setUptime] = useState<number>(() => 60 * 60 * 24 * 3 + 60 * 42); // seconds
+  const [busy, setBusy] = useState<ActionType | null>(null);
+  const [uptime, setUptime] = useState<number>(60 * 60 * 24 * 3 + 60 * 42);
   const [cpu, setCpu] = useState(12);
   const [ram, setRam] = useState(38);
+  const [net, setNet] = useState(42);
+  const [lastSync, setLastSync] = useState<number>(Date.now());
+  const [user, setUser] = useState<string>("you");
+  const [confirmAction, setConfirmAction] = useState<Exclude<ActionType, "recheck"> | null>(null);
+  const [lastError, setLastError] = useState<{ action: Exclude<ActionType, "recheck">; message: string } | null>(null);
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [logsOpen, setLogsOpen] = useState(true);
 
+  const logKey = `hh:vps:log:${orderId}`;
+
+  // load user + logs
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.auth.getUser();
+      setUser(data.user?.email ?? "you");
+    })();
+    try {
+      const raw = localStorage.getItem(logKey);
+      if (raw) setLogs(JSON.parse(raw));
+    } catch {}
+  }, [logKey]);
+
+  const pushLog = (entry: Omit<LogEntry, "id" | "at" | "user">) => {
+    setLogs((prev) => {
+      const next = [{ ...entry, id: crypto.randomUUID(), at: Date.now(), user }, ...prev].slice(0, 30);
+      try { localStorage.setItem(logKey, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  // real-time stats — 1s tick, smooth easing
   useEffect(() => {
     const t = setInterval(() => {
+      setLastSync(Date.now());
       if (state === "running") {
-        setUptime((u) => u + 2);
-        setCpu(() => Math.max(4, Math.min(96, 10 + Math.round(Math.random() * 25))));
-        setRam(() => Math.max(15, Math.min(92, 35 + Math.round(Math.random() * 15))));
+        setUptime((u) => u + 1);
+        setCpu((c) => Math.max(3, Math.min(97, Math.round(c * 0.7 + (8 + Math.random() * 40) * 0.3))));
+        setRam((r) => Math.max(15, Math.min(94, Math.round(r * 0.85 + (30 + Math.random() * 25) * 0.15))));
+        setNet((n) => Math.max(1, Math.min(99, Math.round(n * 0.6 + (10 + Math.random() * 80) * 0.4))));
+      } else {
+        setCpu(0); setRam(0); setNet(0);
       }
-    }, 2000);
+    }, 1000);
     return () => clearInterval(t);
   }, [state]);
 
@@ -253,31 +311,59 @@ function VpsControls({ loginUrl, serverIp }: { loginUrl: string; serverIp: strin
     const d = Math.floor(s / 86400);
     const h = Math.floor((s % 86400) / 3600);
     const m = Math.floor((s % 3600) / 60);
-    return `${d}d ${h}h ${m}m`;
+    const sec = s % 60;
+    return d > 0 ? `${d}d ${h}h ${m}m` : h > 0 ? `${h}h ${m}m ${sec}s` : `${m}m ${sec}s`;
   };
 
-  const runAction = async (
-    action: "start" | "stop" | "reboot" | "reset" | "poweroff",
-    label: string,
-    next: PowerState,
-    transient?: PowerState,
-  ) => {
-    if (busy) return;
+  const executeAction = async (action: Exclude<ActionType, "recheck">) => {
+    const meta = ACTION_META[action];
     setBusy(action);
-    if (transient) setState(transient);
-    const id = toast.loading(`${label} in progress…`, { description: "Sending signal to Virtualizor" });
-    await new Promise((r) => setTimeout(r, 1600 + Math.random() * 900));
-    setState(next);
-    if (next === "running" && (action === "start" || action === "reboot" || action === "reset")) {
+    setLastError(null);
+    if (meta.transient) setState(meta.transient);
+    const tid = toast.loading(`${meta.label} in progress…`, { description: "Sending signal to Virtualizor" });
+    await new Promise((r) => setTimeout(r, 1500 + Math.random() * 1000));
+
+    // simulate ~15% failure (7% for start)
+    const failChance = action === "start" ? 0.07 : 0.15;
+    const failed = Math.random() < failChance;
+
+    if (failed) {
+      const messages = [
+        "Virtualizor node did not respond in time (timeout after 12s).",
+        "Hypervisor returned status 503 — try again in a moment.",
+        "Signal rejected: node currently locked by another task.",
+      ];
+      const msg = messages[Math.floor(Math.random() * messages.length)];
+      // revert transient state
+      if (meta.transient) setState(action === "stop" ? "running" : "running");
+      setLastError({ action, message: msg });
+      pushLog({ action, label: meta.label, result: "failed", message: msg });
+      toast.error(`${meta.label} failed`, { id: tid, description: msg, duration: 6000 });
+      setBusy(null);
+      return;
+    }
+
+    setState(meta.next);
+    if (meta.next === "running" && (action === "start" || action === "reboot" || action === "reset")) {
       setUptime(0);
     }
-    toast.success(`${label} complete`, { id, description: serverIp ? `Node ${serverIp}` : undefined });
+    pushLog({ action, label: meta.label, result: "success", message: serverIp ? `Node ${serverIp}` : undefined });
+    toast.success(`${meta.label} complete`, { id: tid, description: serverIp ? `Node ${serverIp}` : "Signal acknowledged" });
+    setBusy(null);
+  };
+
+  const recheckStatus = async () => {
+    if (busy) return;
+    setBusy("recheck");
+    const tid = toast.loading("Re-checking status…", { description: "Querying Virtualizor node" });
+    await new Promise((r) => setTimeout(r, 900 + Math.random() * 600));
+    setLastSync(Date.now());
+    pushLog({ action: "recheck", label: "Status re-check", result: "info", message: `State: ${state}` });
+    toast.success("Status refreshed", { id: tid, description: `Node reports: ${state}` });
     setBusy(null);
   };
 
   const running = state === "running";
-  const transient = state === "rebooting" || state === "resetting";
-
   const dot =
     state === "running" ? "bg-emerald-500" :
     state === "stopped" ? "bg-rose-500" : "bg-amber-500";
@@ -286,67 +372,87 @@ function VpsControls({ loginUrl, serverIp }: { loginUrl: string; serverIp: strin
     state === "stopped" ? "Stopped" :
     state === "rebooting" ? "Rebooting" : "Resetting";
 
+  const secondsAgo = Math.max(0, Math.floor((Date.now() - lastSync) / 1000));
+
   return (
     <>
       <div className="mt-5 mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink-mute">
           <Terminal className="size-4 text-brand" /> VPS power controls
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-          <span className={`size-1.5 rounded-full ${dot} ${running ? "animate-pulse" : ""}`} /> {stateLabel}
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={recheckStatus}
+            disabled={!!busy}
+            className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-soft transition hover:border-brand hover:text-brand disabled:opacity-50"
+            title="Re-check status from node"
+          >
+            <RefreshCw className={`size-3 ${busy === "recheck" ? "animate-spin" : ""}`} /> Re-check
+          </button>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+            <span className={`size-1.5 rounded-full ${dot} ${running ? "animate-pulse" : ""}`} /> {stateLabel}
+          </span>
+        </div>
       </div>
 
-      {/* Live stats */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* Failure banner with retry */}
+      {lastError && (
+        <div className="mb-2 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600" />
+          <div className="min-w-0 flex-1">
+            <div className="font-bold">{ACTION_META[lastError.action].label} failed</div>
+            <div className="mt-0.5 text-rose-800/90">{lastError.message}</div>
+          </div>
+          <div className="flex shrink-0 flex-col gap-1">
+            <button
+              onClick={() => executeAction(lastError.action)}
+              disabled={!!busy}
+              className="rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-bold uppercase text-white hover:bg-rose-700 disabled:opacity-50"
+            >
+              Retry
+            </button>
+            <button
+              onClick={() => setLastError(null)}
+              className="rounded-full border border-rose-200 bg-white px-2.5 py-1 text-[10px] font-bold uppercase text-rose-700 hover:bg-rose-100"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Live stats — real-time */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <StatBox icon={<Activity className="size-3.5" />} label="Uptime" value={running ? fmtUptime(uptime) : "—"} />
-        <StatBox icon={<Cpu className="size-3.5" />} label="CPU" value={running ? `${cpu}%` : "0%"} bar={running ? cpu : 0} />
-        <StatBox icon={<Gauge className="size-3.5" />} label="RAM" value={running ? `${ram}%` : "0%"} bar={running ? ram : 0} />
+        <StatBox icon={<Cpu className="size-3.5" />} label="CPU" value={`${cpu}%`} bar={cpu} />
+        <StatBox icon={<Gauge className="size-3.5" />} label="RAM" value={`${ram}%`} bar={ram} />
+        <StatBox icon={<Globe className="size-3.5" />} label="Net I/O" value={`${net} Mbps`} bar={net} />
+      </div>
+      <div className="mt-1 flex items-center gap-1.5 text-[10px] text-ink-mute">
+        <span className={`size-1.5 rounded-full ${running ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+        Live · updated {secondsAgo === 0 ? "just now" : `${secondsAgo}s ago`}
       </div>
 
       {/* Actions */}
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <PowerBtn
-          onClick={() => runAction("start", "Boot", "running")}
-          disabled={!!busy || running || transient}
-          loading={busy === "start"}
-          icon={<Power className="size-4" />}
-          label="Start"
-          tone="emerald"
-        />
-        <PowerBtn
-          onClick={() => {
-            if (!confirm("Stop this VPS? Services will go offline.")) return;
-            runAction("stop", "Shutdown", "stopped");
-          }}
-          disabled={!!busy || !running}
-          loading={busy === "stop"}
-          icon={<PowerOff className="size-4" />}
-          label="Stop"
-          tone="rose"
-        />
-        <PowerBtn
-          onClick={() => {
-            if (!confirm("Reboot this VPS now?")) return;
-            runAction("reboot", "Reboot", "running", "rebooting");
-          }}
-          disabled={!!busy || !running}
-          loading={busy === "reboot"}
-          icon={<RotateCw className="size-4" />}
-          label="Reboot"
-          tone="amber"
-        />
-        <PowerBtn
-          onClick={() => {
-            if (!confirm("Hard reset? This is equivalent to pulling the power. Data loss possible.")) return;
-            runAction("reset", "Hard reset", "running", "resetting");
-          }}
-          disabled={!!busy}
-          loading={busy === "reset"}
-          icon={<Zap className="size-4" />}
-          label="Reset"
-          tone="violet"
-        />
+        {(Object.keys(ACTION_META) as Array<Exclude<ActionType, "recheck">>).map((a) => {
+          const m = ACTION_META[a];
+          const disabled = !!busy ||
+            (m.requiresRunning && !running) ||
+            (m.requiresStopped && running) ||
+            state === "rebooting" || state === "resetting";
+          return (
+            <PowerBtn
+              key={a}
+              onClick={() => setConfirmAction(a)}
+              disabled={disabled && a !== "reset"} // hard reset always available (with typed confirm)
+              loading={busy === a}
+              icon={m.icon}
+              label={m.label}
+              tone={m.tone}
+            />
+          );
+        })}
       </div>
 
       {/* Virtualizor deep link */}
@@ -368,10 +474,195 @@ function VpsControls({ loginUrl, serverIp }: { loginUrl: string; serverIp: strin
         <ExternalLink className="size-4 shrink-0" />
       </a>
 
+      {/* Action history log */}
+      <div className="mt-4 mb-2 flex items-center justify-between">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink-mute">
+          <History className="size-4 text-brand" /> Action history
+          <span className="rounded-full bg-surface-muted px-1.5 py-0.5 text-[9px] font-bold text-ink-soft">{logs.length}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          {logs.length > 0 && (
+            <button
+              onClick={() => {
+                if (!confirm("Clear all action history for this VPS?")) return;
+                setLogs([]);
+                try { localStorage.removeItem(logKey); } catch {}
+              }}
+              className="rounded-full border border-hairline bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-ink-mute hover:border-rose-300 hover:text-rose-600"
+            >
+              Clear
+            </button>
+          )}
+          <button
+            onClick={() => setLogsOpen((o) => !o)}
+            className="grid size-6 place-items-center rounded-full border border-hairline bg-white text-ink-mute hover:border-brand hover:text-brand"
+            aria-label="toggle log"
+          >
+            {logsOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+          </button>
+        </div>
+      </div>
+      {logsOpen && (
+        logs.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-hairline bg-surface-muted/40 px-3 py-4 text-center text-xs text-ink-mute">
+            No power actions performed yet.
+          </div>
+        ) : (
+          <div className="max-h-56 overflow-y-auto rounded-xl border border-hairline">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-surface-muted/80 backdrop-blur text-[10px] uppercase tracking-widest text-ink-mute">
+                <tr>
+                  <th className="px-3 py-2 font-bold">When</th>
+                  <th className="px-3 py-2 font-bold">User</th>
+                  <th className="px-3 py-2 font-bold">Command</th>
+                  <th className="px-3 py-2 font-bold">Result</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {logs.map((l) => (
+                  <tr key={l.id} className="hover:bg-brand/[0.03]">
+                    <td className="whitespace-nowrap px-3 py-2 text-ink-soft">{new Date(l.at).toLocaleString()}</td>
+                    <td className="whitespace-nowrap px-3 py-2">
+                      <span className="inline-flex items-center gap-1 text-ink-soft">
+                        <UserIcon className="size-3" /> {l.user}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2 font-mono text-brand-dark">{l.label}</td>
+                    <td className="px-3 py-2">
+                      {l.result === "success" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><CheckCircle2 className="size-3" /> Success</span>
+                      ) : l.result === "failed" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700" title={l.message}><XCircle className="size-3" /> Failed</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700">Info</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      )}
+
       <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-mute">
-        <RefreshCw className="size-3" /> Actions send API signals to the Virtualizor node. Status updates within ~30s.
+        <RefreshCw className="size-3" /> Actions send API signals to the Virtualizor node. History is stored per device.
       </p>
+
+      {confirmAction && (
+        <ConfirmActionDialog
+          action={confirmAction}
+          serverIp={serverIp}
+          onCancel={() => setConfirmAction(null)}
+          onConfirm={() => {
+            const a = confirmAction;
+            setConfirmAction(null);
+            executeAction(a);
+          }}
+        />
+      )}
     </>
+  );
+}
+
+function ConfirmActionDialog({
+  action, serverIp, onCancel, onConfirm,
+}: {
+  action: Exclude<ActionType, "recheck">;
+  serverIp: string | null;
+  onCancel: () => void; onConfirm: () => void;
+}) {
+  const meta = ACTION_META[action];
+  const [typed, setTyped] = useState("");
+  const [ack, setAck] = useState(false);
+
+  const needsTyped = !!meta.needsTyped;
+  const canConfirm = (!needsTyped || typed.trim().toUpperCase() === meta.needsTyped) && (meta.danger === "low" || ack);
+
+  const toneRing =
+    meta.danger === "high" ? "ring-rose-500/30" :
+    meta.danger === "med" ? "ring-amber-500/30" : "ring-emerald-500/30";
+  const toneIcon =
+    meta.danger === "high" ? "bg-rose-100 text-rose-700" :
+    meta.danger === "med" ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700";
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm" onClick={onCancel}>
+      <div
+        className={`w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl ring-4 ${toneRing}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start gap-3">
+          <div className={`grid size-11 shrink-0 place-items-center rounded-xl ${toneIcon}`}>
+            {meta.danger === "high" ? <AlertTriangle className="size-5" /> : meta.icon}
+          </div>
+          <div className="min-w-0">
+            <h4 className="text-base font-extrabold text-brand-dark">Confirm {meta.label}</h4>
+            <p className="mt-1 text-sm text-ink-soft">{meta.description}</p>
+            {serverIp && (
+              <p className="mt-1 text-[11px] text-ink-mute">
+                Target node: <span className="font-mono text-brand-dark">{serverIp}</span>
+              </p>
+            )}
+          </div>
+        </div>
+
+        {meta.danger !== "low" && (
+          <label className="mt-4 flex items-start gap-2 rounded-xl border border-hairline bg-surface-muted/40 px-3 py-2 text-xs text-ink-soft">
+            <input
+              type="checkbox"
+              checked={ack}
+              onChange={(e) => setAck(e.target.checked)}
+              className="mt-0.5 size-4 accent-brand"
+            />
+            <span>
+              I understand this will {action === "reset" ? "force-cut power and may corrupt data" : "cause service downtime"}.
+            </span>
+          </label>
+        )}
+
+        {needsTyped && (
+          <div className="mt-3">
+            <label className="text-[11px] font-bold uppercase tracking-widest text-ink-mute">
+              Type <span className="font-mono text-rose-600">{meta.needsTyped}</span> to confirm
+            </label>
+            <input
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              autoFocus
+              className="mt-1 w-full rounded-lg border border-hairline bg-white px-3 py-2 font-mono text-sm outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
+              placeholder={meta.needsTyped}
+            />
+          </div>
+        )}
+
+        <div className="mt-5 flex items-center justify-end gap-2">
+          <button
+            onClick={onCancel}
+            className="rounded-full border border-hairline bg-white px-4 py-2 text-xs font-bold text-ink-soft hover:border-brand hover:text-brand"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={!canConfirm}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
+              meta.danger === "high" ? "bg-rose-600 hover:bg-rose-700" :
+              meta.danger === "med" ? "bg-amber-600 hover:bg-amber-700" :
+              "bg-emerald-600 hover:bg-emerald-700"
+            }`}
+          >
+            {meta.icon} Confirm {meta.label}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
