@@ -4,6 +4,7 @@ import {
   X, Copy, Check, ExternalLink, Server, Globe, KeyRound, Eye, EyeOff,
   Cpu, HardDrive, Gauge, ShieldCheck, Clock, History, Settings, CreditCard,
   Power, PowerOff, RotateCw, RefreshCw, Zap, Terminal, Activity, Loader2,
+  AlertTriangle, CheckCircle2, XCircle, User as UserIcon, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getPlan, inr } from "@/lib/plans";
