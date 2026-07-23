@@ -113,7 +113,7 @@ function CheckoutPage() {
       };
       setSavedProfile(merged);
       // Only overwrite user edits on first load; on manual refresh we do overwrite.
-      setB((prev) => (prev === INITIAL_B ? merged : prev));
+    setB((prev) => (prev === INITIAL_B ? merged : prev));
       if (merged.address1 && merged.city && merged.postcode) setPrefilled(true);
     } finally {
       setProfileLoading(false);
