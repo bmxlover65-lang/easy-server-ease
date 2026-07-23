@@ -7,7 +7,7 @@ import {
   LogOut, Server, Plus, Globe2, Receipt, LifeBuoy,
   ExternalLink, ChevronRight, Cpu, ShieldCheck, Clock, Activity,
   ArrowUpRight, Sparkles, MessageCircle, Zap, CreditCard, HardDrive,
-  Search, Filter, Eye, Settings, BookOpen,
+  Search, Filter, Eye, Settings, BookOpen, ArrowUp, ArrowDown, ChevronLeft,
 } from "lucide-react";
 
 
