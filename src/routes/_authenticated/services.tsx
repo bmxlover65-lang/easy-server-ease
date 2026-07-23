@@ -177,13 +177,52 @@ function ClientPanel() {
                   </button>
                 ))}
               </div>
+              <div className="mt-2 flex items-center gap-1.5 overflow-x-auto border-t border-hairline pt-2">
+                <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-ink-mute">Status</span>
+                {([
+                  { k: "all", l: "All" },
+                  { k: "active", l: "Active" },
+                  { k: "pending", l: "Pending" },
+                  { k: "suspended", l: "Suspended" },
+                  { k: "expired", l: "Expired" },
+                ] as const).map((f) => (
+                  <button
+                    key={f.k}
+                    onClick={() => setStatusFilter(f.k)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                      statusFilter === f.k ? "bg-brand-dark text-white" : "bg-surface-muted text-ink-soft hover:bg-brand/10 hover:text-brand"
+                    }`}
+                  >
+                    {f.l}
+                  </button>
+                ))}
+              </div>
+              {/* Legend */}
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-hairline pt-2 text-[10px] text-ink-mute">
+                <span className="inline-flex items-center gap-1 font-bold uppercase tracking-widest"><Info className="size-3" /> Legend</span>
+                <LegendDot color="bg-emerald-500" label="Active" />
+                <LegendDot color="bg-amber-500" label="Unpaid" />
+                <LegendDot color="bg-blue-500" label="Review" />
+                <LegendDot color="bg-slate-500" label="Setup" />
+                <LegendDot color="bg-rose-500" label="Suspended" />
+                <LegendDot color="bg-zinc-400" label="Expired" />
+              </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
+            <div className={`overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm transition-opacity duration-300 ${refreshing ? "opacity-70" : "opacity-100"}`}>
               {orders === null && (
-                <div className="flex items-center gap-2 p-6 text-sm text-ink-mute">
-                  <Activity className="size-4 animate-pulse" /> Loading…
-                </div>
+                <ul className="divide-y divide-hairline">
+                  {[0, 1, 2, 3].map((i) => (
+                    <li key={i} className="flex items-center gap-3 px-4 py-3">
+                      <div className="size-10 shrink-0 animate-pulse rounded-lg bg-surface-muted" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3 w-2/3 animate-pulse rounded bg-surface-muted" />
+                        <div className="h-2.5 w-1/2 animate-pulse rounded bg-surface-muted/70" />
+                      </div>
+                      <div className="h-5 w-14 animate-pulse rounded-full bg-surface-muted" />
+                    </li>
+                  ))}
+                </ul>
               )}
               {orders && visible.length === 0 && (
                 <div className="p-6 text-center text-sm text-ink-mute">No services found.</div>
