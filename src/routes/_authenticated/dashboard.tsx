@@ -418,12 +418,18 @@ function Dashboard() {
                   <table className="w-full text-left text-sm">
                     <thead className="bg-white text-[10px] uppercase tracking-widest text-ink-mute">
                       <tr>
-                        <th className="px-5 py-2.5 font-bold">Order</th>
-                        <th className="px-5 py-2.5 font-bold">Product</th>
-                        <th className="px-5 py-2.5 font-bold">Date</th>
-                        <th className="px-5 py-2.5 font-bold">Total</th>
-                        <th className="px-5 py-2.5 font-bold">Status</th>
-                        <th className="px-5 py-2.5 text-right font-bold">Actions</th>
+                        <th className="whitespace-nowrap px-5 py-2.5 font-bold">Order</th>
+                        <th className="whitespace-nowrap px-5 py-2.5 font-bold">Product</th>
+                        <th className="whitespace-nowrap px-5 py-2.5 font-bold">
+                          <SortBtn active={sortKey === "date"} dir={sortDir} onClick={() => toggleSort("date")}>Date</SortBtn>
+                        </th>
+                        <th className="whitespace-nowrap px-5 py-2.5 font-bold">
+                          <SortBtn active={sortKey === "total"} dir={sortDir} onClick={() => toggleSort("total")}>Total</SortBtn>
+                        </th>
+                        <th className="whitespace-nowrap px-5 py-2.5 font-bold">
+                          <SortBtn active={sortKey === "status"} dir={sortDir} onClick={() => toggleSort("status")}>Status</SortBtn>
+                        </th>
+                        <th className="whitespace-nowrap px-5 py-2.5 text-right font-bold">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-hairline">
@@ -436,16 +442,16 @@ function Dashboard() {
                       )}
                       {filteredHistory.map((o) => (
                         <tr key={o.id} className="group hover:bg-brand/[0.03]">
-                          <td className="px-5 py-3">
+                          <td className="whitespace-nowrap px-5 py-3">
                             <Link to="/orders/$orderId" params={{ orderId: o.id }} className="font-mono text-xs font-bold text-brand hover:underline">
                               #{o.id.slice(0, 8).toUpperCase()}
                             </Link>
                           </td>
                           <td className="px-5 py-3 font-semibold text-ink">{getPlan(o.plan_id)?.name}</td>
-                          <td className="px-5 py-3 text-xs text-ink-mute">{new Date(o.created_at).toLocaleDateString()}</td>
-                          <td className="px-5 py-3 font-mono font-semibold">{inr(o.amount_inr)}</td>
-                          <td className="px-5 py-3"><OrderStatus status={o.status} /></td>
-                          <td className="px-5 py-3">
+                          <td className="whitespace-nowrap px-5 py-3 text-xs text-ink-mute">{new Date(o.created_at).toLocaleDateString()}</td>
+                          <td className="whitespace-nowrap px-5 py-3 font-mono font-semibold">{inr(o.amount_inr)}</td>
+                          <td className="whitespace-nowrap px-5 py-3"><OrderStatus status={o.status} /></td>
+                          <td className="whitespace-nowrap px-5 py-3">
                             <div className="flex items-center justify-end gap-1.5">
                               <Link
                                 to="/orders/$orderId"
@@ -470,8 +476,35 @@ function Dashboard() {
                     </tbody>
                   </table>
                 </div>
+                {sortedHistory.length > PAGE_SIZE && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline bg-surface-muted/40 px-5 py-3 text-xs">
+                    <div className="text-ink-mute">
+                      Showing <span className="font-bold text-brand-dark">{(currentPage - 1) * PAGE_SIZE + 1}</span>–
+                      <span className="font-bold text-brand-dark">{Math.min(currentPage * PAGE_SIZE, sortedHistory.length)}</span> of{" "}
+                      <span className="font-bold text-brand-dark">{sortedHistory.length}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        disabled={currentPage === 1}
+                        className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 font-bold text-ink-soft hover:border-brand hover:text-brand disabled:opacity-40"
+                      >
+                        <ChevronLeft className="size-3" /> Prev
+                      </button>
+                      <span className="px-2 font-bold text-brand-dark">{currentPage} / {totalPages}</span>
+                      <button
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        disabled={currentPage === totalPages}
+                        className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 font-bold text-ink-soft hover:border-brand hover:text-brand disabled:opacity-40"
+                      >
+                        Next <ChevronRight className="size-3" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
+
 
           </div>
         </div>
