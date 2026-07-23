@@ -367,13 +367,28 @@ function CheckoutPage() {
                   </div>
                 )}
 
-                <div className="rounded-xl border-2 border-brand bg-white p-5">
-                  <div className="flex items-center gap-2 text-sm font-bold text-brand-dark">
-                    <span className="flex size-4 items-center justify-center rounded-full border-2 border-brand">
-                      <span className="block size-2 rounded-full bg-brand" />
+                {prefilled && authed && (
+                  <div className="mb-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                    <Check className="mt-0.5 size-4 shrink-0" />
+                    <span>
+                      Prefilled from your account. Update any field below if it needs to change for this order — your saved profile won't be touched.
                     </span>
-                    {authed ? "Continue as signed-in user" : "Create a New Account"}
                   </div>
+                )}
+
+                <div className="rounded-2xl border border-hairline bg-white p-6 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-sm font-bold text-brand-dark">
+                      <span className="flex size-4 items-center justify-center rounded-full border-2 border-brand">
+                        <span className="block size-2 rounded-full bg-brand" />
+                      </span>
+                      {authed ? "Signed-in customer" : "Create a New Account"}
+                    </div>
+                    {authed && b.email && (
+                      <span className="rounded-full bg-brand/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">{b.email}</span>
+                    )}
+                  </div>
+
 
                   <h3 className="mt-6 text-base font-bold text-brand-dark">Personal Information</h3>
                   <div className="mt-3 grid gap-4 md:grid-cols-2">
