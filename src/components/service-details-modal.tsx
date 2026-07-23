@@ -3,7 +3,9 @@ import { Link } from "@tanstack/react-router";
 import {
   X, Copy, Check, ExternalLink, Server, Globe, KeyRound, Eye, EyeOff,
   Cpu, HardDrive, Gauge, ShieldCheck, Clock, History, Settings, CreditCard,
+  Power, PowerOff, RotateCw, RefreshCw, Zap, Terminal, Activity, Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { getPlan, inr } from "@/lib/plans";
 import { useCopy } from "@/lib/use-copy";
 import { supabase } from "@/integrations/supabase/client";
