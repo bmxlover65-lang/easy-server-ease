@@ -7,10 +7,9 @@ import { ServiceDetailsModal } from "@/components/service-details-modal";
 import { useCopy } from "@/lib/use-copy";
 import {
   LogOut, Server, Plus, Globe2, Receipt, LifeBuoy,
-  ExternalLink, ChevronRight, Cpu, ShieldCheck, Clock, Activity,
+  ChevronRight, Cpu, ShieldCheck, Clock,
   ArrowUpRight, Sparkles, MessageCircle, Zap, CreditCard, HardDrive,
   Search, Filter, Eye, Settings, BookOpen, ArrowUp, ArrowDown, ChevronLeft,
-  Check,
 } from "lucide-react";
 
 
