@@ -6,7 +6,7 @@ import { getPlan, inr } from "@/lib/plans";
 import {
   ArrowLeft, Search, Filter, Cpu, HardDrive, Server, Globe, Copy, Check,
   ExternalLink, Eye, EyeOff, ShieldCheck, Activity, Clock, KeyRound,
-  Network, Gauge, Plus,
+  Network, Gauge, Plus, RefreshCw,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/services")({
