@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
-import { ServiceDetailsModal } from "@/components/service-details-modal";
+
 import {
   LogOut, Server, Plus, Globe2, Receipt, LifeBuoy,
   ChevronRight, Cpu, ShieldCheck, Clock,
