@@ -257,7 +257,7 @@ const ACTION_META: Record<Exclude<ActionType, "recheck">, {
   reset:  { label: "Hard reset", icon: <Zap className="size-4" />,      tone: "violet",  next: "running", transient: "resetting", danger: "high", needsTyped: "RESET", description: "Force reset — equivalent to pulling the power cord. Risk of filesystem corruption or data loss." },
 };
 
-function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; loginUrl: string; serverIp: string | null }) {
+export function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; loginUrl: string; serverIp: string | null }) {
   const [state, setState] = useState<PowerState>("running");
   const [busy, setBusy] = useState<ActionType | null>(null);
   const [uptime, setUptime] = useState<number>(60 * 60 * 24 * 3 + 60 * 42);
