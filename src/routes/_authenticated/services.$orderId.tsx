@@ -170,6 +170,17 @@ function ManageServicePage() {
 
         {isActive && cred && (
           <>
+            {/* VPS controls — TOP for VPS orders */}
+            {isVps && (
+              <Card
+                icon={<Server className="size-4 text-brand" />}
+                title="VPS power & performance"
+                badge={<span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold uppercase text-violet-700"><Cpu className="size-3" /> Virtualizor</span>}
+              >
+                <VpsControls orderId={order.id} loginUrl={cred.login_url} serverIp={cred.server_ip} />
+              </Card>
+            )}
+
             {/* Credentials */}
             <Card
               icon={<KeyRound className="size-4 text-brand" />}
@@ -202,13 +213,6 @@ function ManageServicePage() {
                 </div>
               </Card>
             ) : null}
-
-            {/* VPS controls */}
-            {isVps && (
-              <Card icon={<Server className="size-4 text-brand" />} title="Power & performance">
-                <VpsControls orderId={order.id} loginUrl={cred.login_url} serverIp={cred.server_ip} />
-              </Card>
-            )}
           </>
         )}
 
