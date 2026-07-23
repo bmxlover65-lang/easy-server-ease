@@ -324,8 +324,11 @@ function OrderDetail() {
         {/* Address used for this order */}
         <AddressSummary order={order} />
 
+        {/* Receipt actions: print, PDF, email, address correction */}
+        <ReceiptActions order={order} plan={plan} cred={cred} />
+
         {/* Billing summary */}
-        <div className="mt-6 rounded-2xl border border-hairline bg-white p-6">
+        <div className="mt-6 rounded-2xl border border-hairline bg-white p-6 print-break-avoid">
           <h2 className="text-lg font-bold text-brand-dark">Billing</h2>
           <div className="mt-3 grid gap-2 text-sm text-ink-soft md:grid-cols-2">
             <div><span className="text-ink-mute">Amount:</span> <strong>{inr(order.amount_inr)}</strong> / {order.billing?.cycle ?? "monthly"}</div>
@@ -339,10 +342,11 @@ function OrderDetail() {
           </div>
         </div>
       </section>
-      <SiteFooter />
+      <div className="no-print"><SiteFooter /></div>
     </div>
   );
 }
+
 
 function StatusTimeline({ order }: { order: Order }) {
   const payment = order.billing?.payment ?? {};
