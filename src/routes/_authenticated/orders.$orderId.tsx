@@ -1,14 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan, inr } from "@/lib/plans";
 import {
   Copy, Check, Eye, EyeOff, Download, MessageCircle, Mail, ArrowLeft,
   ExternalLink, Server, Globe, Cloud, Info, Clock, ShieldCheck,
-  MapPin, User, Phone, Building2, FileText,
+  MapPin, User, Phone, Building2, FileText, Printer, Edit3, X, Send,
 } from "lucide-react";
 import { toast } from "sonner";
+import jsPDF from "jspdf";
+
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
   head: () => ({ meta: [{ title: "Order details — HyperHost" }] }),
