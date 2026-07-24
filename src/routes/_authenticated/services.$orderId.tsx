@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft, Copy, Check, ExternalLink, Server, Globe, KeyRound, Eye, EyeOff,
   Cpu, HardDrive, ShieldCheck, Clock, CreditCard, FileText, Loader2,
+  History, Radio, Zap, RotateCw, Power, PowerOff, KeyRound as KeyIcon, Webhook,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
 import { useCopy } from "@/lib/use-copy";
 import { VpsControls } from "@/components/service-details-modal";
+import { listOrderAudit } from "@/lib/audit.functions";
 
 export const Route = createFileRoute("/_authenticated/services/$orderId")({
   head: () => ({
