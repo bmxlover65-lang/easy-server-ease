@@ -396,6 +396,16 @@ export function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; 
           <Terminal className="size-4 text-brand" /> VPS power controls
         </div>
         <div className="flex items-center gap-2">
+          <div className="inline-flex overflow-hidden rounded-full border border-hairline bg-white text-[10px] font-bold uppercase tracking-wider" title="Auto-refresh interval">
+            <button
+              onClick={() => setRefreshMs(1000)}
+              className={`px-2 py-0.5 transition ${refreshMs === 1000 ? "bg-brand text-white" : "text-ink-soft hover:bg-surface-muted"}`}
+            >1s</button>
+            <button
+              onClick={() => setRefreshMs(5000)}
+              className={`px-2 py-0.5 transition ${refreshMs === 5000 ? "bg-brand text-white" : "text-ink-soft hover:bg-surface-muted"}`}
+            >5s</button>
+          </div>
           <button
             onClick={recheckStatus}
             disabled={!!busy}
