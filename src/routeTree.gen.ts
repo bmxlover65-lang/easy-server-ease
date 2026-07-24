@@ -28,6 +28,8 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedServicesOrderIdRouteImport } from './routes/_authenticated/services.$orderId'
 import { Route as AuthenticatedPayOrderIdRouteImport } from './routes/_authenticated/pay.$orderId'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
+import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
+import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
 import { Route as AuthenticatedOrdersOrderIdReceiptRouteImport } from './routes/_authenticated/orders.$orderId.receipt'
 
 const VpsRoute = VpsRouteImport.update({
@@ -127,6 +129,17 @@ const AuthenticatedOrdersOrderIdRoute =
     path: '/orders/$orderId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminSettingsRoute =
+  AuthenticatedAdminSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedOrdersOrderIdReceiptRoute =
   AuthenticatedOrdersOrderIdReceiptRouteImport.update({
     id: '/receipt',
@@ -142,7 +155,7 @@ export interface FileRoutesByFullPath {
   '/plan-finder': typeof PlanFinderRoute
   '/reset-password': typeof ResetPasswordRoute
   '/vps': typeof VpsRoute
-  '/admin': typeof AuthenticatedAdminRoute
+  '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/insights': typeof AuthenticatedInsightsRoute
   '/plan-rules': typeof AuthenticatedPlanRulesRoute
@@ -150,6 +163,8 @@ export interface FileRoutesByFullPath {
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
+  '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
   '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
@@ -163,7 +178,7 @@ export interface FileRoutesByTo {
   '/plan-finder': typeof PlanFinderRoute
   '/reset-password': typeof ResetPasswordRoute
   '/vps': typeof VpsRoute
-  '/admin': typeof AuthenticatedAdminRoute
+  '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/insights': typeof AuthenticatedInsightsRoute
   '/plan-rules': typeof AuthenticatedPlanRulesRoute
@@ -171,6 +186,8 @@ export interface FileRoutesByTo {
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
+  '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
   '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
@@ -186,7 +203,7 @@ export interface FileRoutesById {
   '/plan-finder': typeof PlanFinderRoute
   '/reset-password': typeof ResetPasswordRoute
   '/vps': typeof VpsRoute
-  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/insights': typeof AuthenticatedInsightsRoute
   '/_authenticated/plan-rules': typeof AuthenticatedPlanRulesRoute
@@ -194,6 +211,8 @@ export interface FileRoutesById {
   '/_authenticated/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
+  '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
   '/_authenticated/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
   '/_authenticated/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
@@ -217,6 +236,8 @@ export interface FileRouteTypes {
     | '/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
+    | '/admin/plans'
+    | '/admin/settings'
     | '/orders/$orderId'
     | '/pay/$orderId'
     | '/services/$orderId'
@@ -238,6 +259,8 @@ export interface FileRouteTypes {
     | '/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
+    | '/admin/plans'
+    | '/admin/settings'
     | '/orders/$orderId'
     | '/pay/$orderId'
     | '/services/$orderId'
@@ -260,6 +283,8 @@ export interface FileRouteTypes {
     | '/_authenticated/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
+    | '/_authenticated/admin/plans'
+    | '/_authenticated/admin/settings'
     | '/_authenticated/orders/$orderId'
     | '/_authenticated/pay/$orderId'
     | '/_authenticated/services/$orderId'
@@ -414,6 +439,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrdersOrderIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/settings': {
+      id: '/_authenticated/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/plans': {
+      id: '/_authenticated/admin/plans'
+      path: '/plans'
+      fullPath: '/admin/plans'
+      preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/orders/$orderId/receipt': {
       id: '/_authenticated/orders/$orderId/receipt'
       path: '/receipt'
@@ -423,6 +462,19 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
+  AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
+}
+
+const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
+  AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
+}
+
+const AuthenticatedAdminRouteWithChildren =
+  AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
 interface AuthenticatedServicesRouteChildren {
   AuthenticatedServicesOrderIdRoute: typeof AuthenticatedServicesOrderIdRoute
@@ -453,7 +505,7 @@ const AuthenticatedOrdersOrderIdRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedInsightsRoute: typeof AuthenticatedInsightsRoute
   AuthenticatedPlanRulesRoute: typeof AuthenticatedPlanRulesRoute
@@ -464,7 +516,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedInsightsRoute: AuthenticatedInsightsRoute,
   AuthenticatedPlanRulesRoute: AuthenticatedPlanRulesRoute,
