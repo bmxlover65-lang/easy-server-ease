@@ -262,6 +262,12 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
       })
       .eq("id", order.id);
 
+    await supabaseAdmin.from("audit_log").insert({
+      order_id: order.id, actor_id: userId, actor_email: (context as any).claims?.email ?? null,
+      action: "credentials_created", category: "credentials",
+      details: { username, serverIp: ip, controlPanel, loginUrl, message: "Order approved & credentials issued" },
+    });
+
     const kind2 = plan.category === "vps" ? "🖥 VPS" : "🌐 Hosting";
     const bill2 = (order.billing ?? {}) as any;
     await sendTelegram(
