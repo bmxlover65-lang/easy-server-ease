@@ -34,35 +34,54 @@ type Cred = {
 function ManageServicePage() {
   const { orderId } = useParams({ from: "/_authenticated/services/$orderId" });
   const navigate = useNavigate();
+  const listAudit = useServerFn(listOrderAudit);
   const [order, setOrder] = useState<Order | null>(null);
   const [cred, setCred] = useState<Cred | null>(null);
   const [loading, setLoading] = useState(true);
   const [showPw, setShowPw] = useState(false);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [statusPulse, setStatusPulse] = useState(false);
+  const [lastStatusChange, setLastStatusChange] = useState<Date | null>(null);
   const { copy, copiedKey } = useCopy();
+
+  const loadAudit = async () => {
+    try { const r = await listAudit({ data: { orderId, limit: 30 } }); setAudit(r.entries as AuditEntry[]); } catch {}
+  };
 
   useEffect(() => {
     let alive = true;
-    (async () => {
-      setLoading(true);
+    let prevStatus: string | null = null;
+    const fetchAll = async (silent = false) => {
+      if (!silent) setLoading(true);
       const { data: o } = await supabase
         .from("orders")
         .select("id, plan_id, status, amount_inr, billing, domain, created_at, activated_at")
-        .eq("id", orderId)
-        .maybeSingle();
+        .eq("id", orderId).maybeSingle();
       if (!alive) return;
       if (!o) { setOrder(null); setLoading(false); return; }
-      setOrder(o as Order);
-      if (o.status === "active") {
+      const next = o as Order;
+      if (prevStatus && prevStatus !== next.status) {
+        setStatusPulse(true); setLastStatusChange(new Date());
+        setTimeout(() => alive && setStatusPulse(false), 2000);
+        loadAudit();
+      }
+      prevStatus = next.status;
+      setOrder(next);
+      if (next.status === "active") {
         const { data: c } = await supabase
           .from("credentials")
           .select("order_id, login_url, username, password, server_ip, nameservers, control_panel")
-          .eq("order_id", orderId)
-          .maybeSingle();
+          .eq("order_id", orderId).maybeSingle();
         if (alive) setCred((c as Cred) ?? null);
+      } else {
+        setCred(null);
       }
-      if (alive) setLoading(false);
-    })();
-    return () => { alive = false; };
+      if (alive && !silent) setLoading(false);
+    };
+    fetchAll();
+    loadAudit();
+    const t = setInterval(() => fetchAll(true), 5000);
+    return () => { alive = false; clearInterval(t); };
   }, [orderId]);
 
   if (loading) {
