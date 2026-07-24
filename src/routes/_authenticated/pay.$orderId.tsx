@@ -52,6 +52,7 @@ function PayPage() {
   const [phase, setPhase] = useState<Phase>("collect");
   const [error, setError] = useState<string | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [gateway, setGateway] = useState<Gateway>(DEFAULT_GATEWAY);
 
   useEffect(() => {
     (async () => {
@@ -65,17 +66,21 @@ function PayPage() {
         setPhase("review");
       }
     })();
+    // Load admin-configured gateway
+    supabase.from("site_settings").select("value").eq("key", "payment_gateway").maybeSingle()
+      .then(({ data }) => { if (data?.value) setGateway({ ...DEFAULT_GATEWAY, ...(data.value as Gateway) }); });
   }, [orderId, navigate]);
 
-  // Generate UPI QR code once we know the amount
+  // Generate UPI QR (fallback) once we know the amount — used only when admin hasn't uploaded a custom QR
   useEffect(() => {
     if (!order) return;
+    if (gateway.qrDataUrl) { setQrDataUrl(gateway.qrDataUrl); return; }
     const note = `HH-${order.id.slice(0, 8).toUpperCase()}`;
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(UPI_NAME)}&am=${order.amount_inr}.00&cu=INR&tn=${encodeURIComponent(note)}`;
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(gateway.upiId)}&pn=${encodeURIComponent(gateway.upiName)}&am=${order.amount_inr}.00&cu=INR&tn=${encodeURIComponent(note)}`;
     QRCode.toDataURL(upiUrl, { width: 320, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(""));
-  }, [order]);
+  }, [order, gateway]);
 
   if (!order) {
     return (
