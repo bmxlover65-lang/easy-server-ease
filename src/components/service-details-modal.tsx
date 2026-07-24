@@ -270,6 +270,12 @@ export function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; 
   const [lastError, setLastError] = useState<{ action: Exclude<ActionType, "recheck">; message: string } | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [logsOpen, setLogsOpen] = useState(true);
+  const [refreshMs, setRefreshMs] = useState<1000 | 5000>(() => {
+    if (typeof window === "undefined") return 1000;
+    const s = Number(window.localStorage.getItem("hh:vps:refresh") ?? "1000");
+    return s === 5000 ? 5000 : 1000;
+  });
+  const [tick, setTick] = useState(0);
 
   const logKey = `hh:vps:log:${orderId}`;
 
@@ -293,21 +299,28 @@ export function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; 
     });
   };
 
-  // real-time stats — 1s tick, smooth easing
+  // real-time stats — configurable tick (1s or 5s), smooth easing
   useEffect(() => {
     const t = setInterval(() => {
       setLastSync(Date.now());
       if (state === "running") {
-        setUptime((u) => u + 1);
+        setUptime((u) => u + Math.round(refreshMs / 1000));
         setCpu((c) => Math.max(3, Math.min(97, Math.round(c * 0.7 + (8 + Math.random() * 40) * 0.3))));
         setRam((r) => Math.max(15, Math.min(94, Math.round(r * 0.85 + (30 + Math.random() * 25) * 0.15))));
         setNet((n) => Math.max(1, Math.min(99, Math.round(n * 0.6 + (10 + Math.random() * 80) * 0.4))));
       } else {
         setCpu(0); setRam(0); setNet(0);
       }
-    }, 1000);
-    return () => clearInterval(t);
-  }, [state]);
+    }, refreshMs);
+    // Independent 1s "updated Xs ago" counter so the freshness label always ticks visibly
+    const label = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => { clearInterval(t); clearInterval(label); };
+  }, [state, refreshMs]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") window.localStorage.setItem("hh:vps:refresh", String(refreshMs));
+  }, [refreshMs]);
+  void tick;
 
   const fmtUptime = (s: number) => {
     const d = Math.floor(s / 86400);
