@@ -453,9 +453,12 @@ export function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; 
         <StatBox icon={<Gauge className="size-3.5" />} label="RAM" value={`${ram}%`} bar={ram} />
         <StatBox icon={<Globe className="size-3.5" />} label="Net I/O" value={`${net} Mbps`} bar={net} />
       </div>
-      <div className="mt-1 flex items-center gap-1.5 text-[10px] text-ink-mute">
-        <span className={`size-1.5 rounded-full ${running ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
-        Live · updated {secondsAgo === 0 ? "just now" : `${secondsAgo}s ago`}
+      <div className="mt-1 flex items-center justify-between gap-1.5 text-[10px] text-ink-mute">
+        <div className="flex items-center gap-1.5">
+          <span className={`size-1.5 rounded-full ${running ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+          Live · updated {secondsAgo === 0 ? "just now" : `${secondsAgo}s ago`}
+        </div>
+        <span className="font-mono">refresh {refreshMs === 1000 ? "1s" : "5s"}</span>
       </div>
 
       {/* Actions */}
