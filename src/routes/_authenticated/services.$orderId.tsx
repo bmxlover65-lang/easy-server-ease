@@ -30,6 +30,7 @@ type Cred = {
   order_id: string; login_url: string; username: string; password: string;
   server_ip: string | null; nameservers: string[]; control_panel: string | null;
 };
+type AuditEntry = { id: string; action: string; category: string; details: any; actor_email: string | null; created_at: string };
 
 function ManageServicePage() {
   const { orderId } = useParams({ from: "/_authenticated/services/$orderId" });
