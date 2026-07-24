@@ -23,13 +23,20 @@ type Order = {
   created_at: string;
 };
 
-const UPI_ID = "payjha@fam";
-const UPI_NAME = "HyperHost";
-const BANK = {
-  name: "HyperHost Cloud",
-  account: "5091 2247 88104",
-  ifsc: "HDFC0001234",
-  bank: "HDFC Bank — Bengaluru",
+type Gateway = {
+  brand: string; upiId: string; upiName: string; qrDataUrl: string;
+  bankName: string; bankAccount: string; bankIfsc: string; bankBranch: string; notes: string;
+};
+const DEFAULT_GATEWAY: Gateway = {
+  brand: "HyperPay Gateway",
+  upiId: "payjha@fam",
+  upiName: "HyperHost",
+  qrDataUrl: "",
+  bankName: "HyperHost Cloud",
+  bankAccount: "5091 2247 88104",
+  bankIfsc: "HDFC0001234",
+  bankBranch: "HDFC Bank — Bengaluru",
+  notes: "",
 };
 
 type Phase = "collect" | "submitting" | "review" | "failed";
@@ -45,6 +52,7 @@ function PayPage() {
   const [phase, setPhase] = useState<Phase>("collect");
   const [error, setError] = useState<string | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [gateway, setGateway] = useState<Gateway>(DEFAULT_GATEWAY);
 
   useEffect(() => {
     (async () => {
@@ -58,17 +66,21 @@ function PayPage() {
         setPhase("review");
       }
     })();
+    // Load admin-configured gateway
+    supabase.from("site_settings").select("value").eq("key", "payment_gateway").maybeSingle()
+      .then(({ data }) => { if (data?.value) setGateway({ ...DEFAULT_GATEWAY, ...(data.value as Gateway) }); });
   }, [orderId, navigate]);
 
-  // Generate UPI QR code once we know the amount
+  // Generate UPI QR (fallback) once we know the amount — used only when admin hasn't uploaded a custom QR
   useEffect(() => {
     if (!order) return;
+    if (gateway.qrDataUrl) { setQrDataUrl(gateway.qrDataUrl); return; }
     const note = `HH-${order.id.slice(0, 8).toUpperCase()}`;
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(UPI_NAME)}&am=${order.amount_inr}.00&cu=INR&tn=${encodeURIComponent(note)}`;
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(gateway.upiId)}&pn=${encodeURIComponent(gateway.upiName)}&am=${order.amount_inr}.00&cu=INR&tn=${encodeURIComponent(note)}`;
     QRCode.toDataURL(upiUrl, { width: 320, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(""));
-  }, [order]);
+  }, [order, gateway]);
 
   if (!order) {
     return (
@@ -113,7 +125,7 @@ function PayPage() {
                 <h1 className="text-3xl font-extrabold text-brand-dark">Complete your payment</h1>
                 <p className="mt-2 text-sm text-ink-soft">
                   Pay <strong className="text-brand-dark">{inr(order.amount_inr)}.00</strong> to UPI ID{" "}
-                  <strong className="text-brand-dark">{UPI_ID}</strong>, then enter the transaction reference below.
+                  <strong className="text-brand-dark">{gateway.upiId}</strong>, then enter the transaction reference below.
                   Our team reviews and activates within minutes.
                 </p>
 
@@ -127,7 +139,7 @@ function PayPage() {
                     <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
                       <div className="flex size-52 shrink-0 items-center justify-center rounded-xl border-2 border-brand/20 bg-white p-2">
                         {qrDataUrl ? (
-                          <img src={qrDataUrl} alt={`UPI QR for ₹${order.amount_inr} to ${UPI_ID}`} className="size-full" />
+                          <img src={qrDataUrl} alt={`UPI QR for ₹${order.amount_inr} to ${gateway.upiId}`} className="size-full" />
                         ) : (
                           <Loader2 className="size-8 animate-spin text-brand" />
                         )}
@@ -137,7 +149,7 @@ function PayPage() {
                           <div className="text-xs font-semibold uppercase tracking-wide text-ink-mute">Scan & pay with any UPI app</div>
                           <div className="mt-1 text-sm text-ink-soft">GPay · PhonePe · Paytm · BHIM · Amazon Pay — all supported.</div>
                         </div>
-                        <CopyRow label="UPI ID" value={UPI_ID} />
+                        <CopyRow label="UPI ID" value={gateway.upiId} />
                         <CopyRow label="Amount" value={`₹${order.amount_inr}.00`} />
                         <CopyRow label="Note" value={`HH-${order.id.slice(0, 8).toUpperCase()}`} />
                       </div>
@@ -149,10 +161,10 @@ function PayPage() {
                   <div className="mt-4 rounded-2xl border border-hairline bg-white p-6">
                     <div className="text-xs font-semibold uppercase tracking-wide text-ink-mute">Beneficiary details</div>
                     <div className="mt-3 space-y-2">
-                      <CopyRow label="Account name" value={BANK.name} />
-                      <CopyRow label="Account no." value={BANK.account} />
-                      <CopyRow label="IFSC" value={BANK.ifsc} />
-                      <CopyRow label="Bank" value={BANK.bank} />
+                      <CopyRow label="Account name" value={gateway.bankName} />
+                      <CopyRow label="Account no." value={gateway.bankAccount} />
+                      <CopyRow label="IFSC" value={gateway.bankIfsc} />
+                      <CopyRow label="Bank" value={gateway.bankBranch} />
                       <CopyRow label="Amount" value={`₹${order.amount_inr}.00`} />
                       <CopyRow label="Reference" value={`HH-${order.id.slice(0, 8).toUpperCase()}`} />
                     </div>
@@ -211,7 +223,7 @@ function PayPage() {
                 <h2 className="mt-5 text-2xl font-extrabold text-brand-dark">Payment received — awaiting verification</h2>
                 <p className="mt-2 max-w-md mx-auto text-sm text-ink-soft">
                   We've notified our team on Telegram. Once your payment is confirmed against UPI{" "}
-                  <strong>{UPI_ID}</strong>, your service will activate and credentials appear on your order page. Usually within a few minutes.
+                  <strong>{gateway.upiId}</strong>, your service will activate and credentials appear on your order page. Usually within a few minutes.
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
                   <Link

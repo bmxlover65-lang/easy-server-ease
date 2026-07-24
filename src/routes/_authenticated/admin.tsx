@@ -146,6 +146,12 @@ function AdminConsole() {
             <p className="mt-1 text-sm text-ink-mute">Signed in as <strong>{email}</strong> · Total revenue <strong>{inr(revenue)}</strong></p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link to="/_authenticated/admin/plans" className="inline-flex items-center gap-1 rounded-lg border border-brand/40 bg-brand/5 px-3 py-2 text-sm font-semibold text-brand-dark hover:bg-brand/10">
+              📦 Plan Catalog
+            </Link>
+            <Link to="/_authenticated/admin/settings" className="inline-flex items-center gap-1 rounded-lg border border-brand/40 bg-brand/5 px-3 py-2 text-sm font-semibold text-brand-dark hover:bg-brand/10">
+              💳 Gateway
+            </Link>
             <Link to="/_authenticated/insights" className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
               Insights
             </Link>
@@ -153,7 +159,7 @@ function AdminConsole() {
               Plan Rules
             </Link>
             <Link to="/_authenticated/wa-templates" className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
-              WhatsApp Templates
+              WhatsApp
             </Link>
             <button onClick={load} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
               <RefreshCw className="size-4" /> Refresh

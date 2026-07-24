@@ -270,6 +270,12 @@ export function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; 
   const [lastError, setLastError] = useState<{ action: Exclude<ActionType, "recheck">; message: string } | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [logsOpen, setLogsOpen] = useState(true);
+  const [refreshMs, setRefreshMs] = useState<1000 | 5000>(() => {
+    if (typeof window === "undefined") return 1000;
+    const s = Number(window.localStorage.getItem("hh:vps:refresh") ?? "1000");
+    return s === 5000 ? 5000 : 1000;
+  });
+  const [tick, setTick] = useState(0);
 
   const logKey = `hh:vps:log:${orderId}`;
 
@@ -293,21 +299,28 @@ export function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; 
     });
   };
 
-  // real-time stats — 1s tick, smooth easing
+  // real-time stats — configurable tick (1s or 5s), smooth easing
   useEffect(() => {
     const t = setInterval(() => {
       setLastSync(Date.now());
       if (state === "running") {
-        setUptime((u) => u + 1);
+        setUptime((u) => u + Math.round(refreshMs / 1000));
         setCpu((c) => Math.max(3, Math.min(97, Math.round(c * 0.7 + (8 + Math.random() * 40) * 0.3))));
         setRam((r) => Math.max(15, Math.min(94, Math.round(r * 0.85 + (30 + Math.random() * 25) * 0.15))));
         setNet((n) => Math.max(1, Math.min(99, Math.round(n * 0.6 + (10 + Math.random() * 80) * 0.4))));
       } else {
         setCpu(0); setRam(0); setNet(0);
       }
-    }, 1000);
-    return () => clearInterval(t);
-  }, [state]);
+    }, refreshMs);
+    // Independent 1s "updated Xs ago" counter so the freshness label always ticks visibly
+    const label = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => { clearInterval(t); clearInterval(label); };
+  }, [state, refreshMs]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") window.localStorage.setItem("hh:vps:refresh", String(refreshMs));
+  }, [refreshMs]);
+  void tick;
 
   const fmtUptime = (s: number) => {
     const d = Math.floor(s / 86400);
@@ -383,6 +396,16 @@ export function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; 
           <Terminal className="size-4 text-brand" /> VPS power controls
         </div>
         <div className="flex items-center gap-2">
+          <div className="inline-flex overflow-hidden rounded-full border border-hairline bg-white text-[10px] font-bold uppercase tracking-wider" title="Auto-refresh interval">
+            <button
+              onClick={() => setRefreshMs(1000)}
+              className={`px-2 py-0.5 transition ${refreshMs === 1000 ? "bg-brand text-white" : "text-ink-soft hover:bg-surface-muted"}`}
+            >1s</button>
+            <button
+              onClick={() => setRefreshMs(5000)}
+              className={`px-2 py-0.5 transition ${refreshMs === 5000 ? "bg-brand text-white" : "text-ink-soft hover:bg-surface-muted"}`}
+            >5s</button>
+          </div>
           <button
             onClick={recheckStatus}
             disabled={!!busy}
@@ -430,9 +453,12 @@ export function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; 
         <StatBox icon={<Gauge className="size-3.5" />} label="RAM" value={`${ram}%`} bar={ram} />
         <StatBox icon={<Globe className="size-3.5" />} label="Net I/O" value={`${net} Mbps`} bar={net} />
       </div>
-      <div className="mt-1 flex items-center gap-1.5 text-[10px] text-ink-mute">
-        <span className={`size-1.5 rounded-full ${running ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
-        Live · updated {secondsAgo === 0 ? "just now" : `${secondsAgo}s ago`}
+      <div className="mt-1 flex items-center justify-between gap-1.5 text-[10px] text-ink-mute">
+        <div className="flex items-center gap-1.5">
+          <span className={`size-1.5 rounded-full ${running ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+          Live · updated {secondsAgo === 0 ? "just now" : `${secondsAgo}s ago`}
+        </div>
+        <span className="font-mono">refresh {refreshMs === 1000 ? "1s" : "5s"}</span>
       </div>
 
       {/* Actions */}
