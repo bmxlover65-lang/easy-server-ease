@@ -156,22 +156,30 @@ function ManageServicePage() {
             {isVps ? <Cpu className="size-6" /> : <HardDrive className="size-6" />}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/80">
+            <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/80">
               {plan?.category} · <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span>
-              <span className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                isActive ? "bg-emerald-400/20 text-emerald-100" :
-                order.status === "pending_payment" ? "bg-amber-400/20 text-amber-100" :
-                order.status === "payment_review" ? "bg-sky-400/20 text-sky-100" :
+              <span className={`ml-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold transition-all ${
+                isActive ? "bg-emerald-400/25 text-emerald-100" :
+                order.status === "pending_payment" ? "bg-amber-400/25 text-amber-100" :
+                order.status === "payment_review" ? "bg-sky-400/25 text-sky-100" :
                 "bg-white/15 text-white/90"
-              }`}>{order.status.replace("_", " ")}</span>
+              } ${statusPulse ? "ring-2 ring-white/70 scale-110" : ""}`}>
+                <Radio className={`size-2.5 ${statusPulse ? "animate-ping" : "animate-pulse"}`} />
+                {order.status.replace("_", " ")}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold text-white/70">
+                <Webhook className="size-2.5" /> live · polling 5s
+              </span>
             </div>
             <h1 className="mt-1 truncate text-2xl font-extrabold sm:text-3xl">{plan?.name ?? order.plan_id}</h1>
             <p className="mt-1 truncate text-sm text-white/80">
               {order.domain ? <span className="font-mono">{order.domain}</span> : "No domain set"} · {inr(order.amount_inr)} / {order.billing?.cycle ?? "mo"}
+              {lastStatusChange && <span className="ml-2 text-white/60">· status updated {lastStatusChange.toLocaleTimeString()}</span>}
             </p>
           </div>
         </div>
       </div>
+
 
       {/* Body */}
       <div className="mt-6 space-y-6">
