@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import { getPlan, inr } from "@/lib/plans";
 import { useCopy } from "@/lib/use-copy";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { logAuditEvent } from "@/lib/audit.functions";
 
 export type ModalOrder = {
   id: string; plan_id: string; status: string; amount_inr: number;
