@@ -252,10 +252,69 @@ function ManageServicePage() {
             Credentials not attached yet. Please contact support.
           </div>
         )}
+
+        {/* Audit log — every credential change, VPS power action, and payment event */}
+        <Card
+          icon={<History className="size-4 text-brand" />}
+          title="Activity log"
+          badge={<span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">{audit.length} events</span>}
+        >
+          {audit.length === 0 ? (
+            <div className="py-8 text-center text-xs text-ink-mute">No activity yet. Credential edits, VPS actions, and payment webhooks will appear here.</div>
+          ) : (
+            <ol className="relative space-y-0 before:absolute before:left-[15px] before:top-1 before:bottom-1 before:w-px before:bg-hairline">
+              {audit.map((e) => <AuditRow key={e.id} entry={e} />)}
+            </ol>
+          )}
+        </Card>
       </div>
     </div>
   );
 }
+
+function auditIcon(cat: string, action: string) {
+  if (cat === "vps") {
+    if (action.includes("start")) return <Power className="size-3.5" />;
+    if (action.includes("stop")) return <PowerOff className="size-3.5" />;
+    if (action.includes("reboot")) return <RotateCw className="size-3.5" />;
+    if (action.includes("reset")) return <Zap className="size-3.5" />;
+    return <Server className="size-3.5" />;
+  }
+  if (cat === "credentials") return <KeyIcon className="size-3.5" />;
+  if (cat === "payment") return <Webhook className="size-3.5" />;
+  return <History className="size-3.5" />;
+}
+function auditTone(cat: string) {
+  return cat === "vps" ? "bg-violet-100 text-violet-700"
+    : cat === "credentials" ? "bg-amber-100 text-amber-700"
+    : cat === "payment" ? "bg-emerald-100 text-emerald-700"
+    : cat === "admin" ? "bg-rose-100 text-rose-700"
+    : "bg-slate-100 text-slate-700";
+}
+function AuditRow({ entry }: { entry: AuditEntry }) {
+  const label = entry.action.replace(/_/g, " ");
+  const msg = entry.details?.message ?? entry.details?.reference ?? entry.details?.newStatus ?? "";
+  return (
+    <li className="relative flex items-start gap-3 py-2.5 pl-0">
+      <div className={`z-10 grid size-8 shrink-0 place-items-center rounded-full border-4 border-white ${auditTone(entry.category)}`}>
+        {auditIcon(entry.category, entry.action)}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <div className="text-sm font-bold capitalize text-brand-dark">{label}</div>
+          <div className="text-[10px] font-bold uppercase tracking-wider text-ink-mute">{entry.category}</div>
+          {entry.details?.result === "failed" && <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-700">failed</span>}
+        </div>
+        {msg && <div className="mt-0.5 truncate text-xs text-ink-mute">{String(msg)}</div>}
+        <div className="mt-0.5 text-[10px] text-ink-mute">
+          {new Date(entry.created_at).toLocaleString()} · {entry.actor_email ?? "system"}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+
 
 function Card({ icon, title, badge, children }: { icon: React.ReactNode; title: string; badge?: React.ReactNode; children: React.ReactNode }) {
   return (
