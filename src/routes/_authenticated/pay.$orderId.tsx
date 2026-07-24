@@ -23,13 +23,20 @@ type Order = {
   created_at: string;
 };
 
-const UPI_ID = "payjha@fam";
-const UPI_NAME = "HyperHost";
-const BANK = {
-  name: "HyperHost Cloud",
-  account: "5091 2247 88104",
-  ifsc: "HDFC0001234",
-  bank: "HDFC Bank — Bengaluru",
+type Gateway = {
+  brand: string; upiId: string; upiName: string; qrDataUrl: string;
+  bankName: string; bankAccount: string; bankIfsc: string; bankBranch: string; notes: string;
+};
+const DEFAULT_GATEWAY: Gateway = {
+  brand: "HyperPay Gateway",
+  upiId: "payjha@fam",
+  upiName: "HyperHost",
+  qrDataUrl: "",
+  bankName: "HyperHost Cloud",
+  bankAccount: "5091 2247 88104",
+  bankIfsc: "HDFC0001234",
+  bankBranch: "HDFC Bank — Bengaluru",
+  notes: "",
 };
 
 type Phase = "collect" | "submitting" | "review" | "failed";
