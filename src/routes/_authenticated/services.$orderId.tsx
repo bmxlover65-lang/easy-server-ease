@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft, Copy, Check, ExternalLink, Server, Globe, KeyRound, Eye, EyeOff,
   Cpu, HardDrive, ShieldCheck, Clock, CreditCard, FileText, Loader2,
+  History, Radio, Zap, RotateCw, Power, PowerOff, KeyRound as KeyIcon, Webhook,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
 import { useCopy } from "@/lib/use-copy";
 import { VpsControls } from "@/components/service-details-modal";
+import { listOrderAudit } from "@/lib/audit.functions";
 
 export const Route = createFileRoute("/_authenticated/services/$orderId")({
   head: () => ({
@@ -27,39 +30,59 @@ type Cred = {
   order_id: string; login_url: string; username: string; password: string;
   server_ip: string | null; nameservers: string[]; control_panel: string | null;
 };
+type AuditEntry = { id: string; action: string; category: string; details: any; actor_email: string | null; created_at: string };
 
 function ManageServicePage() {
   const { orderId } = useParams({ from: "/_authenticated/services/$orderId" });
   const navigate = useNavigate();
+  const listAudit = useServerFn(listOrderAudit);
   const [order, setOrder] = useState<Order | null>(null);
   const [cred, setCred] = useState<Cred | null>(null);
   const [loading, setLoading] = useState(true);
   const [showPw, setShowPw] = useState(false);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [statusPulse, setStatusPulse] = useState(false);
+  const [lastStatusChange, setLastStatusChange] = useState<Date | null>(null);
   const { copy, copiedKey } = useCopy();
+
+  const loadAudit = async () => {
+    try { const r = await listAudit({ data: { orderId, limit: 30 } }); setAudit(r.entries as AuditEntry[]); } catch {}
+  };
 
   useEffect(() => {
     let alive = true;
-    (async () => {
-      setLoading(true);
+    let prevStatus: string | null = null;
+    const fetchAll = async (silent = false) => {
+      if (!silent) setLoading(true);
       const { data: o } = await supabase
         .from("orders")
         .select("id, plan_id, status, amount_inr, billing, domain, created_at, activated_at")
-        .eq("id", orderId)
-        .maybeSingle();
+        .eq("id", orderId).maybeSingle();
       if (!alive) return;
       if (!o) { setOrder(null); setLoading(false); return; }
-      setOrder(o as Order);
-      if (o.status === "active") {
+      const next = o as Order;
+      if (prevStatus && prevStatus !== next.status) {
+        setStatusPulse(true); setLastStatusChange(new Date());
+        setTimeout(() => alive && setStatusPulse(false), 2000);
+        loadAudit();
+      }
+      prevStatus = next.status;
+      setOrder(next);
+      if (next.status === "active") {
         const { data: c } = await supabase
           .from("credentials")
           .select("order_id, login_url, username, password, server_ip, nameservers, control_panel")
-          .eq("order_id", orderId)
-          .maybeSingle();
+          .eq("order_id", orderId).maybeSingle();
         if (alive) setCred((c as Cred) ?? null);
+      } else {
+        setCred(null);
       }
-      if (alive) setLoading(false);
-    })();
-    return () => { alive = false; };
+      if (alive && !silent) setLoading(false);
+    };
+    fetchAll();
+    loadAudit();
+    const t = setInterval(() => fetchAll(true), 5000);
+    return () => { alive = false; clearInterval(t); };
   }, [orderId]);
 
   if (loading) {
@@ -133,22 +156,30 @@ function ManageServicePage() {
             {isVps ? <Cpu className="size-6" /> : <HardDrive className="size-6" />}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/80">
+            <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/80">
               {plan?.category} · <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span>
-              <span className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                isActive ? "bg-emerald-400/20 text-emerald-100" :
-                order.status === "pending_payment" ? "bg-amber-400/20 text-amber-100" :
-                order.status === "payment_review" ? "bg-sky-400/20 text-sky-100" :
+              <span className={`ml-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold transition-all ${
+                isActive ? "bg-emerald-400/25 text-emerald-100" :
+                order.status === "pending_payment" ? "bg-amber-400/25 text-amber-100" :
+                order.status === "payment_review" ? "bg-sky-400/25 text-sky-100" :
                 "bg-white/15 text-white/90"
-              }`}>{order.status.replace("_", " ")}</span>
+              } ${statusPulse ? "ring-2 ring-white/70 scale-110" : ""}`}>
+                <Radio className={`size-2.5 ${statusPulse ? "animate-ping" : "animate-pulse"}`} />
+                {order.status.replace("_", " ")}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold text-white/70">
+                <Webhook className="size-2.5" /> live · polling 5s
+              </span>
             </div>
             <h1 className="mt-1 truncate text-2xl font-extrabold sm:text-3xl">{plan?.name ?? order.plan_id}</h1>
             <p className="mt-1 truncate text-sm text-white/80">
               {order.domain ? <span className="font-mono">{order.domain}</span> : "No domain set"} · {inr(order.amount_inr)} / {order.billing?.cycle ?? "mo"}
+              {lastStatusChange && <span className="ml-2 text-white/60">· status updated {lastStatusChange.toLocaleTimeString()}</span>}
             </p>
           </div>
         </div>
       </div>
+
 
       {/* Body */}
       <div className="mt-6 space-y-6">
@@ -221,10 +252,69 @@ function ManageServicePage() {
             Credentials not attached yet. Please contact support.
           </div>
         )}
+
+        {/* Audit log — every credential change, VPS power action, and payment event */}
+        <Card
+          icon={<History className="size-4 text-brand" />}
+          title="Activity log"
+          badge={<span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">{audit.length} events</span>}
+        >
+          {audit.length === 0 ? (
+            <div className="py-8 text-center text-xs text-ink-mute">No activity yet. Credential edits, VPS actions, and payment webhooks will appear here.</div>
+          ) : (
+            <ol className="relative space-y-0 before:absolute before:left-[15px] before:top-1 before:bottom-1 before:w-px before:bg-hairline">
+              {audit.map((e) => <AuditRow key={e.id} entry={e} />)}
+            </ol>
+          )}
+        </Card>
       </div>
     </div>
   );
 }
+
+function auditIcon(cat: string, action: string) {
+  if (cat === "vps") {
+    if (action.includes("start")) return <Power className="size-3.5" />;
+    if (action.includes("stop")) return <PowerOff className="size-3.5" />;
+    if (action.includes("reboot")) return <RotateCw className="size-3.5" />;
+    if (action.includes("reset")) return <Zap className="size-3.5" />;
+    return <Server className="size-3.5" />;
+  }
+  if (cat === "credentials") return <KeyIcon className="size-3.5" />;
+  if (cat === "payment") return <Webhook className="size-3.5" />;
+  return <History className="size-3.5" />;
+}
+function auditTone(cat: string) {
+  return cat === "vps" ? "bg-violet-100 text-violet-700"
+    : cat === "credentials" ? "bg-amber-100 text-amber-700"
+    : cat === "payment" ? "bg-emerald-100 text-emerald-700"
+    : cat === "admin" ? "bg-rose-100 text-rose-700"
+    : "bg-slate-100 text-slate-700";
+}
+function AuditRow({ entry }: { entry: AuditEntry }) {
+  const label = entry.action.replace(/_/g, " ");
+  const msg = entry.details?.message ?? entry.details?.reference ?? entry.details?.newStatus ?? "";
+  return (
+    <li className="relative flex items-start gap-3 py-2.5 pl-0">
+      <div className={`z-10 grid size-8 shrink-0 place-items-center rounded-full border-4 border-white ${auditTone(entry.category)}`}>
+        {auditIcon(entry.category, entry.action)}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <div className="text-sm font-bold capitalize text-brand-dark">{label}</div>
+          <div className="text-[10px] font-bold uppercase tracking-wider text-ink-mute">{entry.category}</div>
+          {entry.details?.result === "failed" && <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-700">failed</span>}
+        </div>
+        {msg && <div className="mt-0.5 truncate text-xs text-ink-mute">{String(msg)}</div>}
+        <div className="mt-0.5 text-[10px] text-ink-mute">
+          {new Date(entry.created_at).toLocaleString()} · {entry.actor_email ?? "system"}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+
 
 function Card({ icon, title, badge, children }: { icon: React.ReactNode; title: string; badge?: React.ReactNode; children: React.ReactNode }) {
   return (

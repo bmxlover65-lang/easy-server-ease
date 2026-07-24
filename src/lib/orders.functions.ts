@@ -262,6 +262,12 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
       })
       .eq("id", order.id);
 
+    await supabaseAdmin.from("audit_log").insert({
+      order_id: order.id, actor_id: userId, actor_email: (context as any).claims?.email ?? null,
+      action: "credentials_created", category: "credentials",
+      details: { username, serverIp: ip, controlPanel, loginUrl, message: "Order approved & credentials issued" },
+    });
+
     const kind2 = plan.category === "vps" ? "🖥 VPS" : "🌐 Hosting";
     const bill2 = (order.billing ?? {}) as any;
     await sendTelegram(
@@ -361,6 +367,12 @@ export const adminUpdateCredentials = createServerFn({ method: "POST" })
       notes: c.notes || "",
     });
     if (error) throw new Error(error.message);
+
+    await supabaseAdmin.from("audit_log").insert({
+      order_id: data.orderId, actor_id: userId, actor_email: (context as any).claims?.email ?? null,
+      action: "credentials_updated", category: "credentials",
+      details: { username: c.username, serverIp: c.serverIp, controlPanel: c.controlPanel, message: "Live credentials rotated by admin" },
+    });
 
     await sendTelegram(
       `🔧 <b>Credentials updated</b>\nOrder <code>#${data.orderId.slice(0, 8).toUpperCase()}</code>\nNew user: <code>${c.username}</code>\nNew IP: <code>${c.serverIp}</code>`

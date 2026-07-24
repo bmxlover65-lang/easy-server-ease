@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import { getPlan, inr } from "@/lib/plans";
 import { useCopy } from "@/lib/use-copy";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { logAuditEvent } from "@/lib/audit.functions";
 
 export type ModalOrder = {
   id: string; plan_id: string; status: string; amount_inr: number;
@@ -291,12 +293,21 @@ export function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; 
     } catch {}
   }, [logKey]);
 
+  const logRemote = useServerFn(logAuditEvent);
+
   const pushLog = (entry: Omit<LogEntry, "id" | "at" | "user">) => {
     setLogs((prev) => {
       const next = [{ ...entry, id: crypto.randomUUID(), at: Date.now(), user }, ...prev].slice(0, 30);
       try { localStorage.setItem(logKey, JSON.stringify(next)); } catch {}
       return next;
     });
+    // Persist to audit_log so the manage page and admin can see every VPS action
+    logRemote({ data: {
+      orderId,
+      action: `vps_${entry.action}`,
+      category: entry.action === "recheck" ? "system" : "vps",
+      details: { label: entry.label, result: entry.result, message: entry.message ?? null },
+    } }).catch(() => {});
   };
 
   // real-time stats — configurable tick (1s or 5s), smooth easing

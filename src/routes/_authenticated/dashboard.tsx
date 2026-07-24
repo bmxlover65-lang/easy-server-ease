@@ -288,9 +288,18 @@ function Dashboard() {
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search by order ID, domain, plan…"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        const hit = [...filteredActive, ...filteredHistoryAll][0];
+                        if (hit) navigate({ to: "/services/$orderId", params: { orderId: hit.id } });
+                      }
+                    }}
+                    placeholder="Search or press Enter to jump — order ID, domain, plan, VPS…"
                     className="input-base min-w-0 flex-1 bg-transparent text-sm"
                   />
+                  {query.trim() && (
+                    <span className="hidden shrink-0 rounded bg-brand/10 px-1.5 py-0.5 text-[9px] font-bold text-brand sm:inline">⏎ jump</span>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 overflow-x-auto">
                   <Filter className="size-3.5 shrink-0 text-ink-mute" />
@@ -312,6 +321,13 @@ function Dashboard() {
                       {f.l}
                     </button>
                   ))}
+                  <button
+                    onClick={() => setQuery((q) => q === "vps" ? "" : "vps")}
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${query === "vps" ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700 hover:bg-violet-100"}`}
+                    title="Filter VPS only"
+                  >
+                    <Cpu className="mr-0.5 inline size-3" /> VPS
+                  </button>
                 </div>
               </div>
             )}
