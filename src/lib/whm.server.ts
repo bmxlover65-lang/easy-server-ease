@@ -80,3 +80,56 @@ export function bytesFromMb(mb: number | string | null | undefined): number | nu
   const n = Number(mb);
   return Number.isFinite(n) ? n : null;
 }
+
+export async function notifyTelegram(text: string) {
+  const token = process.env["TELEGRAM_BOT_TOKEN"];
+  const chatId = process.env["TELEGRAM_ADMIN_CHAT_ID"] ?? "1896145195";
+  if (!token) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+    });
+  } catch (err) { console.error("telegram notify failed", err); }
+}
+
+/** Normalizes a WHM `accountsummary` record into the shape the UI renders. */
+export function normalizeAccount(acct: any) {
+  const num = (v: any) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+  const diskUsedMb = num(acct?.diskused);
+  const diskLimitMb = acct?.disklimit === "unlimited" ? null : num(acct?.disklimit);
+  const bwUsedBytes = num(acct?.totalbytes ?? acct?.bwusage);
+  const bwLimitMb = acct?.bwlimit === "unlimited" ? null : num(acct?.bwlimit);
+  return {
+    user: acct?.user ?? "",
+    domain: acct?.domain ?? "",
+    email: acct?.email ?? "",
+    plan: acct?.plan ?? "",
+    ip: acct?.ip ?? "",
+    suspended: Boolean(Number(acct?.suspended ?? 0)),
+    suspendReason: acct?.suspendreason ?? "",
+    startDate: acct?.startdate ?? "",
+    unixStartDate: num(acct?.unix_startdate),
+    shell: acct?.shell ?? "",
+    theme: acct?.theme ?? "",
+    partition: acct?.partition ?? "",
+    maxAddons: acct?.maxaddons ?? "0",
+    maxParked: acct?.maxparked ?? "0",
+    maxSub: acct?.maxsub ?? "0",
+    maxSql: acct?.maxsql ?? "0",
+    maxPop: acct?.maxpop ?? "0",
+    maxFtp: acct?.maxftp ?? "0",
+    maxLists: acct?.maxlst ?? "0",
+    inodesUsed: num(acct?.inodesused),
+    inodesLimit: acct?.inodeslimit === "unlimited" ? null : num(acct?.inodeslimit),
+    diskUsedMb, diskLimitMb,
+    bwUsedMb: bwUsedBytes === null ? null : Math.round(bwUsedBytes / 1024 / 1024),
+    bwLimitMb,
+    backup: Boolean(Number(acct?.backup ?? 0)),
+    hasCgi: Boolean(Number(acct?.hascgi ?? 0)),
+    isLocked: Boolean(Number(acct?.is_locked ?? 0)),
+    maxEmailPerHour: acct?.max_email_per_hour ?? null,
+    outgoingMailSuspended: Boolean(Number(acct?.outgoing_mail_suspended ?? 0)),
+  };
+}
