@@ -213,6 +213,13 @@ function ManageServicePage() {
               </Card>
             )}
 
+            {/* Full cPanel control centre — hosting orders */}
+            {!isVps && /cpanel/i.test(cred.control_panel ?? "cPanel") && (
+              <CpanelPanel orderId={order.id} loginUrl={cred.login_url} />
+            )}
+
+
+
             {/* Credentials */}
             <Card
               icon={<KeyRound className="size-4 text-brand" />}
