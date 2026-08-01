@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { adminApproveOrder, adminRejectOrder, adminListUsers, adminUpdateCredentials, bootstrapAdmin } from "@/lib/orders.functions";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan, inr } from "@/lib/plans";
+import { WhmHealthBadge, WhmOrderTools } from "@/components/admin-whm";
 import {
   CheckCircle2, XCircle, Loader2, ShieldCheck, Server, User, LogOut, RefreshCw,
   Wrench, Users as UsersIcon, ChevronDown, ChevronUp, Key, Globe, Cpu, Copy,
@@ -161,6 +162,7 @@ function AdminConsole() {
             <Link to="/_authenticated/wa-templates" className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
               WhatsApp
             </Link>
+            <WhmHealthBadge />
             <button onClick={load} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
               <RefreshCw className="size-4" /> Refresh
             </button>
@@ -199,6 +201,7 @@ function AdminConsole() {
                 onApprove={(creds) => doApprove(o.id, creds)}
                 onUpdate={(creds) => doUpdateCreds(o.id, creds)}
                 onReject={() => doReject(o.id)}
+                onReload={load}
               />
             ))}
           </div>
@@ -209,9 +212,9 @@ function AdminConsole() {
   );
 }
 
-function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove, onUpdate, onReject }: {
+function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove, onUpdate, onReject, onReload }: {
   order: Order; existingCred?: any; expanded: boolean; onToggle: () => void; busy: boolean;
-  onApprove: (c?: any) => void; onUpdate: (c: any) => void; onReject: () => void;
+  onApprove: (c?: any) => void; onUpdate: (c: any) => void; onReject: () => void; onReload: () => void;
 }) {
   const plan = getPlan(o.plan_id);
   const p = o.billing?.payment ?? {};
@@ -278,11 +281,21 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
         </div>
       )}
 
+      {(canProvision || isActive) && !isVps && (
+        <WhmOrderTools
+          orderId={o.id}
+          domain={o.domain}
+          isActive={isActive}
+          isCpanel={/cpanel/i.test(existingCred?.control_panel ?? "cPanel")}
+          onDone={onReload}
+        />
+      )}
+
       {(canProvision || isActive) && (
         <div className="mt-4 border-t border-hairline pt-4">
           <button onClick={onToggle} className="flex w-full items-center justify-between rounded-lg bg-brand/5 px-4 py-2.5 text-sm font-bold text-brand-dark hover:bg-brand/10">
             <span className="inline-flex items-center gap-2">
-              <Key className="size-4" /> {canProvision ? "Set credentials & approve" : "Edit credentials (password / IP / panel)"}
+              <Key className="size-4" /> {canProvision ? "Manual: set credentials & approve" : "Manual: edit credentials (password / IP / panel)"}
             </span>
             {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
           </button>
