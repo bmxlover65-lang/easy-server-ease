@@ -96,9 +96,20 @@ function ReceiptPreview() {
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-8">
         <div className="receipt-sheet mx-auto max-w-3xl rounded-2xl border border-hairline bg-white p-8 shadow-xl sm:p-12">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-6">
-            <div>
-              <div className="text-2xl font-extrabold text-brand-dark">HyperHost</div>
-              <div className="mt-0.5 text-xs uppercase tracking-widest text-ink-mute">Order Receipt</div>
+            <div className="flex items-center gap-3">
+              <span className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-brand-dark to-brand">
+                <svg viewBox="0 0 24 24" className="size-6 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z" />
+                  <path d="M12 22 L12 12" opacity="0.6" />
+                  <path d="M12 12 L3 7" opacity="0.6" />
+                  <path d="M12 12 L21 7" opacity="0.6" />
+                </svg>
+              </span>
+              <div>
+                <div className="text-2xl font-extrabold leading-none text-brand-dark">Hyper<span className="text-brand">Host</span></div>
+                <div className="mt-1 text-[10px] uppercase tracking-widest text-ink-mute">Payment Receipt</div>
+                <div className="mt-0.5 text-[10px] text-ink-mute">hyperhostbe.com · support@hyperhostbe.com</div>
+              </div>
             </div>
             <div className="text-right text-xs text-ink-mute">
               <div><span className="font-bold text-brand-dark">Order</span> #{order.id.slice(0, 8).toUpperCase()}</div>
@@ -106,6 +117,7 @@ function ReceiptPreview() {
               <div className="mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">{order.status}</div>
             </div>
           </div>
+
 
           <section className="mt-6 grid gap-6 sm:grid-cols-2">
             <div>

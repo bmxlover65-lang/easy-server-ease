@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
 import { useCopy } from "@/lib/use-copy";
 import { VpsControls } from "@/components/service-details-modal";
+import { CpanelPanel } from "@/components/cpanel-panel";
 import { listOrderAudit } from "@/lib/audit.functions";
 
 export const Route = createFileRoute("/_authenticated/services/$orderId")({
@@ -211,6 +212,13 @@ function ManageServicePage() {
                 <VpsControls orderId={order.id} loginUrl={cred.login_url} serverIp={cred.server_ip} />
               </Card>
             )}
+
+            {/* Full cPanel control centre — hosting orders */}
+            {!isVps && /cpanel/i.test(cred.control_panel ?? "cPanel") && (
+              <CpanelPanel orderId={order.id} loginUrl={cred.login_url} />
+            )}
+
+
 
             {/* Credentials */}
             <Card
