@@ -78,7 +78,7 @@ function PlanRulesPage() {
     <div className="min-h-screen bg-background">
       <SiteNav />
       <section className="mx-auto max-w-4xl px-6 py-10 lg:px-8">
-        <Link to="/_authenticated/admin" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
+        <Link to="/admin" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
           <ArrowLeft className="size-3.5" /> Back to Admin
         </Link>
         <h1 className="mt-2 text-3xl font-extrabold text-brand-dark">Plan Detection Rules</h1>
