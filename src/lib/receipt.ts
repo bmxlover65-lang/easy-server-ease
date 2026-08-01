@@ -43,11 +43,14 @@ export function buildReceiptText(order: ReceiptOrder, cred: ReceiptCred): string
   const plan = getPlan(order.plan_id);
   const b = order.billing ?? {};
   const lines: (string | false | undefined)[] = [
-    `HyperHost — Order Receipt`,
-    `Order #${order.id.slice(0, 8).toUpperCase()}`,
+    `HYPERHOST — PAYMENT RECEIPT`,
+    `hyperhostbe.com · support@hyperhostbe.com · WhatsApp +91 90652 10128`,
+    `------------------------------------------------------------`,
+    `Receipt #${order.id.slice(0, 8).toUpperCase()}`,
     `Date: ${new Date(order.created_at).toLocaleString()}`,
     `Status: ${order.status.toUpperCase()}`,
     ``,
+
     `Plan: ${plan?.name ?? order.plan_id}`,
     `Domain: ${order.domain ?? "—"}`,
     `Amount: ${inr(order.amount_inr)} / ${b.cycle ?? "monthly"}`,
