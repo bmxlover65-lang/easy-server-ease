@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
 import { useCopy } from "@/lib/use-copy";
 import { VpsControls } from "@/components/service-details-modal";
+import { CpanelPanel } from "@/components/cpanel-panel";
 import { listOrderAudit } from "@/lib/audit.functions";
 
 export const Route = createFileRoute("/_authenticated/services/$orderId")({
