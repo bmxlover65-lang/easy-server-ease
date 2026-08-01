@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Zap, Loader2, ServerCog, RefreshCw, ShieldAlert, PauseCircle, PlayCircle,
-  KeyRound, Trash2, CheckCircle2, XCircle, Wifi, WifiOff,
+  KeyRound, Trash2, CheckCircle2, Wifi, WifiOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import { whmHealth, whmPackages, whmProvisionOrder, whmChangePassword, whmAccountAction } from "@/lib/whm.functions";
@@ -163,5 +163,3 @@ function ActionBtn({ icon, label, onClick, busy, tone }: { icon: React.ReactNode
     </button>
   );
 }
-
-export { XCircle };
