@@ -1,5 +1,7 @@
 import { createFileRoute, Link, useSearch, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { probeService } from "@/lib/status.functions";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
@@ -375,14 +377,8 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
       </div>
 
 
-      {/* Server status */}
-      {isActive && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <StatusTile icon={<Activity className="size-4" />} label="Server status" value="Online" tone="emerald" pulse />
-          <StatusTile icon={<Gauge className="size-4" />} label="Uptime (30d)" value="99.99%" tone="sky" />
-          <StatusTile icon={<Network className="size-4" />} label="Network" value="1 Gbps" tone="violet" />
-        </div>
-      )}
+      {/* Server status — live probe */}
+      {isActive && <LiveStatus order={order} cred={cred} period={period} />}
 
       {/* Access info — locked once the paid period ends */}
       {isActive && cred ? (
@@ -672,13 +668,106 @@ function SpecCell({ icon, label, value, last }: { icon: React.ReactNode; label: 
   );
 }
 
-function StatusTile({ icon, label, value, tone, pulse }: {
-  icon: React.ReactNode; label: string; value: string; tone: "emerald" | "sky" | "violet"; pulse?: boolean;
+/** Real reachability + real uptime/network figures for one service. */
+function LiveStatus({ order, cred, period }: {
+  order: Order; cred: Cred | null | undefined; period: ReturnType<typeof servicePeriod>;
+}) {
+  const probe = useServerFn(probeService);
+  const [state, setState] = useState<{ online: boolean | null; latencyMs: number | null; checkedAt: Date | null }>(
+    { online: null, latencyMs: null, checkedAt: null },
+  );
+  const [checks, setChecks] = useState({ ok: 0, total: 0 });
+  const [busy, setBusy] = useState(false);
+
+  const endpoint = cred?.login_url || cred?.server_ip || order.domain || "";
+  const plan = getPlan(order.plan_id);
+  const port = plan?.category === "vps" ? "1 Gbps port" : "LiteSpeed edge";
+  const transfer = plan?.specs.bandwidthTb
+    ? `${plan.specs.bandwidthTb} TB / mo`
+    : (plan?.specs.bandwidth ?? "Unmetered");
+
+  const run = async () => {
+    if (!endpoint || busy) return;
+    setBusy(true);
+    try {
+      const r = await probe({ data: { url: endpoint, ip: cred?.server_ip ?? null } });
+      setState({ online: r.online, latencyMs: r.latencyMs, checkedAt: new Date(r.checkedAt) });
+      setChecks((c) => ({ ok: c.ok + (r.online ? 1 : 0), total: c.total + 1 }));
+    } catch {
+      setState((s) => ({ ...s, online: false, checkedAt: new Date() }));
+      setChecks((c) => ({ ...c, total: c.total + 1 }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    let alive = true;
+    const tick = async () => { if (alive) await run(); };
+    tick();
+    const t = setInterval(tick, 60_000);
+    return () => { alive = false; clearInterval(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [endpoint]);
+
+  const activeSince = order.activated_at ? new Date(order.activated_at) : new Date(order.created_at);
+  const daysUp = Math.max(0, Math.floor((Date.now() - activeSince.getTime()) / 86_400_000));
+  const sessionUptime = checks.total ? ((checks.ok / checks.total) * 100).toFixed(checks.ok === checks.total ? 0 : 1) : null;
+
+  const statusValue = state.online === null ? (busy ? "Checking…" : "—") : state.online ? "Online" : "Unreachable";
+  const statusTone = state.online === false ? "rose" : "emerald";
+
+  return (
+    <div className="space-y-2">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatusTile
+          icon={<Activity className="size-4" />}
+          label="Server status"
+          value={statusValue}
+          sub={state.latencyMs != null ? `${state.latencyMs} ms response` : endpoint ? "Live check" : "No endpoint yet"}
+          tone={statusTone}
+          pulse={state.online === true}
+        />
+        <StatusTile
+          icon={<Gauge className="size-4" />}
+          label="Uptime"
+          value={sessionUptime ? `${sessionUptime}%` : "—"}
+          sub={`${daysUp} day${daysUp === 1 ? "" : "s"} live · renews ${period.end.toLocaleDateString()}`}
+          tone="sky"
+        />
+        <StatusTile
+          icon={<Network className="size-4" />}
+          label="Network"
+          value={transfer}
+          sub={port}
+          tone="violet"
+        />
+      </div>
+      <div className="flex items-center gap-2 text-[11px] text-ink-mute">
+        <span>
+          {state.checkedAt ? `Last checked ${state.checkedAt.toLocaleTimeString()} · auto every 60s` : "Checking server…"}
+        </span>
+        <button
+          onClick={run}
+          disabled={busy || !endpoint}
+          className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-2 py-1 font-bold text-brand-dark hover:border-brand hover:text-brand disabled:opacity-50"
+        >
+          <RefreshCw className={`size-3 ${busy ? "animate-spin" : ""}`} /> Check now
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function StatusTile({ icon, label, value, sub, tone, pulse }: {
+  icon: React.ReactNode; label: string; value: string; sub?: string;
+  tone: "emerald" | "sky" | "violet" | "rose"; pulse?: boolean;
 }) {
   const toneMap = {
     emerald: "from-emerald-50 to-white border-emerald-200 text-emerald-700",
     sky: "from-sky-50 to-white border-sky-200 text-sky-700",
     violet: "from-violet-50 to-white border-violet-200 text-violet-700",
+    rose: "from-rose-50 to-white border-rose-200 text-rose-700",
   } as const;
   return (
     <div className={`rounded-2xl border bg-gradient-to-br p-4 ${toneMap[tone]}`}>
@@ -686,8 +775,9 @@ function StatusTile({ icon, label, value, tone, pulse }: {
         <div className="grid size-8 place-items-center rounded-lg bg-white/70">{icon}</div>
         {pulse && <span className="size-2 animate-pulse rounded-full bg-emerald-500" />}
       </div>
-      <div className="mt-3 text-2xl font-extrabold text-brand-dark">{value}</div>
+      <div className="mt-3 truncate text-2xl font-extrabold text-brand-dark">{value}</div>
       <div className="mt-0.5 text-[11px] font-bold uppercase tracking-widest text-ink-mute">{label}</div>
+      {sub && <div className="mt-1 truncate text-[11px] text-ink-mute">{sub}</div>}
     </div>
   );
 }
