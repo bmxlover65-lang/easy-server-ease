@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { SiteNav, SiteFooter } from "@/components/site-nav";
+import { AdminShell } from "@/components/admin-shell";
 import { supabase } from "@/integrations/supabase/client";
 import { whmGetConfig, whmSaveConfig, whmTestConnection } from "@/lib/whm.functions";
 import {
