@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
+import { servicePeriod, canShowCredentials } from "@/lib/expiry";
+
 import { useCopy } from "@/lib/use-copy";
 import { VpsControls } from "@/components/service-details-modal";
 import { CpanelPanel } from "@/components/cpanel-panel";
