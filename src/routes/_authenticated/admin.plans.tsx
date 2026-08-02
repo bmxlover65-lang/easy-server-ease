@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { SiteNav, SiteFooter } from "@/components/site-nav";
+import { AdminShell } from "@/components/admin-shell";
 import { adminListPlans, adminUpsertPlan, adminDeletePlan } from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { inr } from "@/lib/plans";
