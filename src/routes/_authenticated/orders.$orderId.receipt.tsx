@@ -2,11 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
-import { ArrowLeft, Printer, Download, Mail, Copy, Check } from "lucide-react";
+import { ArrowLeft, Printer, Download, Mail, Copy, Check, RefreshCw, History, QrCode, ShieldCheck } from "lucide-react";
+import QRCode from "qrcode";
+import { useServerFn } from "@tanstack/react-start";
+import { listReceiptVersions, regenerateReceipt, type ReceiptVersion } from "@/lib/receipt.functions";
 import { toast } from "sonner";
 import {
   buildReceiptText, renderReceiptPdf,
-  getAddressLines, getContactLines,
+  getAddressLines, getContactLines, verifyUrlFor,
 } from "@/lib/receipt";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId/receipt")({
@@ -22,6 +25,15 @@ function ReceiptPreview() {
   const [order, setOrder] = useState<Order | null>(null);
   const [cred, setCred] = useState<Cred>(null);
   const [copied, setCopied] = useState(false);
+  const [versions, setVersions] = useState<ReceiptVersion[]>([]);
+  const [qr, setQr] = useState<string>("");
+  const [busy, setBusy] = useState(false);
+  const loadVersions = useServerFn(listReceiptVersions);
+  const makeVersion = useServerFn(regenerateReceipt);
+
+  const verifyUrl = verifyUrlFor(orderId);
+  const latest = versions[0] ?? null;
+  const version = latest?.version ?? 1;
 
   useEffect(() => {
     (async () => {
@@ -33,6 +45,17 @@ function ReceiptPreview() {
       setCred(((c ?? [])[0] as any) ?? null);
     })();
   }, [orderId]);
+
+  useEffect(() => {
+    QRCode.toDataURL(verifyUrl, { margin: 1, width: 320, color: { dark: "#0b2545", light: "#ffffff" } })
+      .then(setQr).catch(() => setQr(""));
+  }, [verifyUrl]);
+
+  useEffect(() => {
+    loadVersions({ data: { orderId } })
+      .then((r) => setVersions(r.versions as ReceiptVersion[]))
+      .catch(() => setVersions([]));
+  }, [orderId, loadVersions]);
 
   if (!order) {
     return <div className="min-h-screen bg-slate-50 p-16 text-center text-ink-mute">Loading receipt…</div>;
@@ -46,8 +69,26 @@ function ReceiptPreview() {
 
   function handlePrint() { window.print(); }
   function handlePdf() {
-    renderReceiptPdf(order!, cred).save(`hyperhost-receipt-${order!.id.slice(0, 8)}.pdf`);
-    toast.success("PDF receipt downloaded");
+    renderReceiptPdf(order!, cred, { version, verifyUrl, qrDataUrl: qr, issuedAt: latest?.issuedAt })
+      .save(`hyperhost-receipt-${order!.id.slice(0, 8)}-v${version}.pdf`);
+    toast.success(`PDF receipt v${version} downloaded`);
+  }
+
+  async function handleRegenerate() {
+    setBusy(true);
+    try {
+      const r = await makeVersion({ data: { orderId, reason: "Regenerated after billing update" } });
+      const list = r.versions as ReceiptVersion[];
+      setVersions(list);
+      renderReceiptPdf(order!, cred, {
+        version: r.version.version, verifyUrl, qrDataUrl: qr, issuedAt: r.version.issuedAt, reason: r.version.reason,
+      }).save(`hyperhost-receipt-${order!.id.slice(0, 8)}-v${r.version.version}.pdf`);
+      toast.success(`New receipt v${r.version.version} issued`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not regenerate the receipt");
+    } finally {
+      setBusy(false);
+    }
   }
   function handleEmail() {
     const to = b.email ?? "";
@@ -82,6 +123,9 @@ function ReceiptPreview() {
             </button>
             <button onClick={handleEmail} className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand">
               <Mail className="size-3.5" /> Email
+            </button>
+            <button onClick={handleRegenerate} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand disabled:opacity-60">
+              <RefreshCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} /> Regenerate
             </button>
             <button onClick={handlePdf} className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand">
               <Download className="size-3.5" /> PDF
@@ -157,6 +201,30 @@ function ReceiptPreview() {
                 {cred?.server_ip && <div><span className="text-ink-mute">Server IP:</span> <code className="font-mono">{cred.server_ip}</code></div>}
                 {cred?.nameservers?.length ? <div><span className="text-ink-mute">Nameservers:</span> <code className="font-mono">{cred.nameservers.join(", ")}</code></div> : null}
               </div>
+            </section>
+          )}
+
+          <section className="mt-8 flex flex-wrap items-center gap-4 rounded-xl border border-hairline bg-slate-50 p-4">
+            {qr ? <img src={qr} alt="QR code linking to this order's live payment and activation status" className="size-24 rounded-lg bg-white p-1" /> : <div className="size-24 animate-pulse rounded-lg bg-slate-200" />}
+            <div className="min-w-[200px] flex-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-brand"><QrCode className="size-3.5" /> Scan to verify</div>
+              <p className="mt-1 text-xs text-ink-soft">Check the live payment and activation status of this order at any time.</p>
+              <a href={verifyUrl} className="mt-1 block break-all font-mono text-[11px] text-brand hover:underline">{verifyUrl}</a>
+              <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-ink-mute"><ShieldCheck className="size-3" /> Receipt version v{version}</div>
+            </div>
+          </section>
+
+          {versions.length > 0 && (
+            <section className="no-print mt-6 border-t border-hairline pt-5">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-ink-mute"><History className="size-3.5" /> Receipt history</div>
+              <ul className="mt-2 divide-y divide-hairline text-xs">
+                {versions.map((v) => (
+                  <li key={v.version} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="font-bold text-brand-dark">v{v.version} · {v.reason}</span>
+                    <span className="text-ink-mute">{new Date(v.issuedAt).toLocaleString()}{v.issuedBy ? ` · ${v.issuedBy}` : ""}</span>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
