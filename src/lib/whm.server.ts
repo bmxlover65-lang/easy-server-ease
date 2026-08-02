@@ -185,3 +185,21 @@ export async function cpanelUapi<T = any>(
   }
   return (result?.data ?? result) as T;
 }
+
+/** Throws unless the caller has the admin role (uses the caller's RLS-scoped client). */
+export async function assertAdmin(context: any) {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!isAdmin) throw new Error("Forbidden: admin only");
+}
+
+/** Whitelisted, read-only cPanel UAPI calls the customer panel is allowed to run. */
+export const CPANEL_TOOLS = {
+  files: { module: "Fileman", func: "list_files", args: { dir: "public_html", types: "dir|file" } },
+  email: { module: "Email", func: "list_pops_with_disk", args: {} },
+  databases: { module: "Mysql", func: "list_databases", args: {} },
+  dns: { module: "DNS", func: "parse_zone", args: {} },
+  ssl: { module: "SSL", func: "installed_hosts", args: {} },
+  backups: { module: "Backup", func: "list_backups", args: {} },
+  domains: { module: "DomainInfo", func: "list_domains", args: {} },
+  ftp: { module: "Ftp", func: "list_ftp_with_disk", args: {} },
+} as const;

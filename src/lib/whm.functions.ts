@@ -3,13 +3,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import {
   whmCall, cpanelUapi, getWhmConfig, readWhmConfig, suggestCpanelUsername, strongPassword,
-  normalizeAccount, notifyTelegram, type WhmConfig,
+  normalizeAccount, notifyTelegram, assertAdmin, CPANEL_TOOLS, type WhmConfig,
 } from "./whm.server";
-
-async function assertAdmin(context: any) {
-  const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-  if (!isAdmin) throw new Error("Forbidden: admin only");
-}
 
 // ───────────────────────── Configuration ─────────────────────────
 
@@ -369,20 +364,6 @@ export const whmLoginSession = createServerFn({ method: "POST" })
   });
 
 // ───────────────────────── Live cPanel tools (read-only UAPI) ─────────────────────────
-
-/** Whitelisted, read-only cPanel UAPI calls the customer panel is allowed to run. */
-const CPANEL_TOOLS = {
-  files: { module: "Fileman", func: "list_files", args: { dir: "public_html", types: "dir|file" } },
-  email: { module: "Email", func: "list_pops_with_disk", args: {} },
-  databases: { module: "Mysql", func: "list_databases", args: {} },
-  dns: { module: "DNS", func: "parse_zone", args: {} },
-  ssl: { module: "SSL", func: "installed_hosts", args: {} },
-  backups: { module: "Backup", func: "list_backups", args: {} },
-  domains: { module: "DomainInfo", func: "list_domains", args: {} },
-  ftp: { module: "Ftp", func: "list_ftp_with_disk", args: {} },
-} as const;
-
-export type CpanelToolKey = keyof typeof CPANEL_TOOLS;
 
 /** Customer or admin: run one whitelisted, read-only cPanel API call for their own service. */
 export const cpanelTool = createServerFn({ method: "POST" })
