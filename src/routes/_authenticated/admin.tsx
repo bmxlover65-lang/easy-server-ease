@@ -3,7 +3,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { adminApproveOrder, adminRejectOrder, adminListUsers, adminUpdateCredentials, bootstrapAdmin } from "@/lib/orders.functions";
-import { SiteNav, SiteFooter } from "@/components/site-nav";
+import { AdminShell, ShellButton } from "@/components/admin-shell";
 import { getPlan, inr } from "@/lib/plans";
 import { WhmHealthBadge, WhmOrderTools } from "@/components/admin-whm";
 import {
