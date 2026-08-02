@@ -273,11 +273,6 @@ function ClientPanel() {
                     </li>
                   );
                 })}
-
-                      </button>
-                    </li>
-                  );
-                })}
               </ul>
             </div>
           </aside>
