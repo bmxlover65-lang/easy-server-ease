@@ -71,7 +71,7 @@ function ManageServicePage() {
       }
       prevStatus = next.status;
       setOrder(next);
-      if (next.status === "active") {
+      if (canShowCredentials(next)) {
         const { data: c } = await supabase
           .from("credentials")
           .select("order_id, login_url, username, password, server_ip, nameservers, control_panel")
