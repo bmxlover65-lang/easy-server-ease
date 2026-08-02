@@ -380,6 +380,10 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
       {/* Server status — live probe */}
       {isActive && <LiveStatus order={order} cred={cred} period={period} />}
 
+      {/* Port-by-port network reachability */}
+      {isActive && cred && <PortStatus order={order} cred={cred} />}
+
+
       {/* Access info — locked once the paid period ends */}
       {isActive && cred ? (
         <AccessCard cred={cred} order={order} />
