@@ -9,7 +9,7 @@ import { inr } from "@/lib/plans";
 import { Search, RefreshCw, ChevronRight, Copy, Users } from "lucide-react";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_authenticated/admin/customers")({
+export const Route = createFileRoute("/_authenticated/admin/customers/")({
   head: () => ({
     meta: [
       { title: "Customers — HyperHost Admin" },
