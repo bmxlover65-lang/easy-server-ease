@@ -31,9 +31,11 @@ type Profile = { full_name: string | null; email: string | null; phone: string |
 
 function Dashboard() {
   const [orders, setOrders] = useState<Order[] | null>(null);
+  const [creds, setCreds] = useState<Record<string, { login_url: string; username: string; server_ip: string | null }>>({});
   const [profile, setProfile] = useState<Profile | null>(null);
   const [email, setEmail] = useState("");
   const [query, setQuery] = useState("");
+
   const [filter, setFilter] = useState<"all" | "active" | "pending_payment" | "payment_review">("all");
   const [sortKey, setSortKey] = useState<"date" | "total" | "status">("date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
