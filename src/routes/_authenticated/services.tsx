@@ -372,9 +372,63 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
           </div>
         </div>
       )}
+
+      {/* Quick actions — everything a customer normally needs after buying */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ActionTile
+          to="/orders/$orderId"
+          params={{ orderId: order.id }}
+          icon={<Eye className="size-4" />}
+          title="Order & receipt"
+          desc="Invoice, billing details, PDF"
+        />
+        <ActionTile
+          to="/dns-guide"
+          icon={<Globe className="size-4" />}
+          title="Domain & DNS"
+          desc="Point your domain step by step"
+        />
+        <ActionTile
+          to="/services/$orderId"
+          params={{ orderId: order.id }}
+          icon={<Server className="size-4" />}
+          title={isVps ? "Server controls" : "Hosting panel"}
+          desc={isVps ? "Reboot, stats, console" : "Files, email, SSL, backups"}
+        />
+        <a
+          href={`https://wa.me/919065210128?text=${encodeURIComponent(`Hi HyperHost, I need help with order #${order.id.slice(0, 8).toUpperCase()}`)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group rounded-2xl border border-hairline bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md"
+        >
+          <span className="grid size-9 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+            <ShieldCheck className="size-4" aria-hidden="true" />
+          </span>
+          <span className="mt-2.5 block text-sm font-bold text-brand-dark">24×7 support</span>
+          <span className="block text-xs text-ink-mute">Chat with an engineer on WhatsApp</span>
+        </a>
+      </div>
     </div>
   );
 }
+
+/** Small navigational tile used in the service quick-actions grid. */
+function ActionTile({ to, params, icon, title, desc }: {
+  to: string; params?: Record<string, string>; icon: React.ReactNode; title: string; desc: string;
+}) {
+  return (
+    <Link
+      to={to as any}
+      params={params as any}
+      className="group rounded-2xl border border-hairline bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md"
+    >
+      <span className="grid size-9 place-items-center rounded-xl bg-brand/5 text-brand">{icon}</span>
+      <span className="mt-2.5 block text-sm font-bold text-brand-dark">{title}</span>
+      <span className="block text-xs text-ink-mute">{desc}</span>
+    </Link>
+  );
+}
+
 
 function AccessCard({ cred, order }: { cred: Cred; order: Order }) {
   const [showPw, setShowPw] = useState(false);
