@@ -43,7 +43,10 @@ function ClientPanel() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "vps" | "shared" | "cloud">("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "pending" | "suspended" | "expired">("all");
-  const [selectedId, setSelectedId] = useState<string | null>(search.order ?? null);
+  // Only the clicked service is shown — selection lives in the URL (?order=).
+  const selectedId = search.order ?? null;
+  const openService = (id: string) => navigate({ to: "/services", search: { order: id } });
+  const closeService = () => navigate({ to: "/services", search: {} });
 
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -75,12 +78,7 @@ function ClientPanel() {
   };
 
   useEffect(() => {
-    (async () => {
-      const list = await load(true);
-      const wanted = search.order && list.some((o) => o.id === search.order) ? search.order : null;
-      if (wanted) setSelectedId(wanted);
-      else if (list.length && !selectedId) setSelectedId(list.find((o) => canShowCredentials(o))?.id ?? list[0].id);
-    })();
+    load(true);
     const t = setInterval(() => { load(true); }, 30000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
