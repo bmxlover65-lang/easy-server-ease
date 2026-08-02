@@ -536,7 +536,6 @@ function Dashboard() {
 
           </div>
 
-          </div>
         </div>
       </section>
       <SiteFooter />
