@@ -110,7 +110,10 @@ function ManageServicePage() {
 
   const plan = getPlan(order.plan_id);
   const isVps = plan?.category === "vps" || order.plan_id.toLowerCase().startsWith("vps");
-  const isActive = order.status === "active";
+  const period = servicePeriod(order);
+  const expired = period.isExpired;
+  const isActive = order.status === "active" && !expired;
+
 
   return (
     <div className="container-page section-pad">
