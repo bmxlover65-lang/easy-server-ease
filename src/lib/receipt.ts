@@ -65,6 +65,7 @@ export function buildReceiptText(order: ReceiptOrder, cred: ReceiptCred): string
     cred?.nameservers?.length && `Nameservers: ${cred.nameservers.join(", ")}`,
     ``,
     `Thank you for choosing HyperHost.`,
+    `Verify this receipt: ${verifyUrlFor(order.id)}`,
   ];
   return lines.filter(Boolean).join("\n");
 }
@@ -102,7 +103,25 @@ function drawLogo(doc: jsPDF, cx: number, cy: number, r: number, rgb: [number, n
   doc.line(cx, cy, pts[1]![0], pts[1]![1]);
 }
 
-export function renderReceiptPdf(order: ReceiptOrder, cred: ReceiptCred): jsPDF {
+export type ReceiptMeta = {
+  /** Sequential receipt version — 1 for the original issue. */
+  version?: number;
+  /** Public status/verification URL encoded into the QR code. */
+  verifyUrl?: string;
+  /** Pre-rendered QR PNG data URL (see `buildVerifyQr`). */
+  qrDataUrl?: string;
+  /** Why this version was regenerated. */
+  reason?: string;
+  issuedAt?: string;
+};
+
+/** Public URL a customer can open (or scan) to check payment / activation status. */
+export function verifyUrlFor(orderId: string, origin?: string): string {
+  const base = origin ?? (typeof window !== "undefined" ? window.location.origin : `https://${BRAND.site}`);
+  return `${base}/verify/${orderId}`;
+}
+
+export function renderReceiptPdf(order: ReceiptOrder, cred: ReceiptCred, meta: ReceiptMeta = {}): jsPDF {
   const plan = getPlan(order.plan_id);
   const b = order.billing ?? {};
   const doc = new jsPDF({ unit: "pt", format: "a4" });
@@ -125,8 +144,11 @@ export function renderReceiptPdf(order: ReceiptOrder, cred: ReceiptCred): jsPDF 
   doc.text("PAYMENT RECEIPT", R, 42, { align: "right" });
   doc.setFont("helvetica", "normal"); doc.setFontSize(9);
   doc.setTextColor(200, 218, 245);
-  doc.text(`Receipt #${order.id.slice(0, 8).toUpperCase()}`, R, 58, { align: "right" });
-  doc.text(`Issued ${new Date().toLocaleDateString()}`, R, 70, { align: "right" });
+  doc.text(
+    `Receipt #${order.id.slice(0, 8).toUpperCase()}${meta.version && meta.version > 1 ? ` · v${meta.version}` : ""}`,
+    R, 58, { align: "right" },
+  );
+  doc.text(`Issued ${new Date(meta.issuedAt ?? Date.now()).toLocaleDateString()}`, R, 70, { align: "right" });
 
   // status pill
   const status = order.status.replace(/_/g, " ").toUpperCase();
@@ -216,6 +238,27 @@ export function renderReceiptPdf(order: ReceiptOrder, cred: ReceiptCred): jsPDF 
     if (cred?.server_ip) { doc.text(`Server IP: ${cred.server_ip}`, L + 12, sy); sy += 13; }
     if (cred?.nameservers?.length) doc.text(`Nameservers: ${cred.nameservers.join("  ·  ")}`, L + 12, sy);
     y += 78;
+  }
+
+  // ── Verification QR ──
+  if (meta.qrDataUrl) {
+    const qs = 84, qx = L, qy = 640;
+    doc.setDrawColor(226, 232, 240); doc.setLineWidth(0.8);
+    doc.roundedRect(L, qy - 12, W, qs + 26, 6, 6, "S");
+    try { doc.addImage(meta.qrDataUrl, "PNG", qx + 12, qy, qs, qs); } catch { /* ignore bad image */ }
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...BRAND_RGB);
+    doc.text("SCAN TO VERIFY THIS RECEIPT", qx + 108, qy + 20);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(90, 105, 125);
+    doc.text("Check live payment and activation status for this order.", qx + 108, qy + 34);
+    if (meta.verifyUrl) {
+      doc.setTextColor(...ACCENT_RGB);
+      doc.textWithLink(meta.verifyUrl, qx + 108, qy + 48, { url: meta.verifyUrl });
+    }
+    doc.setTextColor(130, 143, 160); doc.setFontSize(7.5);
+    doc.text(
+      `Receipt version ${meta.version ?? 1}${meta.reason ? ` · ${meta.reason}` : ""}`,
+      qx + 108, qy + 64,
+    );
   }
 
   // ── Footer ──
