@@ -295,9 +295,13 @@ function ClientPanel() {
 }
 
 function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | undefined }) {
+  const [showFull, setShowFull] = useState(false);
   const plan = getPlan(order.plan_id);
   const isVps = plan?.category === "vps";
-  const isActive = order.status === "active";
+  const period = servicePeriod(order);
+  const expired = period.isExpired;
+  const isActive = order.status === "active" && !expired;
+
 
   return (
     <div className="space-y-5">
