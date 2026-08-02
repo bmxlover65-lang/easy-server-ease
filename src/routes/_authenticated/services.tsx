@@ -158,9 +158,11 @@ function ClientPanel() {
 
 
       <section className="w-full px-6 py-6 lg:px-10 xl:px-12">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
-          {/* SERVICES LIST */}
+        <div className="grid gap-6">
+          {/* SERVICES LIST — hidden once a single service is opened */}
+          {!selected && (
           <aside className="space-y-3">
+
             <div className="rounded-2xl border border-hairline bg-white p-3 shadow-sm">
               <div className="flex items-center gap-2 rounded-xl bg-surface-muted px-3 py-2">
                 <Search className="size-4 text-ink-mute" />
