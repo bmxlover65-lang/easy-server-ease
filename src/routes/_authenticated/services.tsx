@@ -442,11 +442,11 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
       {/* Quick actions — everything a customer normally needs after buying */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ActionTile
-          to="/orders/$orderId"
+          to="/orders/$orderId/receipt"
           params={{ orderId: order.id }}
-          icon={<Eye className="size-4" />}
-          title="Order & receipt"
-          desc="Invoice, billing details, PDF"
+          icon={<FileText className="size-4" />}
+          title="Invoice & receipt"
+          desc="Print, download or email PDF"
         />
         <ActionTile
           to="/dns-guide"
@@ -454,13 +454,24 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
           title="Domain & DNS"
           desc="Point your domain step by step"
         />
-        <ActionTile
-          to="/services/$orderId"
-          params={{ orderId: order.id }}
-          icon={<Server className="size-4" />}
-          title={isVps ? "Server controls" : "Hosting panel"}
-          desc={isVps ? "Reboot, stats, console" : "Files, email, SSL, backups"}
-        />
+        {isActive ? (
+          <ActionTile
+            to="/services/$orderId"
+            params={{ orderId: order.id }}
+            icon={<Server className="size-4" />}
+            title={isVps ? "Server controls" : "Hosting panel"}
+            desc={isVps ? "Reboot, stats, console" : "Files, email, SSL, backups"}
+          />
+        ) : (
+          <div className="rounded-2xl border border-dashed border-hairline bg-surface-muted/40 p-4 opacity-70">
+            <span className="grid size-9 place-items-center rounded-xl bg-zinc-200/70 text-zinc-500">
+              <Lock className="size-4" aria-hidden="true" />
+            </span>
+            <span className="mt-2.5 block text-sm font-bold text-ink-soft">{isVps ? "Server controls" : "Hosting panel"}</span>
+            <span className="block text-xs text-ink-mute">{expired ? "Renew to unlock" : "Unlocks after activation"}</span>
+          </div>
+        )}
+
         <a
           href={`https://wa.me/919065210128?text=${encodeURIComponent(`Hi HyperHost, I need help with order #${order.id.slice(0, 8).toUpperCase()}`)}`}
           target="_blank"
