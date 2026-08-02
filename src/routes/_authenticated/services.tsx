@@ -316,7 +316,7 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
               }`}>
                 {plan?.category}
               </span>
-              <StatusPill status={order.status} />
+              <StatusPill status={period.effectiveStatus} />
               <span className="text-[11px] font-mono text-ink-mute">#{order.id.slice(0, 8).toUpperCase()}</span>
             </div>
             <h2 className="mt-2 truncate text-2xl font-extrabold text-brand-dark">{plan?.name}</h2>
@@ -324,15 +324,26 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
               {order.domain ? <><span className="font-mono">{order.domain}</span> · </> : null}
               {plan?.tagline}
             </p>
+            {order.status === "active" && (
+              <div className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                expired ? "bg-zinc-100 text-zinc-600" : period.isExpiringSoon ? "bg-amber-100 text-amber-800" : "bg-emerald-50 text-emerald-700"
+              }`}>
+                <CalendarClock className="size-3.5" />
+                {expired
+                  ? `Plan ended on ${period.end.toLocaleDateString()}`
+                  : `Renews ${period.end.toLocaleDateString()} · ${period.daysLeft} day${period.daysLeft === 1 ? "" : "s"} left`}
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/orders/$orderId"
-              params={{ orderId: order.id }}
+            <button
+              onClick={() => setShowFull((s) => !s)}
               className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand"
             >
               <Eye className="size-3.5" /> Full details
-            </Link>
+              <ChevronDown className={`size-3.5 transition-transform ${showFull ? "rotate-180" : ""}`} />
+            </button>
+
             {isActive && cred?.login_url && (
               <a
                 href={cred.login_url}
