@@ -55,7 +55,8 @@ function ClientPanel() {
       .order("created_at", { ascending: false });
     const list = (os as Order[]) ?? [];
     setOrders(list);
-    const activeIds = list.filter((o) => o.status === "active").map((o) => o.id);
+    // Only services whose paid period is still running may expose credentials.
+    const activeIds = list.filter((o) => canShowCredentials(o)).map((o) => o.id);
     if (activeIds.length) {
       const { data: cs } = await supabase
         .from("credentials")
@@ -64,6 +65,8 @@ function ClientPanel() {
       const map: Record<string, Cred> = {};
       ((cs as Cred[]) ?? []).forEach((c) => { map[c.order_id] = c; });
       setCreds(map);
+    } else {
+      setCreds({});
     }
     setLastUpdated(new Date());
     setRefreshing(false);
@@ -73,12 +76,14 @@ function ClientPanel() {
   useEffect(() => {
     (async () => {
       const list = await load(true);
-      if (list.length && !selectedId) setSelectedId(list.find((o) => o.status === "active")?.id ?? list[0].id);
+      const wanted = search.order && list.some((o) => o.id === search.order) ? search.order : null;
+      if (wanted) setSelectedId(wanted);
+      else if (list.length && !selectedId) setSelectedId(list.find((o) => canShowCredentials(o))?.id ?? list[0].id);
     })();
     const t = setInterval(() => { load(true); }, 30000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [search.order]);
 
 
   const matchStatus = (s: string) => {
@@ -96,8 +101,9 @@ function ClientPanel() {
     return orders.filter((o) => {
       const plan = getPlan(o.plan_id);
       if (filter !== "all" && plan?.category !== filter) return false;
-      if (!matchStatus(o.status)) return false;
+      if (!matchStatus(servicePeriod(o).effectiveStatus)) return false;
       if (!q) return true;
+
       return (
         o.id.toLowerCase().includes(q) ||
         (o.domain ?? "").toLowerCase().includes(q) ||
