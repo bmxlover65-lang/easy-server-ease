@@ -33,6 +33,7 @@ import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminWhmRouteImport } from './routes/_authenticated/admin.whm'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
+import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin.customers'
 import { Route as ApiPublicVerifyOrderIdRouteImport } from './routes/api/public/verify.$orderId'
 import { Route as AuthenticatedOrdersOrderIdReceiptRouteImport } from './routes/_authenticated/orders.$orderId.receipt'
 
@@ -160,6 +161,12 @@ const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
   path: '/plans',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminCustomersRoute =
+  AuthenticatedAdminCustomersRouteImport.update({
+    id: '/customers',
+    path: '/customers',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const ApiPublicVerifyOrderIdRoute = ApiPublicVerifyOrderIdRouteImport.update({
   id: '/api/public/verify/$orderId',
   path: '/api/public/verify/$orderId',
@@ -189,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/verify/$orderId': typeof VerifyOrderIdRoute
+  '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
@@ -216,6 +224,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/verify/$orderId': typeof VerifyOrderIdRoute
+  '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
@@ -245,6 +254,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/verify/$orderId': typeof VerifyOrderIdRoute
+  '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/whm': typeof AuthenticatedAdminWhmRoute
@@ -274,6 +284,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/checkout/$planId'
     | '/verify/$orderId'
+    | '/admin/customers'
     | '/admin/plans'
     | '/admin/settings'
     | '/admin/whm'
@@ -301,6 +312,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/checkout/$planId'
     | '/verify/$orderId'
+    | '/admin/customers'
     | '/admin/plans'
     | '/admin/settings'
     | '/admin/whm'
@@ -329,6 +341,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/checkout/$planId'
     | '/verify/$orderId'
+    | '/_authenticated/admin/customers'
     | '/_authenticated/admin/plans'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/whm'
@@ -526,6 +539,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/customers': {
+      id: '/_authenticated/admin/customers'
+      path: '/customers'
+      fullPath: '/admin/customers'
+      preLoaderRoute: typeof AuthenticatedAdminCustomersRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/api/public/verify/$orderId': {
       id: '/api/public/verify/$orderId'
       path: '/api/public/verify/$orderId'
@@ -544,12 +564,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminWhmRoute: typeof AuthenticatedAdminWhmRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminWhmRoute: AuthenticatedAdminWhmRoute,
@@ -629,13 +651,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
