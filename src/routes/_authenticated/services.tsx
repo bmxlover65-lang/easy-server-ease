@@ -251,7 +251,7 @@ function ClientPanel() {
                   return (
                     <li key={o.id}>
                       <button
-                        onClick={() => setSelectedId(o.id)}
+                        onClick={() => openService(o.id)}
                         className={`flex w-full items-center gap-3 px-4 py-3 text-left transition ${
                           isSelected ? "bg-brand/[0.06]" : "hover:bg-surface-muted"
                         }`}
@@ -277,19 +277,23 @@ function ClientPanel() {
               </ul>
             </div>
           </aside>
+          )}
 
-          {/* DETAIL */}
-          <div className="min-w-0">
-            {selected ? (
+          {/* DETAIL — only the clicked service */}
+          {selected && (
+            <div className="min-w-0 space-y-3">
+              <button
+                onClick={closeService}
+                className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand"
+              >
+                <ArrowLeft className="size-3.5" /> All services
+              </button>
               <ServiceDetail order={selected} cred={selectedCred} />
-            ) : (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-hairline bg-white text-sm text-ink-mute">
-                Select a service to view details
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
+
       <SiteFooter />
     </div>
   );
