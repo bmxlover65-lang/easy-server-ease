@@ -246,6 +246,7 @@ function ClientPanel() {
                   const plan = getPlan(o.plan_id);
                   const isVps = plan?.category === "vps";
                   const isSelected = selectedId === o.id;
+                  const period = servicePeriod(o);
                   return (
                     <li key={o.id}>
                       <button
@@ -255,7 +256,9 @@ function ClientPanel() {
                         }`}
                       >
                         <div className={`grid size-10 shrink-0 place-items-center rounded-lg text-white shadow-sm ${
-                          isVps ? "bg-gradient-to-br from-violet-500 to-purple-600" : "bg-gradient-to-br from-sky-500 to-blue-600"
+                          period.isExpired
+                            ? "bg-gradient-to-br from-zinc-400 to-zinc-500"
+                            : isVps ? "bg-gradient-to-br from-violet-500 to-purple-600" : "bg-gradient-to-br from-sky-500 to-blue-600"
                         }`}>
                           {isVps ? <Cpu className="size-4" /> : <HardDrive className="size-4" />}
                         </div>
@@ -265,7 +268,12 @@ function ClientPanel() {
                             <span className="truncate font-mono">{o.domain ?? "no domain"}</span>
                           </div>
                         </div>
-                        <StatusPill status={o.status} />
+                        <StatusPill status={period.effectiveStatus} />
+                      </button>
+                    </li>
+                  );
+                })}
+
                       </button>
                     </li>
                   );
