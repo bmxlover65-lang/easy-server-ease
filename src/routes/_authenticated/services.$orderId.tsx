@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
+import { servicePeriod, canShowCredentials } from "@/lib/expiry";
+
 import { useCopy } from "@/lib/use-copy";
 import { VpsControls } from "@/components/service-details-modal";
 import { CpanelPanel } from "@/components/cpanel-panel";
@@ -69,7 +71,7 @@ function ManageServicePage() {
       }
       prevStatus = next.status;
       setOrder(next);
-      if (next.status === "active") {
+      if (canShowCredentials(next)) {
         const { data: c } = await supabase
           .from("credentials")
           .select("order_id, login_url, username, password, server_ip, nameservers, control_panel")
@@ -108,7 +110,10 @@ function ManageServicePage() {
 
   const plan = getPlan(order.plan_id);
   const isVps = plan?.category === "vps" || order.plan_id.toLowerCase().startsWith("vps");
-  const isActive = order.status === "active";
+  const period = servicePeriod(order);
+  const expired = period.isExpired;
+  const isActive = order.status === "active" && !expired;
+
 
   return (
     <div className="container-page section-pad">
@@ -166,7 +171,7 @@ function ManageServicePage() {
                 "bg-white/15 text-white/90"
               } ${statusPulse ? "ring-2 ring-white/70 scale-110" : ""}`}>
                 <Radio className={`size-2.5 ${statusPulse ? "animate-ping" : "animate-pulse"}`} />
-                {order.status.replace("_", " ")}
+                {expired ? "expired" : order.status.replace("_", " ")}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold text-white/70">
                 <Webhook className="size-2.5" /> live · polling 5s
@@ -184,7 +189,30 @@ function ManageServicePage() {
 
       {/* Body */}
       <div className="mt-6 space-y-6">
-        {!isActive && (
+        {expired && (
+          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3 text-sm text-zinc-800">
+              <div className="flex items-start gap-2">
+                <Clock className="mt-0.5 size-4 text-zinc-500" />
+                <div>
+                  <div className="font-bold">This service expired on {period.end.toLocaleDateString()}.</div>
+                  <p className="mt-0.5 text-zinc-600">
+                    Credentials, server IP, nameservers and panel controls stay hidden until the plan is renewed.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/checkout/$planId"
+                params={{ planId: order.plan_id }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-4 py-2 text-xs font-bold text-white hover:bg-brand"
+              >
+                <CreditCard className="size-3.5" /> Renew now
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {!isActive && !expired && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
             <div className="flex items-start gap-2 text-sm text-amber-900">
               <Clock className="mt-0.5 size-4 text-amber-600" />
@@ -199,6 +227,7 @@ function ManageServicePage() {
             </div>
           </div>
         )}
+
 
         {isActive && cred && (
           <>

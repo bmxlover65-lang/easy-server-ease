@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
+import { servicePeriod, canShowCredentials } from "@/lib/expiry";
+
 
 import {
   LogOut, Server, Plus, Globe2, Receipt, LifeBuoy,
@@ -63,8 +65,9 @@ function Dashboard() {
       const list = (data as Order[]) ?? [];
       setOrders(list);
 
-      // Credentials for active services power the IP / panel shortcuts in each row.
-      const activeIds = list.filter((o) => o.status === "active").map((o) => o.id);
+      // Credentials only for services whose paid period is still running.
+      const activeIds = list.filter((o) => canShowCredentials(o)).map((o) => o.id);
+
       if (activeIds.length) {
         const { data: cs } = await supabase
           .from("credentials")
@@ -419,15 +422,14 @@ function Dashboard() {
                         specs.bandwidth ? `${specs.bandwidth} bandwidth` : null,
                         specs.panel ?? null,
                       ];
-                  const start = new Date(o.activated_at ?? o.created_at);
-                  const cycle = String(o.billing?.cycle ?? "monthly").toLowerCase();
-                  const months = cycle.startsWith("ann") ? 12 : cycle.startsWith("semi") ? 6 : cycle.startsWith("quar") ? 3 : 1;
-                  const renew = new Date(start);
-                  renew.setMonth(renew.getMonth() + months);
+                  const period = servicePeriod(o);
+                  const start = period.start;
+                  const renew = period.end;
+                  const expired = period.isExpired;
                   return (
                     <div key={o.id} className="group px-5 py-4 transition-colors hover:bg-brand/[0.03]">
                       <div className="flex flex-wrap items-center gap-4">
-                        <div className={`grid size-12 shrink-0 place-items-center rounded-xl shadow-sm ${isVps ? "bg-gradient-to-br from-violet-500 to-purple-600 text-white" : "bg-gradient-to-br from-sky-500 to-blue-600 text-white"}`}>
+                        <div className={`grid size-12 shrink-0 place-items-center rounded-xl text-white shadow-sm ${expired ? "bg-gradient-to-br from-zinc-400 to-zinc-500" : isVps ? "bg-gradient-to-br from-violet-500 to-purple-600" : "bg-gradient-to-br from-sky-500 to-blue-600"}`}>
                           {isVps ? <Cpu className="size-5" /> : <HardDrive className="size-5" />}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -436,20 +438,32 @@ function Dashboard() {
                             <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${isVps ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
                               {plan?.category}
                             </span>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                              <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Online
-                            </span>
+                            {expired ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-bold uppercase text-zinc-600">
+                                <span className="size-1.5 rounded-full bg-zinc-500" /> Expired
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Online
+                              </span>
+                            )}
+                            {!expired && period.isExpiringSoon && (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                                {period.daysLeft}d left
+                              </span>
+                            )}
                           </div>
                           <div className="mt-1 truncate text-xs text-ink-mute">
-                            {o.domain ? <span className="font-mono">{o.domain}</span> : "No domain set"} · Since {start.toLocaleDateString()} · Renews {renew.toLocaleDateString()}
+                            {o.domain ? <span className="font-mono">{o.domain}</span> : "No domain set"} · Since {start.toLocaleDateString()} · {expired ? `Ended ${renew.toLocaleDateString()}` : `Renews ${renew.toLocaleDateString()}`}
                           </div>
                         </div>
+
                         <div className="text-right">
                           <div className="font-mono text-sm font-bold text-brand-dark">{inr(o.amount_inr)}</div>
                           <div className="text-[10px] uppercase text-ink-mute">{o.billing?.cycle ?? "monthly"}</div>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          {cred?.login_url && (
+                          {!expired && cred?.login_url && (
                             <a
                               href={cred.login_url}
                               target="_blank"
@@ -461,14 +475,15 @@ function Dashboard() {
                             </a>
                           )}
                           <Link
-                            to="/services/$orderId"
-                            params={{ orderId: o.id }}
+                            to="/services"
+                            search={{ order: o.id }}
                             className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow-md"
                             title={`Manage ${plan?.name ?? o.plan_id}`}
                           >
                             <Settings className="size-3.5" /> Manage
                           </Link>
                         </div>
+
                       </div>
 
                       <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-0 sm:pl-16">
@@ -477,16 +492,22 @@ function Dashboard() {
                             {c}
                           </span>
                         ))}
-                        {cred?.server_ip && (
+                        {!expired && cred?.server_ip && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-brand/5 px-2 py-1 font-mono text-[10px] font-bold text-brand">
                             <Globe2 className="size-3" aria-hidden="true" /> {cred.server_ip}
                           </span>
                         )}
-                        {cred?.username && (
+                        {!expired && cred?.username && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-1 font-mono text-[10px] font-bold text-ink-soft">
                             <ShieldCheck className="size-3" aria-hidden="true" /> {cred.username}
                           </span>
                         )}
+                        {expired && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-zinc-600">
+                            Details locked — renew to unlock
+                          </span>
+                        )}
+
                       </div>
                     </div>
                   );

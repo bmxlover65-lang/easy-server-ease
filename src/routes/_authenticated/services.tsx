@@ -1,16 +1,21 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
+import { servicePeriod, canShowCredentials } from "@/lib/expiry";
 import { useCopy } from "@/lib/use-copy";
 import {
   ArrowLeft, Search, Filter, Cpu, HardDrive, Server, Globe, Copy, Check,
   ExternalLink, Eye, EyeOff, ShieldCheck, Activity, Clock, KeyRound,
   Network, Gauge, Plus, RefreshCw, Info, PauseCircle, XCircle, CheckCircle2,
+  CalendarClock, FileText, ChevronDown, CreditCard, Lock, RotateCw,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/services")({
+  validateSearch: (s: Record<string, unknown>) => ({
+    order: typeof s.order === "string" ? s.order : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Client Panel — HyperHost" },
@@ -19,6 +24,7 @@ export const Route = createFileRoute("/_authenticated/services")({
   }),
   component: ClientPanel,
 });
+
 
 type Order = {
   id: string; plan_id: string; status: string; amount_inr: number;
@@ -30,12 +36,14 @@ type Cred = {
 };
 
 function ClientPanel() {
+  const search = useSearch({ from: "/_authenticated/services" });
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [creds, setCreds] = useState<Record<string, Cred>>({});
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "vps" | "shared" | "cloud">("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "pending" | "suspended" | "expired">("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(search.order ?? null);
+
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
@@ -47,7 +55,8 @@ function ClientPanel() {
       .order("created_at", { ascending: false });
     const list = (os as Order[]) ?? [];
     setOrders(list);
-    const activeIds = list.filter((o) => o.status === "active").map((o) => o.id);
+    // Only services whose paid period is still running may expose credentials.
+    const activeIds = list.filter((o) => canShowCredentials(o)).map((o) => o.id);
     if (activeIds.length) {
       const { data: cs } = await supabase
         .from("credentials")
@@ -56,6 +65,8 @@ function ClientPanel() {
       const map: Record<string, Cred> = {};
       ((cs as Cred[]) ?? []).forEach((c) => { map[c.order_id] = c; });
       setCreds(map);
+    } else {
+      setCreds({});
     }
     setLastUpdated(new Date());
     setRefreshing(false);
@@ -65,12 +76,14 @@ function ClientPanel() {
   useEffect(() => {
     (async () => {
       const list = await load(true);
-      if (list.length && !selectedId) setSelectedId(list.find((o) => o.status === "active")?.id ?? list[0].id);
+      const wanted = search.order && list.some((o) => o.id === search.order) ? search.order : null;
+      if (wanted) setSelectedId(wanted);
+      else if (list.length && !selectedId) setSelectedId(list.find((o) => canShowCredentials(o))?.id ?? list[0].id);
     })();
     const t = setInterval(() => { load(true); }, 30000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [search.order]);
 
 
   const matchStatus = (s: string) => {
@@ -88,8 +101,9 @@ function ClientPanel() {
     return orders.filter((o) => {
       const plan = getPlan(o.plan_id);
       if (filter !== "all" && plan?.category !== filter) return false;
-      if (!matchStatus(o.status)) return false;
+      if (!matchStatus(servicePeriod(o).effectiveStatus)) return false;
       if (!q) return true;
+
       return (
         o.id.toLowerCase().includes(q) ||
         (o.domain ?? "").toLowerCase().includes(q) ||
@@ -232,6 +246,7 @@ function ClientPanel() {
                   const plan = getPlan(o.plan_id);
                   const isVps = plan?.category === "vps";
                   const isSelected = selectedId === o.id;
+                  const period = servicePeriod(o);
                   return (
                     <li key={o.id}>
                       <button
@@ -241,7 +256,9 @@ function ClientPanel() {
                         }`}
                       >
                         <div className={`grid size-10 shrink-0 place-items-center rounded-lg text-white shadow-sm ${
-                          isVps ? "bg-gradient-to-br from-violet-500 to-purple-600" : "bg-gradient-to-br from-sky-500 to-blue-600"
+                          period.isExpired
+                            ? "bg-gradient-to-br from-zinc-400 to-zinc-500"
+                            : isVps ? "bg-gradient-to-br from-violet-500 to-purple-600" : "bg-gradient-to-br from-sky-500 to-blue-600"
                         }`}>
                           {isVps ? <Cpu className="size-4" /> : <HardDrive className="size-4" />}
                         </div>
@@ -251,7 +268,7 @@ function ClientPanel() {
                             <span className="truncate font-mono">{o.domain ?? "no domain"}</span>
                           </div>
                         </div>
-                        <StatusPill status={o.status} />
+                        <StatusPill status={period.effectiveStatus} />
                       </button>
                     </li>
                   );
@@ -278,9 +295,13 @@ function ClientPanel() {
 }
 
 function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | undefined }) {
+  const [showFull, setShowFull] = useState(false);
   const plan = getPlan(order.plan_id);
   const isVps = plan?.category === "vps";
-  const isActive = order.status === "active";
+  const period = servicePeriod(order);
+  const expired = period.isExpired;
+  const isActive = order.status === "active" && !expired;
+
 
   return (
     <div className="space-y-5">
@@ -295,7 +316,7 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
               }`}>
                 {plan?.category}
               </span>
-              <StatusPill status={order.status} />
+              <StatusPill status={period.effectiveStatus} />
               <span className="text-[11px] font-mono text-ink-mute">#{order.id.slice(0, 8).toUpperCase()}</span>
             </div>
             <h2 className="mt-2 truncate text-2xl font-extrabold text-brand-dark">{plan?.name}</h2>
@@ -303,15 +324,26 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
               {order.domain ? <><span className="font-mono">{order.domain}</span> · </> : null}
               {plan?.tagline}
             </p>
+            {order.status === "active" && (
+              <div className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                expired ? "bg-zinc-100 text-zinc-600" : period.isExpiringSoon ? "bg-amber-100 text-amber-800" : "bg-emerald-50 text-emerald-700"
+              }`}>
+                <CalendarClock className="size-3.5" />
+                {expired
+                  ? `Plan ended on ${period.end.toLocaleDateString()}`
+                  : `Renews ${period.end.toLocaleDateString()} · ${period.daysLeft} day${period.daysLeft === 1 ? "" : "s"} left`}
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/orders/$orderId"
-              params={{ orderId: order.id }}
+            <button
+              onClick={() => setShowFull((s) => !s)}
               className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand"
             >
               <Eye className="size-3.5" /> Full details
-            </Link>
+              <ChevronDown className={`size-3.5 transition-transform ${showFull ? "rotate-180" : ""}`} />
+            </button>
+
             {isActive && cred?.login_url && (
               <a
                 href={cred.login_url}
@@ -332,7 +364,11 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
           <SpecCell icon={<HardDrive className="size-3.5" />} label="Storage" value={plan?.specs.storageGb ? `${plan.specs.storageGb} GB` : "—"} />
           <SpecCell icon={<Server className="size-3.5" />} label="Panel / Region" value={plan?.specs.panel ?? plan?.specs.location ?? "—"} last />
         </div>
+
+        {/* Inline full details — everything the order page shows, right here */}
+        {showFull && <FullDetails order={order} period={period} />}
       </div>
+
 
       {/* Server status */}
       {isActive && (
@@ -343,9 +379,38 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
         </div>
       )}
 
-      {/* Access info */}
+      {/* Access info — locked once the paid period ends */}
       {isActive && cred ? (
         <AccessCard cred={cred} order={order} />
+      ) : expired ? (
+        <div className="rounded-2xl border border-zinc-300 bg-zinc-50 p-6">
+          <div className="flex items-start gap-3">
+            <Lock className="mt-0.5 size-5 text-zinc-500" />
+            <div className="min-w-0">
+              <div className="font-bold text-brand-dark">Plan expired — access is switched off</div>
+              <p className="mt-1 text-sm text-ink-mute">
+                Your {period.cycle} term ended on {period.end.toLocaleDateString()}. Login, username, password, server IP
+                and nameservers stay hidden until this service is renewed.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link
+                  to="/hosting"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-4 py-2 text-xs font-bold text-white hover:bg-brand"
+                >
+                  <RotateCw className="size-3.5" /> Renew this service
+                </Link>
+                <a
+                  href={`https://wa.me/919065210128?text=${encodeURIComponent(`Hi HyperHost, I want to renew order #${order.id.slice(0, 8).toUpperCase()}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-4 py-2 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand"
+                >
+                  <ShieldCheck className="size-3.5" /> Talk to billing
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
       ) : (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
           <div className="flex items-start gap-3">
@@ -373,14 +438,15 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
         </div>
       )}
 
+
       {/* Quick actions — everything a customer normally needs after buying */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ActionTile
-          to="/orders/$orderId"
+          to="/orders/$orderId/receipt"
           params={{ orderId: order.id }}
-          icon={<Eye className="size-4" />}
-          title="Order & receipt"
-          desc="Invoice, billing details, PDF"
+          icon={<FileText className="size-4" />}
+          title="Invoice & receipt"
+          desc="Print, download or email PDF"
         />
         <ActionTile
           to="/dns-guide"
@@ -388,13 +454,24 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
           title="Domain & DNS"
           desc="Point your domain step by step"
         />
-        <ActionTile
-          to="/services/$orderId"
-          params={{ orderId: order.id }}
-          icon={<Server className="size-4" />}
-          title={isVps ? "Server controls" : "Hosting panel"}
-          desc={isVps ? "Reboot, stats, console" : "Files, email, SSL, backups"}
-        />
+        {isActive ? (
+          <ActionTile
+            to="/services/$orderId"
+            params={{ orderId: order.id }}
+            icon={<Server className="size-4" />}
+            title={isVps ? "Server controls" : "Hosting panel"}
+            desc={isVps ? "Reboot, stats, console" : "Files, email, SSL, backups"}
+          />
+        ) : (
+          <div className="rounded-2xl border border-dashed border-hairline bg-surface-muted/40 p-4 opacity-70">
+            <span className="grid size-9 place-items-center rounded-xl bg-zinc-200/70 text-zinc-500">
+              <Lock className="size-4" aria-hidden="true" />
+            </span>
+            <span className="mt-2.5 block text-sm font-bold text-ink-soft">{isVps ? "Server controls" : "Hosting panel"}</span>
+            <span className="block text-xs text-ink-mute">{expired ? "Renew to unlock" : "Unlocks after activation"}</span>
+          </div>
+        )}
+
         <a
           href={`https://wa.me/919065210128?text=${encodeURIComponent(`Hi HyperHost, I need help with order #${order.id.slice(0, 8).toUpperCase()}`)}`}
           target="_blank"
@@ -426,6 +503,74 @@ function ActionTile({ to, params, icon, title, desc }: {
       <span className="mt-2.5 block text-sm font-bold text-brand-dark">{title}</span>
       <span className="block text-xs text-ink-mute">{desc}</span>
     </Link>
+  );
+}
+
+/** Complete order + billing + plan breakdown, rendered inside My Services. */
+function FullDetails({ order, period }: { order: Order; period: ReturnType<typeof servicePeriod> }) {
+  const plan = getPlan(order.plan_id);
+  const b = order.billing ?? {};
+  const name = [b.firstName ?? b.first_name, b.lastName ?? b.last_name].filter(Boolean).join(" ") || b.fullName || b.name || "—";
+  const address = [b.address1, b.address2, b.city, b.state, b.postcode, b.country].filter(Boolean).join(", ") || "—";
+
+  return (
+    <div className="border-t border-hairline bg-surface-muted/30">
+      <div className="grid gap-5 p-6 lg:grid-cols-3">
+        <DetailBlock title="Order" icon={<FileText className="size-3.5" />} rows={[
+          ["Order ID", `#${order.id.slice(0, 8).toUpperCase()}`],
+          ["Plan", plan?.name ?? order.plan_id],
+          ["Category", (plan?.category ?? "—").toUpperCase()],
+          ["Primary domain", order.domain ?? "—"],
+          ["Placed on", new Date(order.created_at).toLocaleString()],
+          ["Activated", order.activated_at ? new Date(order.activated_at).toLocaleString() : "—"],
+        ]} />
+        <DetailBlock title="Billing term" icon={<CreditCard className="size-3.5" />} rows={[
+          ["Amount", `${inr(order.amount_inr)} / ${period.cycle}`],
+          ["Cycle", `${period.cycle} (${period.months} month${period.months === 1 ? "" : "s"})`],
+          ["Term start", period.start.toLocaleDateString()],
+          [period.isExpired ? "Ended on" : "Renews on", period.end.toLocaleDateString()],
+          ["Status", period.isExpired ? "Expired" : period.effectiveStatus.replace("_", " ")],
+          ["Days left", period.isExpired ? "0" : String(Math.max(0, period.daysLeft))],
+        ]} />
+        <DetailBlock title="Billing contact" icon={<ShieldCheck className="size-3.5" />} rows={[
+          ["Name", name],
+          ["Email", b.email ?? "—"],
+          ["Phone", b.phone ?? b.whatsapp ?? "—"],
+          ["Company", b.company ?? "—"],
+          ["Address", address],
+        ]} />
+      </div>
+      {plan?.features?.length ? (
+        <div className="border-t border-hairline px-6 py-5">
+          <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-ink-mute">What's included</div>
+          <div className="flex flex-wrap gap-1.5">
+            {plan.features.map((f) => (
+              <span key={f} className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-ink-soft ring-1 ring-hairline">
+                <CheckCircle2 className="size-3 text-emerald-600" /> {f}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function DetailBlock({ title, icon, rows }: { title: string; icon: React.ReactNode; rows: [string, string][] }) {
+  return (
+    <div className="rounded-2xl border border-hairline bg-white p-4">
+      <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-mute">
+        {icon} {title}
+      </div>
+      <dl className="space-y-1.5">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-start justify-between gap-3 text-xs">
+            <dt className="shrink-0 text-ink-mute">{k}</dt>
+            <dd className="min-w-0 break-words text-right font-semibold text-brand-dark">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
