@@ -765,6 +765,7 @@ function StatusTile({ icon, label, value, sub, tone, pulse }: {
     emerald: "from-emerald-50 to-white border-emerald-200 text-emerald-700",
     sky: "from-sky-50 to-white border-sky-200 text-sky-700",
     violet: "from-violet-50 to-white border-violet-200 text-violet-700",
+    rose: "from-rose-50 to-white border-rose-200 text-rose-700",
   } as const;
   return (
     <div className={`rounded-2xl border bg-gradient-to-br p-4 ${toneMap[tone]}`}>
@@ -772,8 +773,9 @@ function StatusTile({ icon, label, value, sub, tone, pulse }: {
         <div className="grid size-8 place-items-center rounded-lg bg-white/70">{icon}</div>
         {pulse && <span className="size-2 animate-pulse rounded-full bg-emerald-500" />}
       </div>
-      <div className="mt-3 text-2xl font-extrabold text-brand-dark">{value}</div>
+      <div className="mt-3 truncate text-2xl font-extrabold text-brand-dark">{value}</div>
       <div className="mt-0.5 text-[11px] font-bold uppercase tracking-widest text-ink-mute">{label}</div>
+      {sub && <div className="mt-1 truncate text-[11px] text-ink-mute">{sub}</div>}
     </div>
   );
 }
