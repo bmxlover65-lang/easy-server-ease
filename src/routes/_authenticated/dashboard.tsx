@@ -463,7 +463,7 @@ function Dashboard() {
                           <div className="text-[10px] uppercase text-ink-mute">{o.billing?.cycle ?? "monthly"}</div>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          {cred?.login_url && (
+                          {!expired && cred?.login_url && (
                             <a
                               href={cred.login_url}
                               target="_blank"
@@ -475,14 +475,15 @@ function Dashboard() {
                             </a>
                           )}
                           <Link
-                            to="/services/$orderId"
-                            params={{ orderId: o.id }}
+                            to="/services"
+                            search={{ order: o.id }}
                             className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow-md"
                             title={`Manage ${plan?.name ?? o.plan_id}`}
                           >
                             <Settings className="size-3.5" /> Manage
                           </Link>
                         </div>
+
                       </div>
 
                       <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-0 sm:pl-16">
