@@ -3,20 +3,23 @@ import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   LayoutDashboard, Package, Wallet, ServerCog, BarChart3, SlidersHorizontal,
-  MessageCircle, LogOut, Menu, X, ShieldCheck, ExternalLink,
+  MessageCircle, LogOut, Menu, X, ShieldCheck, ExternalLink, Users, ScrollText,
 } from "lucide-react";
 
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; hint: string };
 
 const NAV: NavItem[] = [
-  { to: "/admin", label: "Operations", icon: LayoutDashboard, hint: "Orders, payments & customers" },
+  { to: "/admin", label: "Operations", icon: LayoutDashboard, hint: "Orders, payments & credentials" },
+  { to: "/admin/customers", label: "Customers", icon: Users, hint: "Per-user accounts & access" },
   { to: "/admin/plans", label: "Plan catalog", icon: Package, hint: "Add & edit plans" },
   { to: "/admin/settings", label: "Payment gateway", icon: Wallet, hint: "UPI, QR & bank details" },
   { to: "/admin/whm", label: "WHM server", icon: ServerCog, hint: "cPanel provisioning" },
+  { to: "/admin/audit", label: "Audit log", icon: ScrollText, hint: "Admin action history" },
   { to: "/insights", label: "Insights", icon: BarChart3, hint: "Revenue & growth" },
   { to: "/plan-rules", label: "Plan rules", icon: SlidersHorizontal, hint: "Recommendation engine" },
   { to: "/wa-templates", label: "WhatsApp", icon: MessageCircle, hint: "Message templates" },
 ];
+
 
 /**
  * Admin-only application shell: persistent sidebar on desktop, slide-over on mobile.
