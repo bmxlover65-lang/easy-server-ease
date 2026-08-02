@@ -63,8 +63,9 @@ function Dashboard() {
       const list = (data as Order[]) ?? [];
       setOrders(list);
 
-      // Credentials for active services power the IP / panel shortcuts in each row.
-      const activeIds = list.filter((o) => o.status === "active").map((o) => o.id);
+      // Credentials only for services whose paid period is still running.
+      const activeIds = list.filter((o) => canShowCredentials(o)).map((o) => o.id);
+
       if (activeIds.length) {
         const { data: cs } = await supabase
           .from("credentials")
