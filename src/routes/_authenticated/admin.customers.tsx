@@ -47,6 +47,7 @@ function CustomersPage() {
 
   return (
     <AdminShell
+      capability="customers"
       title="Customers"
       subtitle="Open any customer to manage only their account, orders and credentials"
       actions={<ShellButton onClick={load}><RefreshCw className="size-4" aria-hidden="true" /> Refresh</ShellButton>}

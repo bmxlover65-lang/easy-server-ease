@@ -1,7 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { SiteNav, SiteFooter } from "@/components/site-nav";
+import { AdminShell, ShellButton } from "@/components/admin-shell";
 import {
   DEFAULT_TEMPLATES,
   DEFAULT_WA_MSG,
@@ -14,16 +13,21 @@ import {
   waLink,
   type WaTemplate,
 } from "@/lib/wa-templates";
-import { ArrowLeft, Plus, Trash2, RotateCcw, Save, ExternalLink, Download, Upload } from "lucide-react";
+import { Plus, Trash2, RotateCcw, Save, ExternalLink, Download, Upload } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/wa-templates")({
-  head: () => ({ meta: [{ title: "WhatsApp Templates — HyperHost Admin" }] }),
+  head: () => ({
+    meta: [
+      { title: "WhatsApp templates — HyperHost Admin" },
+      { name: "description", content: "Manage the quick WhatsApp reply templates and default chat message used across HyperHost." },
+      { property: "og:title", content: "WhatsApp templates — HyperHost Admin" },
+      { property: "og:description", content: "Manage the quick WhatsApp reply templates and default chat message used across HyperHost." },
+    ],
+  }),
   component: WaTemplatesPage,
 });
 
 function WaTemplatesPage() {
-  const navigate = useNavigate();
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [items, setItems] = useState<WaTemplate[]>([]);
   const [defaultMsg, setDefaultMsg] = useState<string>(DEFAULT_WA_MSG);
   const [saved, setSaved] = useState(false);
@@ -31,14 +35,8 @@ function WaTemplatesPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) { setIsAdmin(false); return; }
-      const { data: ok } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
-      setIsAdmin(!!ok);
-      setItems(loadTemplates());
-      setDefaultMsg(loadDefaultMsg());
-    })();
+    setItems(loadTemplates());
+    setDefaultMsg(loadDefaultMsg());
   }, []);
 
   function update(id: string, patch: Partial<WaTemplate>) {
@@ -96,32 +94,21 @@ function WaTemplatesPage() {
     }
   }
 
-  if (isAdmin === null) return <div className="min-h-screen bg-background"><SiteNav /><div className="p-20 text-center text-ink-mute">Checking access…</div></div>;
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-background">
-        <SiteNav />
-        <div className="mx-auto max-w-md p-16 text-center">
-          <p className="text-sm text-ink-mute">Admin only.</p>
-          <button onClick={() => navigate({ to: "/auth" })} className="mt-4 rounded-lg bg-brand-dark px-4 py-2 text-sm font-semibold text-white">Sign in</button>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-background">
-      <SiteNav />
-      <section className="mx-auto max-w-4xl px-6 py-10 lg:px-8">
-        <Link to="/admin" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
-          <ArrowLeft className="size-3.5" /> Back to Admin
-        </Link>
-        <h1 className="mt-2 text-3xl font-extrabold text-brand-dark">WhatsApp Templates</h1>
-        <p className="mt-1 text-sm text-ink-mute">
-          Templates aur default message customer ke browser me localStorage se load hote hain. Yahan se add / edit / delete karein — WhatsApp FAB popup me turant show honge.
-        </p>
-
-        <div className="mt-6 rounded-2xl border border-hairline bg-white p-5">
+    <AdminShell
+      title="WhatsApp templates"
+      subtitle="Quick replies and the default chat message shown in the WhatsApp popup"
+      capability="whatsapp"
+      actions={
+        <>
+          <ShellButton onClick={doExport}><Download className="size-4" aria-hidden="true" /> Export</ShellButton>
+          <ShellButton onClick={() => fileRef.current?.click()}><Upload className="size-4" aria-hidden="true" /> Import</ShellButton>
+          <ShellButton variant="solid" onClick={persist}><Save className="size-4" aria-hidden="true" /> {saved ? "Saved" : "Save changes"}</ShellButton>
+        </>
+      }
+    >
+      <div className="space-y-6">
+        <div className="rounded-2xl border border-hairline bg-white p-5">
           <div className="text-xs font-bold uppercase tracking-wide text-ink-mute">Default message</div>
           <textarea
             value={defaultMsg}
@@ -136,7 +123,7 @@ function WaTemplatesPage() {
           </div>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-hairline bg-white p-5">
+        <div className="rounded-2xl border border-hairline bg-white p-5">
           <div className="flex items-center justify-between">
             <div className="text-xs font-bold uppercase tracking-wide text-ink-mute">Quick templates ({items.length})</div>
             <button onClick={add} className="inline-flex items-center gap-1 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand">
@@ -179,7 +166,7 @@ function WaTemplatesPage() {
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={resetAll} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
               <RotateCcw className="size-4" /> Reset defaults
@@ -197,8 +184,7 @@ function WaTemplatesPage() {
             <Save className="size-4" /> {saved ? "Saved ✓" : "Save changes"}
           </button>
         </div>
-      </section>
-      <SiteFooter />
-    </div>
+      </div>
+    </AdminShell>
   );
 }

@@ -1,12 +1,18 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { SiteNav, SiteFooter } from "@/components/site-nav";
+import { AdminShell, ShellButton } from "@/components/admin-shell";
 import { clearEvents, loadEvents, type TrackedEvent, type EventType } from "@/lib/analytics-track";
-import { ArrowLeft, Trash2, RefreshCw, MessageCircle, Bot, Send, Sparkles } from "lucide-react";
+import { Trash2, RefreshCw, MessageCircle, Bot, Send, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/insights")({
-  head: () => ({ meta: [{ title: "Insights — HyperHost Admin" }] }),
+  head: () => ({
+    meta: [
+      { title: "Insights — HyperHost Admin" },
+      { name: "description", content: "WhatsApp and HyperBot engagement analytics for the HyperHost sales funnel." },
+      { property: "og:title", content: "Insights — HyperHost Admin" },
+      { property: "og:description", content: "WhatsApp and HyperBot engagement analytics for the HyperHost sales funnel." },
+    ],
+  }),
   component: InsightsPage,
 });
 
@@ -19,20 +25,10 @@ const TYPE_META: Record<EventType, { label: string; icon: React.ReactNode; color
 };
 
 function InsightsPage() {
-  const navigate = useNavigate();
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [events, setEvents] = useState<TrackedEvent[]>([]);
   const [filter, setFilter] = useState<EventType | "all">("all");
 
-  useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) { setIsAdmin(false); return; }
-      const { data: ok } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
-      setIsAdmin(!!ok);
-      if (ok) setEvents(loadEvents());
-    })();
-  }, []);
+  useEffect(() => { setEvents(loadEvents()); }, []);
 
   const stats = useMemo(() => {
     const c: Record<EventType, number> = { wa_open: 0, wa_template: 0, wa_send: 0, bot_open: 0, bot_recommend: 0 };
@@ -52,32 +48,22 @@ function InsightsPage() {
 
   const filtered = filter === "all" ? events : events.filter((e) => e.type === filter);
 
-  if (isAdmin === null) return <div className="min-h-screen bg-background"><SiteNav /><div className="p-20 text-center text-ink-mute">Checking access…</div></div>;
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-background">
-        <SiteNav />
-        <div className="mx-auto max-w-md p-16 text-center">
-          <p className="text-sm text-ink-mute">Admin only.</p>
-          <button onClick={() => navigate({ to: "/auth" })} className="mt-4 rounded-lg bg-brand-dark px-4 py-2 text-sm font-semibold text-white">Sign in</button>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-background">
-      <SiteNav />
-      <section className="mx-auto max-w-5xl px-6 py-10 lg:px-8">
-        <Link to="/admin" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
-          <ArrowLeft className="size-3.5" /> Back to Admin
-        </Link>
-        <h1 className="mt-2 text-3xl font-extrabold text-brand-dark">Support Insights</h1>
-        <p className="mt-1 text-sm text-ink-mute">
-          Local-browser events: WhatsApp template clicks aur HyperBot recommendation stats. Data har device par apna hai (localStorage) — cross-device aggregation ke liye Cloud tracking baad me add ki ja sakti hai.
-        </p>
-
-        <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <AdminShell
+      title="Insights"
+      subtitle="WhatsApp and HyperBot engagement, collected on this device"
+      capability="insights"
+      actions={
+        <>
+          <ShellButton onClick={() => setEvents(loadEvents())}><RefreshCw className="size-4" aria-hidden="true" /> Refresh</ShellButton>
+          <ShellButton onClick={() => { if (confirm("Clear all local events?")) { clearEvents(); setEvents([]); } }}>
+            <Trash2 className="size-4" aria-hidden="true" /> Clear
+          </ShellButton>
+        </>
+      }
+    >
+      <div className="space-y-6">
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <StatCard label="WA opens" value={stats.c.wa_open} tone="emerald" />
           <StatCard label="Template clicks" value={stats.c.wa_template} tone="emerald" />
           <StatCard label="WA sends" value={stats.c.wa_send} tone="emerald" />
@@ -85,12 +71,12 @@ function InsightsPage() {
           <StatCard label="Bot recs" value={stats.c.bot_recommend} tone="violet" />
         </div>
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           <BreakdownCard title="Top WhatsApp templates" empty="Koi template click abhi tak nahi." rows={stats.templates} />
           <BreakdownCard title="Top HyperBot recommendations" empty="HyperBot ne abhi tak koi plan recommend nahi kiya." rows={stats.plans} />
         </div>
 
-        <div className="mt-8 rounded-2xl border border-hairline bg-white">
+        <div className="rounded-2xl border border-hairline bg-white">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-4 py-3">
             <div className="flex flex-wrap items-center gap-1.5">
               <FilterChip active={filter === "all"} onClick={() => setFilter("all")}>All ({events.length})</FilterChip>
@@ -98,17 +84,7 @@ function InsightsPage() {
                 <FilterChip key={k} active={filter === k} onClick={() => setFilter(k)}>{TYPE_META[k].label}</FilterChip>
               ))}
             </div>
-            <div className="flex items-center gap-2">
-              <button onClick={() => setEvents(loadEvents())} className="inline-flex items-center gap-1 rounded-lg border border-hairline px-2.5 py-1.5 text-xs font-semibold hover:bg-surface-muted">
-                <RefreshCw className="size-3.5" /> Refresh
-              </button>
-              <button
-                onClick={() => { if (confirm("Clear all local events?")) { clearEvents(); setEvents([]); } }}
-                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
-              >
-                <Trash2 className="size-3.5" /> Clear
-              </button>
-            </div>
+            <span className="text-[11px] font-semibold text-ink-mute">{filtered.length} shown</span>
           </div>
           <div className="max-h-[26rem] divide-y divide-hairline overflow-y-auto">
             {filtered.length === 0 && (
@@ -139,9 +115,8 @@ function InsightsPage() {
             })}
           </div>
         </div>
-      </section>
-      <SiteFooter />
-    </div>
+      </div>
+    </AdminShell>
   );
 }
 

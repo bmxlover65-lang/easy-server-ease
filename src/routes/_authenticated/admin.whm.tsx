@@ -29,7 +29,6 @@ function WhmAdmin() {
   const saveCfg = useServerFn(whmSaveConfig);
   const testCfg = useServerFn(whmTestConnection);
 
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [host, setHost] = useState("");
   const [port, setPort] = useState("2087");
   const [user, setUser] = useState("root");
@@ -43,11 +42,6 @@ function WhmAdmin() {
 
   useEffect(() => {
     (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) { setIsAdmin(false); return; }
-      const { data: ok } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
-      setIsAdmin(!!ok);
-      if (!ok) return;
       try {
         const c = await getCfg({});
         setHost(c.host); setPort(c.port); setUser(c.user);
@@ -56,9 +50,6 @@ function WhmAdmin() {
     })();
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, []);
-
-  if (isAdmin === null) return <Frame><div className="p-12 text-center text-ink-mute">Checking access…</div></Frame>;
-  if (!isAdmin) return <Frame><div className="p-12 text-center text-ink-mute">Admins only.</div></Frame>;
 
   async function onSave() {
     setBusy("save"); setErr(null); setMsg(null);
@@ -209,7 +200,7 @@ function F({ label, icon, full, children }: { label: string; icon?: React.ReactN
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <AdminShell title="WHM server" subtitle="Hostname, API token and one-click cPanel provisioning">
+    <AdminShell title="WHM server" subtitle="Hostname, API token and one-click cPanel provisioning" capability="whm">
       <div className="max-w-4xl">{children}</div>
     </AdminShell>
   );

@@ -186,11 +186,12 @@ export async function cpanelUapi<T = any>(
   return (result?.data ?? result) as T;
 }
 
-/** Throws unless the caller has the admin role (uses the caller's RLS-scoped client). */
+/** Throws unless the caller's staff role includes WHM access (uses the caller's RLS-scoped client). */
 export async function assertAdmin(context: any) {
-  const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-  if (!isAdmin) throw new Error("Forbidden: admin only");
+  const { assertCapability } = await import("@/lib/admin-roles");
+  await assertCapability(context.supabase, context.userId, "whm");
 }
+
 
 /** Whitelisted, read-only cPanel UAPI calls the customer panel is allowed to run. */
 export const CPANEL_TOOLS = {
