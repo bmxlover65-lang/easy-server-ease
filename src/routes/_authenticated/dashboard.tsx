@@ -532,6 +532,9 @@ function Dashboard() {
               </div>
             )}
 
+            <AccountSecurity />
+
+          </div>
 
           </div>
         </div>
