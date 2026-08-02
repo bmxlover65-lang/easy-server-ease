@@ -118,16 +118,25 @@ function AdminConsole() {
     finally { setBusyId(null); }
   }
 
-  if (isAdmin === null) return <div className="min-h-screen bg-background"><SiteNav /><div className="p-20 text-center text-ink-mute">Checking access…</div></div>;
+  if (isAdmin === null) return <div className="grid min-h-dvh place-items-center bg-surface-muted/40 text-sm text-ink-mute">Checking access…</div>;
   if (!isAdmin) return <NotAdmin email={email} onOut={signOut} />;
 
-  const filtered = (orders ?? []).filter((o) => {
-    if (tab === "review") return o.status === "payment_review";
-    if (tab === "active") return o.status === "active";
-    if (tab === "pending") return o.status === "pending_payment";
-    if (tab === "all") return true;
-    return false;
-  });
+  const needle = query.trim().toLowerCase();
+  const filtered = (orders ?? [])
+    .filter((o) => {
+      if (tab === "review") return o.status === "payment_review";
+      if (tab === "active") return o.status === "active";
+      if (tab === "pending") return o.status === "pending_payment";
+      if (tab === "all") return true;
+      return false;
+    })
+    .filter((o) => {
+      if (!needle) return true;
+      const plan = getPlan(o.plan_id);
+      return [o.id, o.domain ?? "", plan?.name ?? "", o.billing?.email ?? "", o.billing?.fullName ?? "", o.billing?.whatsapp ?? ""]
+        .join(" ").toLowerCase().includes(needle);
+    });
+
   const counts = {
     review: (orders ?? []).filter((o) => o.status === "payment_review").length,
     active: (orders ?? []).filter((o) => o.status === "active").length,
@@ -138,87 +147,78 @@ function AdminConsole() {
   const revenue = (orders ?? []).filter((o) => o.status === "active").reduce((s, o) => s + (o.amount_inr ?? 0), 0);
 
   return (
-    <div className="min-h-screen bg-background">
-      <SiteNav />
-      <section className="mx-auto max-w-6xl px-6 py-10 lg:px-8">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-brand">
-              <ShieldCheck className="size-4" /> Admin Console
-            </div>
-            <h1 className="mt-1 text-3xl font-extrabold text-brand-dark">HyperHost Operations</h1>
-            <p className="mt-1 text-sm text-ink-mute">Signed in as <strong>{email}</strong> · Total revenue <strong>{inr(revenue)}</strong></p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link to="/admin/plans" className="inline-flex items-center gap-1 rounded-lg border border-brand/40 bg-brand/5 px-3 py-2 text-sm font-semibold text-brand-dark hover:bg-brand/10">
-              📦 Plan Catalog
-            </Link>
-            <Link to="/admin/settings" className="inline-flex items-center gap-1 rounded-lg border border-brand/40 bg-brand/5 px-3 py-2 text-sm font-semibold text-brand-dark hover:bg-brand/10">
-              💳 Gateway
-            </Link>
-            <Link to="/insights" className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
-              Insights
-            </Link>
-            <Link to="/plan-rules" className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
-              Plan Rules
-            </Link>
-            <Link to="/wa-templates" className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
-              WhatsApp
-            </Link>
-            <WhmHealthBadge />
-            <button onClick={load} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
-              <RefreshCw className="size-4" /> Refresh
-            </button>
-            <button onClick={signOut} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
-              <LogOut className="size-4" /> Sign out
-            </button>
-          </div>
+    <AdminShell
+      title="Operations"
+      subtitle={<>Signed in as {email} · Lifetime revenue {inr(revenue)}</>}
+      actions={
+        <>
+          <WhmHealthBadge />
+          <ShellButton onClick={load}>
+            <RefreshCw className="size-4" aria-hidden="true" /> Refresh
+          </ShellButton>
+          <ShellButton variant="solid" onClick={signOut}>
+            <LogOut className="size-4" aria-hidden="true" /> Sign out
+          </ShellButton>
+        </>
+      }
+    >
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi icon={<TrendingUp className="size-4" />} label="Lifetime revenue" value={inr(revenue)} sub={`${counts.active} active services`} accent="green" />
+        <Kpi icon={<UsersIcon className="size-4" />} label="Customers" value={String(counts.users)} sub={`${counts.all} orders placed`} accent="violet" />
+        <Kpi icon={<Clock className="size-4" />} label="Awaiting action" value={String(counts.review + counts.pending)} sub={`${counts.review} to verify · ${counts.pending} unpaid`} accent="amber" />
+        <Kpi icon={<Package className="size-4" />} label="Avg. order value" value={inr(counts.active ? Math.round(revenue / counts.active) : 0)} sub="across active services" accent="brand" />
+      </div>
+
+      <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div role="tablist" aria-label="Order buckets" className="flex flex-wrap gap-2">
+          <TabPill active={tab === "review"} onClick={() => setTab("review")} label="Verify payment" count={counts.review} accent="amber" />
+          <TabPill active={tab === "pending"} onClick={() => setTab("pending")} label="Pending pay" count={counts.pending} accent="slate" />
+          <TabPill active={tab === "active"} onClick={() => setTab("active")} label="Active" count={counts.active} accent="green" />
+          <TabPill active={tab === "all"} onClick={() => setTab("all")} label="All orders" count={counts.all} accent="brand" />
+          <TabPill active={tab === "users"} onClick={() => setTab("users")} label="Customers" count={counts.users} accent="violet" />
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Kpi icon={<TrendingUp className="size-4" />} label="Lifetime revenue" value={inr(revenue)} sub={`${counts.active} active services`} accent="green" />
-          <Kpi icon={<UsersIcon className="size-4" />} label="Customers" value={String(counts.users)} sub={`${counts.all} orders placed`} accent="violet" />
-          <Kpi icon={<Clock className="size-4" />} label="Awaiting action" value={String(counts.review + counts.pending)} sub={`${counts.review} to verify · ${counts.pending} unpaid`} accent="amber" />
-          <Kpi icon={<Package className="size-4" />} label="Avg. order value" value={inr(counts.active ? Math.round(revenue / counts.active) : 0)} sub="across active services" accent="brand" />
-        </div>
-
-        <div className="mt-4 grid gap-3 md:grid-cols-5">
-          <TabCard active={tab === "review"} onClick={() => setTab("review")} label="Verify Payment" count={counts.review} accent="amber" />
-          <TabCard active={tab === "pending"} onClick={() => setTab("pending")} label="Pending Pay" count={counts.pending} accent="slate" />
-          <TabCard active={tab === "active"} onClick={() => setTab("active")} label="Active" count={counts.active} accent="green" />
-          <TabCard active={tab === "all"} onClick={() => setTab("all")} label="All Orders" count={counts.all} accent="brand" />
-          <TabCard active={tab === "users"} onClick={() => setTab("users")} label="Users" count={counts.users} accent="violet" />
-        </div>
-
-        {tab === "users" ? (
-          <UsersTab users={users} orders={orders ?? []} expandedUser={expandedUser} setExpandedUser={setExpandedUser} />
-        ) : (
-          <div className="mt-6 space-y-3">
-            {orders === null && <div className="text-sm text-ink-mute">Loading…</div>}
-            {orders && filtered.length === 0 && (
-              <div className="rounded-xl border border-dashed border-hairline bg-white p-10 text-center text-sm text-ink-mute">
-                No orders in this bucket.
-              </div>
-            )}
-            {filtered.map((o) => (
-              <OrderRow
-                key={o.id}
-                order={o}
-                existingCred={credByOrder[o.id]}
-                expanded={expanded === o.id}
-                onToggle={() => setExpanded(expanded === o.id ? null : o.id)}
-                busy={busyId === o.id}
-                onApprove={(creds) => doApprove(o.id, creds)}
-                onUpdate={(creds) => doUpdateCreds(o.id, creds)}
-                onReject={() => doReject(o.id)}
-                onReload={load}
-              />
-            ))}
+        {tab !== "users" && (
+          <div className="relative w-full lg:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-mute" aria-hidden="true" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search order ID, domain, plan or customer…"
+              aria-label="Search orders"
+              className="min-h-11 w-full rounded-xl border border-hairline bg-white pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus:border-brand"
+            />
           </div>
         )}
-      </section>
-      <SiteFooter />
-    </div>
+      </div>
+
+      {tab === "users" ? (
+        <UsersTab users={users} orders={orders ?? []} expandedUser={expandedUser} setExpandedUser={setExpandedUser} />
+      ) : (
+        <div className="mt-5 space-y-3">
+          {orders === null && <div className="text-sm text-ink-mute">Loading…</div>}
+          {orders && filtered.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-hairline bg-white p-10 text-center text-sm text-ink-mute">
+              {needle ? `No orders match “${query}”.` : "No orders in this bucket."}
+            </div>
+          )}
+          {filtered.map((o) => (
+            <OrderRow
+              key={o.id}
+              order={o}
+              existingCred={credByOrder[o.id]}
+              expanded={expanded === o.id}
+              onToggle={() => setExpanded(expanded === o.id ? null : o.id)}
+              busy={busyId === o.id}
+              onApprove={(creds) => doApprove(o.id, creds)}
+              onUpdate={(creds) => doUpdateCreds(o.id, creds)}
+              onReject={() => doReject(o.id)}
+              onReload={load}
+            />
+          ))}
+        </div>
+      )}
+    </AdminShell>
   );
 }
 
