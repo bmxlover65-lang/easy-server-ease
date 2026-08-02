@@ -36,6 +36,7 @@ import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin.customers'
 import { Route as ApiPublicVerifyOrderIdRouteImport } from './routes/api/public/verify.$orderId'
 import { Route as AuthenticatedOrdersOrderIdReceiptRouteImport } from './routes/_authenticated/orders.$orderId.receipt'
+import { Route as AuthenticatedAdminCustomersUserIdRouteImport } from './routes/_authenticated/admin.customers.$userId'
 
 const VpsRoute = VpsRouteImport.update({
   id: '/vps',
@@ -178,6 +179,12 @@ const AuthenticatedOrdersOrderIdReceiptRoute =
     path: '/receipt',
     getParentRoute: () => AuthenticatedOrdersOrderIdRoute,
   } as any)
+const AuthenticatedAdminCustomersUserIdRoute =
+  AuthenticatedAdminCustomersUserIdRouteImport.update({
+    id: '/$userId',
+    path: '/$userId',
+    getParentRoute: () => AuthenticatedAdminCustomersRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -196,7 +203,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/verify/$orderId': typeof VerifyOrderIdRoute
-  '/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/admin/customers': typeof AuthenticatedAdminCustomersRouteWithChildren
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
@@ -204,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
   '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
+  '/admin/customers/$userId': typeof AuthenticatedAdminCustomersUserIdRoute
   '/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
   '/api/public/verify/$orderId': typeof ApiPublicVerifyOrderIdRoute
 }
@@ -224,7 +232,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/verify/$orderId': typeof VerifyOrderIdRoute
-  '/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/admin/customers': typeof AuthenticatedAdminCustomersRouteWithChildren
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
@@ -232,6 +240,7 @@ export interface FileRoutesByTo {
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
   '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
+  '/admin/customers/$userId': typeof AuthenticatedAdminCustomersUserIdRoute
   '/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
   '/api/public/verify/$orderId': typeof ApiPublicVerifyOrderIdRoute
 }
@@ -254,7 +263,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/verify/$orderId': typeof VerifyOrderIdRoute
-  '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRouteWithChildren
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/whm': typeof AuthenticatedAdminWhmRoute
@@ -262,6 +271,7 @@ export interface FileRoutesById {
   '/_authenticated/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
   '/_authenticated/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
+  '/_authenticated/admin/customers/$userId': typeof AuthenticatedAdminCustomersUserIdRoute
   '/_authenticated/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
   '/api/public/verify/$orderId': typeof ApiPublicVerifyOrderIdRoute
 }
@@ -292,6 +302,7 @@ export interface FileRouteTypes {
     | '/pay/$orderId'
     | '/services/$orderId'
     | '/api/public/hyperpay-webhook'
+    | '/admin/customers/$userId'
     | '/orders/$orderId/receipt'
     | '/api/public/verify/$orderId'
   fileRoutesByTo: FileRoutesByTo
@@ -320,6 +331,7 @@ export interface FileRouteTypes {
     | '/pay/$orderId'
     | '/services/$orderId'
     | '/api/public/hyperpay-webhook'
+    | '/admin/customers/$userId'
     | '/orders/$orderId/receipt'
     | '/api/public/verify/$orderId'
   id:
@@ -349,6 +361,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pay/$orderId'
     | '/_authenticated/services/$orderId'
     | '/api/public/hyperpay-webhook'
+    | '/_authenticated/admin/customers/$userId'
     | '/_authenticated/orders/$orderId/receipt'
     | '/api/public/verify/$orderId'
   fileRoutesById: FileRoutesById
@@ -560,18 +573,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrdersOrderIdReceiptRouteImport
       parentRoute: typeof AuthenticatedOrdersOrderIdRoute
     }
+    '/_authenticated/admin/customers/$userId': {
+      id: '/_authenticated/admin/customers/$userId'
+      path: '/$userId'
+      fullPath: '/admin/customers/$userId'
+      preLoaderRoute: typeof AuthenticatedAdminCustomersUserIdRouteImport
+      parentRoute: typeof AuthenticatedAdminCustomersRoute
+    }
   }
 }
 
+interface AuthenticatedAdminCustomersRouteChildren {
+  AuthenticatedAdminCustomersUserIdRoute: typeof AuthenticatedAdminCustomersUserIdRoute
+}
+
+const AuthenticatedAdminCustomersRouteChildren: AuthenticatedAdminCustomersRouteChildren =
+  {
+    AuthenticatedAdminCustomersUserIdRoute:
+      AuthenticatedAdminCustomersUserIdRoute,
+  }
+
+const AuthenticatedAdminCustomersRouteWithChildren =
+  AuthenticatedAdminCustomersRoute._addFileChildren(
+    AuthenticatedAdminCustomersRouteChildren,
+  )
+
 interface AuthenticatedAdminRouteChildren {
-  AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
+  AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRouteWithChildren
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminWhmRoute: typeof AuthenticatedAdminWhmRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
-  AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
+  AuthenticatedAdminCustomersRoute:
+    AuthenticatedAdminCustomersRouteWithChildren,
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminWhmRoute: AuthenticatedAdminWhmRoute,
