@@ -597,33 +597,39 @@ function Field({ label, icon, value, onChange, multiline }: { label: string; ico
 
 function NotAdmin({ email, onOut }: { email: string; onOut: () => void }) {
   return (
-    <div className="min-h-screen bg-background">
-      <SiteNav />
-      <div className="mx-auto max-w-md px-6 py-20 text-center">
-        <ShieldCheck className="mx-auto size-12 text-brand/30" />
+    <div className="grid min-h-dvh place-items-center bg-surface-muted/40 px-6">
+      <div className="w-full max-w-md rounded-2xl border border-hairline bg-white p-8 text-center">
+        <ShieldCheck className="mx-auto size-12 text-brand/30" aria-hidden="true" />
         <h1 className="mt-4 text-2xl font-extrabold text-brand-dark">Admin access required</h1>
         <p className="mt-2 text-sm text-ink-mute">You're signed in as <strong>{email || "guest"}</strong>. This account does not have admin privileges.</p>
-        <div className="mt-6 flex justify-center gap-2">
-          <button onClick={onOut} className="rounded-lg border border-hairline bg-white px-4 py-2 text-sm font-semibold hover:bg-surface-muted">Sign out</button>
-          <Link to="/auth" className="rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white hover:bg-brand">Sign in</Link>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <button onClick={onOut} className="min-h-11 rounded-xl border border-hairline bg-white px-4 text-sm font-semibold hover:bg-surface-muted">Sign out</button>
+          <Link to="/dashboard" className="inline-flex min-h-11 items-center rounded-xl bg-brand-dark px-4 text-sm font-bold text-white hover:bg-brand">Go to dashboard</Link>
         </div>
       </div>
     </div>
   );
 }
 
-function TabCard({ active, onClick, label, count, accent }: { active: boolean; onClick: () => void; label: string; count: number; accent: "amber" | "slate" | "green" | "brand" | "violet" }) {
+function TabPill({ active, onClick, label, count, accent }: { active: boolean; onClick: () => void; label: string; count: number; accent: "amber" | "slate" | "green" | "brand" | "violet" }) {
   const accentCls = {
-    amber: "border-amber-300 bg-amber-50 text-amber-800",
-    slate: "border-slate-300 bg-slate-50 text-slate-700",
-    green: "border-green-300 bg-green-50 text-green-800",
+    amber: "border-amber-300 bg-amber-50 text-amber-900",
+    slate: "border-slate-300 bg-slate-50 text-slate-800",
+    green: "border-green-300 bg-green-50 text-green-900",
     brand: "border-brand/40 bg-brand/5 text-brand-dark",
-    violet: "border-violet-300 bg-violet-50 text-violet-800",
+    violet: "border-violet-300 bg-violet-50 text-violet-900",
   }[accent];
   return (
-    <button onClick={onClick} className={`rounded-xl border-2 p-4 text-left transition ${active ? accentCls : "border-hairline bg-white text-ink-soft hover:border-brand/30"}`}>
-      <div className="text-xs font-semibold uppercase tracking-wide">{label}</div>
-      <div className="mt-1 text-3xl font-extrabold">{count}</div>
+    <button
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+        active ? accentCls : "border-hairline bg-white text-ink-soft hover:border-brand/30"
+      }`}
+    >
+      {label}
+      <span className={`rounded-md px-1.5 py-0.5 text-xs font-bold ${active ? "bg-white/70" : "bg-surface-muted"}`}>{count}</span>
     </button>
   );
 }
