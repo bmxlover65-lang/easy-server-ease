@@ -175,7 +175,14 @@ function AdminConsole() {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-3 md:grid-cols-5">
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Kpi icon={<TrendingUp className="size-4" />} label="Lifetime revenue" value={inr(revenue)} sub={`${counts.active} active services`} accent="green" />
+          <Kpi icon={<UsersIcon className="size-4" />} label="Customers" value={String(counts.users)} sub={`${counts.all} orders placed`} accent="violet" />
+          <Kpi icon={<Clock className="size-4" />} label="Awaiting action" value={String(counts.review + counts.pending)} sub={`${counts.review} to verify · ${counts.pending} unpaid`} accent="amber" />
+          <Kpi icon={<Package className="size-4" />} label="Avg. order value" value={inr(counts.active ? Math.round(revenue / counts.active) : 0)} sub="across active services" accent="brand" />
+        </div>
+
+        <div className="mt-4 grid gap-3 md:grid-cols-5">
           <TabCard active={tab === "review"} onClick={() => setTab("review")} label="Verify Payment" count={counts.review} accent="amber" />
           <TabCard active={tab === "pending"} onClick={() => setTab("pending")} label="Pending Pay" count={counts.pending} accent="slate" />
           <TabCard active={tab === "active"} onClick={() => setTab("active")} label="Active" count={counts.active} accent="green" />
@@ -617,6 +624,22 @@ function TabCard({ active, onClick, label, count, accent }: { active: boolean; o
       <div className="text-xs font-semibold uppercase tracking-wide">{label}</div>
       <div className="mt-1 text-3xl font-extrabold">{count}</div>
     </button>
+  );
+}
+
+function Kpi({ icon, label, value, sub, accent }: { icon: React.ReactNode; label: string; value: string; sub: string; accent: "green" | "violet" | "amber" | "brand" }) {
+  const cls = {
+    green: "from-emerald-500/10 to-emerald-500/0 text-emerald-700",
+    violet: "from-violet-500/10 to-violet-500/0 text-violet-700",
+    amber: "from-amber-500/10 to-amber-500/0 text-amber-700",
+    brand: "from-brand/10 to-brand/0 text-brand-dark",
+  }[accent];
+  return (
+    <div className={`rounded-2xl border border-hairline bg-gradient-to-br ${cls} bg-white p-4`}>
+      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide">{icon}{label}</div>
+      <div className="mt-1.5 text-2xl font-extrabold text-brand-dark">{value}</div>
+      <div className="mt-0.5 text-[11px] text-ink-mute">{sub}</div>
+    </div>
   );
 }
 
