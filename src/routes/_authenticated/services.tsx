@@ -364,7 +364,11 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
           <SpecCell icon={<HardDrive className="size-3.5" />} label="Storage" value={plan?.specs.storageGb ? `${plan.specs.storageGb} GB` : "—"} />
           <SpecCell icon={<Server className="size-3.5" />} label="Panel / Region" value={plan?.specs.panel ?? plan?.specs.location ?? "—"} last />
         </div>
+
+        {/* Inline full details — everything the order page shows, right here */}
+        {showFull && <FullDetails order={order} period={period} />}
       </div>
+
 
       {/* Server status */}
       {isActive && (
