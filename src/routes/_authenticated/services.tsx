@@ -375,14 +375,8 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
       </div>
 
 
-      {/* Server status */}
-      {isActive && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <StatusTile icon={<Activity className="size-4" />} label="Server status" value="Online" tone="emerald" pulse />
-          <StatusTile icon={<Gauge className="size-4" />} label="Uptime (30d)" value="99.99%" tone="sky" />
-          <StatusTile icon={<Network className="size-4" />} label="Network" value="1 Gbps" tone="violet" />
-        </div>
-      )}
+      {/* Server status — live probe */}
+      {isActive && <LiveStatus order={order} cred={cred} period={period} />}
 
       {/* Access info — locked once the paid period ends */}
       {isActive && cred ? (
