@@ -17,6 +17,7 @@ import { Route as DnsGuideRouteImport } from './routes/dns-guide'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as VerifyOrderIdRouteImport } from './routes/verify.$orderId'
 import { Route as CheckoutPlanIdRouteImport } from './routes/checkout.$planId'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AuthenticatedWaTemplatesRouteImport } from './routes/_authenticated/wa-templates'
@@ -72,6 +73,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyOrderIdRoute = VerifyOrderIdRouteImport.update({
+  id: '/verify/$orderId',
+  path: '/verify/$orderId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckoutPlanIdRoute = CheckoutPlanIdRouteImport.update({
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
+  '/verify/$orderId': typeof VerifyOrderIdRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
@@ -208,6 +215,7 @@ export interface FileRoutesByTo {
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
+  '/verify/$orderId': typeof VerifyOrderIdRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
@@ -236,6 +244,7 @@ export interface FileRoutesById {
   '/_authenticated/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
+  '/verify/$orderId': typeof VerifyOrderIdRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/whm': typeof AuthenticatedAdminWhmRoute
@@ -264,6 +273,7 @@ export interface FileRouteTypes {
     | '/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
+    | '/verify/$orderId'
     | '/admin/plans'
     | '/admin/settings'
     | '/admin/whm'
@@ -290,6 +300,7 @@ export interface FileRouteTypes {
     | '/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
+    | '/verify/$orderId'
     | '/admin/plans'
     | '/admin/settings'
     | '/admin/whm'
@@ -317,6 +328,7 @@ export interface FileRouteTypes {
     | '/_authenticated/wa-templates'
     | '/api/chat'
     | '/checkout/$planId'
+    | '/verify/$orderId'
     | '/_authenticated/admin/plans'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/whm'
@@ -339,6 +351,7 @@ export interface RootRouteChildren {
   VpsRoute: typeof VpsRoute
   ApiChatRoute: typeof ApiChatRoute
   CheckoutPlanIdRoute: typeof CheckoutPlanIdRoute
+  VerifyOrderIdRoute: typeof VerifyOrderIdRoute
   ApiPublicHyperpayWebhookRoute: typeof ApiPublicHyperpayWebhookRoute
   ApiPublicVerifyOrderIdRoute: typeof ApiPublicVerifyOrderIdRoute
 }
@@ -399,6 +412,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify/$orderId': {
+      id: '/verify/$orderId'
+      path: '/verify/$orderId'
+      fullPath: '/verify/$orderId'
+      preLoaderRoute: typeof VerifyOrderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkout/$planId': {
@@ -602,6 +622,7 @@ const rootRouteChildren: RootRouteChildren = {
   VpsRoute: VpsRoute,
   ApiChatRoute: ApiChatRoute,
   CheckoutPlanIdRoute: CheckoutPlanIdRoute,
+  VerifyOrderIdRoute: VerifyOrderIdRoute,
   ApiPublicHyperpayWebhookRoute: ApiPublicHyperpayWebhookRoute,
   ApiPublicVerifyOrderIdRoute: ApiPublicVerifyOrderIdRoute,
 }
