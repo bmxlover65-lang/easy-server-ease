@@ -60,9 +60,23 @@ function Dashboard() {
         .from("orders")
         .select("id, plan_id, status, amount_inr, billing, domain, created_at, activated_at")
         .order("created_at", { ascending: false });
-      setOrders((data as Order[]) ?? []);
+      const list = (data as Order[]) ?? [];
+      setOrders(list);
+
+      // Credentials for active services power the IP / panel shortcuts in each row.
+      const activeIds = list.filter((o) => o.status === "active").map((o) => o.id);
+      if (activeIds.length) {
+        const { data: cs } = await supabase
+          .from("credentials")
+          .select("order_id, login_url, username, server_ip")
+          .in("order_id", activeIds);
+        const map: Record<string, any> = {};
+        (cs ?? []).forEach((c: any) => { map[c.order_id] = c; });
+        setCreds(map);
+      }
     })();
   }, []);
+
 
   async function signOut() {
     await supabase.auth.signOut();
