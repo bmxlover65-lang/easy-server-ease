@@ -166,6 +166,10 @@ export function CpanelPanel({ orderId, loginUrl }: { orderId: string; loginUrl: 
             <p className="mt-3 text-[11px] text-ink-mute">Opens cPanel in a new tab with a secure single sign-on session — no password needed.</p>
           </div>
 
+          {/* Live tools — data pulled straight from the server API */}
+          <LiveTools orderId={orderId} onOpen={openCpanel} />
+
+
           {/* Account details */}
           <div className="rounded-2xl border border-hairline bg-white p-5">
             <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink-mute">
