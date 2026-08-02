@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan } from "@/lib/plans";
+import { validatePromo } from "@/lib/promo.functions";
 import { createOrder, CYCLE_META, cycleTotal, cycleOriginal, type BillingCycle } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowRight, Check, ChevronLeft, Loader2, Search, ShoppingCart, Tag, Trash2, CreditCard, Globe2, AlertCircle, RefreshCw, Pencil, MapPin } from "lucide-react";
@@ -51,6 +52,7 @@ function CheckoutPage() {
   const plan = getPlan(planId);
   const navigate = useNavigate();
   const create = useServerFn(createOrder);
+  const checkPromo = useServerFn(validatePromo);
 
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [step, setStep] = useState<Step>(1);
