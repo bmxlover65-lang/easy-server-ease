@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_authenticated/admin")({
+export const Route = createFileRoute("/_authenticated/admin/")({
   head: () => ({ meta: [{ title: "Admin Console — HyperHost" }] }),
   component: AdminConsole,
 });
@@ -48,7 +48,6 @@ function AdminConsole() {
   const updateCreds = useServerFn(adminUpdateCredentials);
   const listUsers = useServerFn(adminListUsers);
 
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [email, setEmail] = useState("");
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [credByOrder, setCredByOrder] = useState<Record<string, any>>({});
@@ -75,10 +74,8 @@ function AdminConsole() {
     (async () => {
       const { data: u } = await supabase.auth.getUser();
       setEmail(u.user?.email ?? "");
-      if (!u.user) { setIsAdmin(false); return; }
-      const { data: ok } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
-      setIsAdmin(!!ok);
-      if (ok) await load();
+      if (!u.user) return;
+      await load();
     })();
   }, [load]);
 
@@ -117,9 +114,6 @@ function AdminConsole() {
     finally { setBusyId(null); }
   }
 
-  if (isAdmin === null) return <div className="grid min-h-dvh place-items-center bg-surface-muted/40 text-sm text-ink-mute">Checking access…</div>;
-  if (!isAdmin) return <NotAdmin email={email} onOut={signOut} />;
-
   const needle = query.trim().toLowerCase();
   const filtered = (orders ?? [])
     .filter((o) => {
@@ -147,6 +141,7 @@ function AdminConsole() {
 
   return (
     <AdminShell
+      capability="operations"
       title="Operations"
       subtitle={<>Signed in as {email} · Lifetime revenue {inr(revenue)}</>}
       actions={
@@ -450,22 +445,6 @@ function Field({ label, icon, value, onChange, multiline }: { label: string; ico
         <input value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded-lg border border-hairline bg-white px-3 py-2 font-mono text-xs focus:border-brand focus:outline-none" />
       )}
     </label>
-  );
-}
-
-function NotAdmin({ email, onOut }: { email: string; onOut: () => void }) {
-  return (
-    <div className="grid min-h-dvh place-items-center bg-surface-muted/40 px-6">
-      <div className="w-full max-w-md rounded-2xl border border-hairline bg-white p-8 text-center">
-        <ShieldCheck className="mx-auto size-12 text-brand/30" aria-hidden="true" />
-        <h1 className="mt-4 text-2xl font-extrabold text-brand-dark">Admin access required</h1>
-        <p className="mt-2 text-sm text-ink-mute">You're signed in as <strong>{email || "guest"}</strong>. This account does not have admin privileges.</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button onClick={onOut} className="min-h-11 rounded-xl border border-hairline bg-white px-4 text-sm font-semibold hover:bg-surface-muted">Sign out</button>
-          <Link to="/dashboard" className="inline-flex min-h-11 items-center rounded-xl bg-brand-dark px-4 text-sm font-bold text-white hover:bg-brand">Go to dashboard</Link>
-        </div>
-      </div>
-    </div>
   );
 }
 

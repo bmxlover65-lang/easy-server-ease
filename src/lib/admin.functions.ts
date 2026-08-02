@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertCapability } from "@/lib/admin-roles";
 import { z } from "zod";
 
-async function assertAdmin(supabase: any, userId: string) {
-  const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  if (!data) throw new Error("Forbidden: admin only");
-}
+
+
+
 
 // ─────────── Plans CRUD ───────────
 const PlanSchema = z.object({
@@ -23,7 +23,7 @@ const PlanSchema = z.object({
 export const adminListPlans = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.supabase, context.userId);
+    await assertCapability(context.supabase, context.userId, "plans");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin.from("plans").select("*").order("sort_order").order("price_inr");
     if (error) throw new Error(error.message);
@@ -34,7 +34,7 @@ export const adminUpsertPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => PlanSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.supabase, context.userId);
+    await assertCapability(context.supabase, context.userId, "plans");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("plans").upsert(data);
     if (error) throw new Error(error.message);
@@ -45,7 +45,7 @@ export const adminDeletePlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().min(1) }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.supabase, context.userId);
+    await assertCapability(context.supabase, context.userId, "plans");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("plans").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
@@ -62,7 +62,7 @@ export const adminSaveSetting = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => SettingsSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.supabase, context.userId);
+    await assertCapability(context.supabase, context.userId, "gateway");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
       .from("site_settings")
@@ -100,7 +100,7 @@ export const adminResetUserPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ResetPasswordSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.supabase, context.userId);
+    await assertCapability(context.supabase, context.userId, "accounts");
     if (data.userId === context.userId) {
       throw new Error("Use your own account settings to change your admin password.");
     }
@@ -133,7 +133,7 @@ export const adminUpdateUserEmail = createServerFn({ method: "POST" })
     z.object({ userId: z.string().uuid(), email: z.string().email().max(200) }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.supabase, context.userId);
+    await assertCapability(context.supabase, context.userId, "accounts");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, {
@@ -160,7 +160,7 @@ export const adminAccountAudit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ limit: z.number().int().min(1).max(100).default(20) }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.supabase, context.userId);
+    await assertCapability(context.supabase, context.userId, "audit");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("audit_log")
@@ -170,4 +170,54 @@ export const adminAccountAudit = createServerFn({ method: "POST" })
       .limit(data.limit);
     if (error) throw new Error(error.message);
     return { entries: rows ?? [] };
+  });
+
+// ─────────── Staff roles (owner-only) ───────────
+
+/** Only a full admin/owner may read or change who is staff. */
+const RolesSchema = z.object({
+  userId: z.string().uuid(),
+  roles: z.array(z.enum(["admin", "support", "billing"])).max(3),
+});
+
+export const adminGetUserRoles = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Forbidden: owner only");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", data.userId);
+    if (error) throw new Error(error.message);
+    return { roles: (rows ?? []).map((r: any) => r.role as string) };
+  });
+
+export const adminSetUserRoles = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => RolesSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Forbidden: owner only");
+    if (data.userId === context.userId) throw new Error("You cannot change your own roles.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: delErr } = await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId);
+    if (delErr) throw new Error(delErr.message);
+    if (data.roles.length) {
+      const { error } = await supabaseAdmin
+        .from("user_roles")
+        .insert(data.roles.map((role) => ({ user_id: data.userId, role: role as any })));
+      if (error) throw new Error(error.message);
+    }
+
+    await supabaseAdmin.from("audit_log").insert({
+      order_id: null,
+      actor_id: context.userId,
+      actor_email: (context as any).claims?.email ?? null,
+      action: "staff_roles_updated",
+      category: "admin",
+      details: { target_user: data.userId, roles: data.roles },
+    });
+
+    return { ok: true, roles: data.roles };
   });

@@ -39,6 +39,7 @@ function AuditPage() {
 
   return (
     <AdminShell
+      capability="audit"
       title="Audit log"
       subtitle="Admin actions on customer accounts, newest first"
       actions={<ShellButton onClick={load}><RefreshCw className="size-4" aria-hidden="true" /> Refresh</ShellButton>}

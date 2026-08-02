@@ -37,7 +37,6 @@ const DEFAULT: Gateway = {
 function SettingsAdmin() {
   const save = useServerFn(adminSaveSetting);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [g, setG] = useState<Gateway>(DEFAULT);
   const [busy, setBusy] = useState(false);
@@ -48,18 +47,12 @@ function SettingsAdmin() {
   useEffect(() => {
     (async () => {
       const { data: u } = await supabase.auth.getUser();
-      if (!u.user) { setIsAdmin(false); return; }
+      if (!u.user) return;
       setEmail(u.user.email ?? null);
-      const { data: ok } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
-      setIsAdmin(!!ok);
-      if (!ok) return;
       const { data } = await supabase.from("site_settings").select("value").eq("key", "payment_gateway").maybeSingle();
       if (data?.value) setG({ ...DEFAULT, ...(data.value as Gateway), qrHistory: (data.value as Gateway).qrHistory ?? [] });
     })();
   }, []);
-
-  if (isAdmin === null) return <Frame><div className="p-12 text-center text-ink-mute">Checking access…</div></Frame>;
-  if (!isAdmin) return <Frame><div className="p-12 text-center text-ink-mute">Admins only.</div></Frame>;
 
   async function onFile(f: File | null) {
     if (!f) return;
@@ -241,7 +234,7 @@ function F({ label, full, children }: { label: string; full?: boolean; children:
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <AdminShell title="Payment gateway" subtitle="HyperPay UPI, QR code and bank details shown at checkout">
+    <AdminShell title="Payment gateway" subtitle="HyperPay UPI, QR code and bank details shown at checkout" capability="gateway">
       <div className="max-w-4xl">{children}</div>
     </AdminShell>
   );

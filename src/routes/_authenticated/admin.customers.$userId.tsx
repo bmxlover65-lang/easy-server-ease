@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { adminListUsers } from "@/lib/orders.functions";
 import { AdminShell, ShellButton } from "@/components/admin-shell";
 import { UserAccessPanel, type AdminUserRow } from "@/components/admin-user-access";
+import { StaffRolesPanel } from "@/components/admin-staff-roles";
+import { useAdminAccess } from "@/lib/use-admin-access";
 import { getPlan, inr } from "@/lib/plans";
 import {
   ArrowLeft, RefreshCw, Copy, Server, Globe, KeyRound, ExternalLink, Wallet, Package, Clock,
@@ -30,6 +32,7 @@ type Order = {
 
 function CustomerDetail() {
   const { userId } = Route.useParams();
+  const access = useAdminAccess();
   const listUsers = useServerFn(adminListUsers);
   const [user, setUser] = useState<AdminUserRow | null>(null);
   const [orders, setOrders] = useState<Order[] | null>(null);
@@ -64,6 +67,7 @@ function CustomerDetail() {
 
   return (
     <AdminShell
+      capability="customers"
       title={user ? (user.fullName || user.email) : "Customer"}
       subtitle={user ? <>{user.email} · <code className="font-mono">{user.id.slice(0, 8)}</code></> : "Loading…"}
       actions={
@@ -84,10 +88,20 @@ function CustomerDetail() {
         <Mini icon={<Clock className="size-4" />} label="Last sign-in" value={user?.lastSignInAt ? new Date(user.lastSignInAt).toLocaleDateString() : "Never"} />
       </div>
 
-      <h2 className="mt-8 text-sm font-extrabold uppercase tracking-wide text-brand">Login access</h2>
-      <div className="mt-3">
-        {user ? <UserAccessPanel user={user} /> : <div className="rounded-xl border border-hairline bg-white p-6 text-sm text-ink-mute">Loading account…</div>}
-      </div>
+      {access.can("accounts") && (
+        <>
+          <h2 className="mt-8 text-sm font-extrabold uppercase tracking-wide text-brand">Login access</h2>
+          <div className="mt-3">
+            {user ? <UserAccessPanel user={user} /> : <div className="rounded-xl border border-hairline bg-white p-6 text-sm text-ink-mute">Loading account…</div>}
+          </div>
+        </>
+      )}
+
+      {user && (
+        <div className="mt-6">
+          <StaffRolesPanel userId={user.id} email={user.email} />
+        </div>
+      )}
 
       <h2 className="mt-8 text-sm font-extrabold uppercase tracking-wide text-brand">Services & orders</h2>
       {orders === null && <p className="mt-3 text-sm text-ink-mute">Loading orders…</p>}
@@ -123,7 +137,11 @@ function CustomerDetail() {
                 </div>
               </div>
 
-              {c ? (
+              {c && !access.can("credentials") ? (
+                <p className="mt-3 rounded-lg bg-surface-muted p-3 text-xs text-ink-mute">
+                  Credentials are hidden — your role doesn't include credential access.
+                </p>
+              ) : c ? (
                 <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                   <CredCell icon={<ExternalLink className="size-3" />} label="Login URL" value={c.login_url ?? ""} />
                   <CredCell icon={<KeyRound className="size-3" />} label="Username" value={c.username ?? ""} />

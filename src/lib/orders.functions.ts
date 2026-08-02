@@ -3,6 +3,9 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { PLANS } from "./plans";
 
+import { assertCapability } from "@/lib/admin-roles";
+
+
 export type BillingCycle = "monthly" | "quarterly" | "semiannually" | "annually";
 
 export const CYCLE_META: Record<BillingCycle, { label: string; months: number; discount: number }> = {
@@ -207,8 +210,7 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => ApproveSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-    if (!isAdmin) throw new Error("Forbidden: admin only");
+    await assertCapability(supabase, userId, "operations");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -294,8 +296,7 @@ export const adminListUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-    if (!isAdmin) throw new Error("Forbidden: admin only");
+    await assertCapability(supabase, userId, "customers");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: authList, error: authErr } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
@@ -345,8 +346,7 @@ export const adminUpdateCredentials = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => UpdateCredsSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-    if (!isAdmin) throw new Error("Forbidden: admin only");
+    await assertCapability(supabase, userId, "credentials");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const c = data.credentials;
@@ -388,8 +388,7 @@ export const adminRejectOrder = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ orderId: z.string().uuid(), reason: z.string().max(300).optional() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-    if (!isAdmin) throw new Error("Forbidden: admin only");
+    await assertCapability(supabase, userId, "operations");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: order } = await supabaseAdmin.from("orders").select("id, billing").eq("id", data.orderId).maybeSingle();

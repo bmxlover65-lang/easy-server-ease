@@ -28,7 +28,6 @@ function PlansAdmin() {
   const list = useServerFn(adminListPlans);
   const upsert = useServerFn(adminUpsertPlan);
   const del = useServerFn(adminDeletePlan);
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [plans, setPlans] = useState<PlanRow[] | null>(null);
   const [editing, setEditing] = useState<PlanRow | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,18 +39,7 @@ function PlansAdmin() {
     catch (e) { setErr(e instanceof Error ? e.message : "Load failed"); }
   }, [list]);
 
-  useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) { setIsAdmin(false); return; }
-      const { data: ok } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
-      setIsAdmin(!!ok);
-      if (ok) await load();
-    })();
-  }, [load]);
-
-  if (isAdmin === null) return <Frame><div className="p-12 text-center text-ink-mute">Checking access…</div></Frame>;
-  if (!isAdmin) return <Frame><div className="p-12 text-center text-ink-mute">Admins only.</div></Frame>;
+  useEffect(() => { void load(); }, [load]);
 
   async function save() {
     if (!editing) return;
@@ -230,7 +218,7 @@ function F({ label, full, children }: { label: string; full?: boolean; children:
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <AdminShell title="Plan catalog" subtitle="Create, price and publish hosting & VPS plans">
+    <AdminShell title="Plan catalog" subtitle="Create, price and publish hosting & VPS plans" capability="plans">
       {children}
     </AdminShell>
   );

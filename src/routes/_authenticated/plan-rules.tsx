@@ -1,36 +1,32 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { SiteNav, SiteFooter } from "@/components/site-nav";
+import { AdminShell, ShellButton } from "@/components/admin-shell";
 import { DEFAULT_PLAN_RULES, loadPlanRules, resetPlanRules, savePlanRules, type PlanRules } from "@/lib/plan-rules";
 import { detectPlanFromText } from "@/lib/plan-detect";
-import { ArrowLeft, Save, RotateCcw, Sparkles } from "lucide-react";
+import { Save, RotateCcw, Sparkles } from "lucide-react";
 import { inr } from "@/lib/plans";
 
 export const Route = createFileRoute("/_authenticated/plan-rules")({
-  head: () => ({ meta: [{ title: "Plan Detection Rules — HyperHost Admin" }] }),
+  head: () => ({
+    meta: [
+      { title: "Plan rules — HyperHost Admin" },
+      { name: "description", content: "Tune the keywords and budget ranges HyperBot uses to recommend hosting and VPS plans." },
+      { property: "og:title", content: "Plan rules — HyperHost Admin" },
+      { property: "og:description", content: "Tune the keywords and budget ranges HyperBot uses to recommend hosting and VPS plans." },
+    ],
+  }),
   component: PlanRulesPage,
 });
 
 type Category = keyof PlanRules["categoryKeywords"];
 
 function PlanRulesPage() {
-  const navigate = useNavigate();
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [rules, setRules] = useState<PlanRules>(DEFAULT_PLAN_RULES);
   const [saved, setSaved] = useState(false);
   const [testInput, setTestInput] = useState("Mujhe VPS chahiye budget 1500 tak");
   const [testResult, setTestResult] = useState<ReturnType<typeof detectPlanFromText>>(null);
 
-  useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) { setIsAdmin(false); return; }
-      const { data: ok } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
-      setIsAdmin(!!ok);
-      if (ok) setRules(loadPlanRules());
-    })();
-  }, []);
+  useEffect(() => { setRules(loadPlanRules()); }, []);
 
   function updateCategory(cat: Category, raw: string) {
     const list = raw.split(",").map((s) => s.trim()).filter(Boolean);
@@ -55,19 +51,6 @@ function PlanRulesPage() {
     setTestResult(detectPlanFromText(testInput));
   }
 
-  if (isAdmin === null) return <div className="min-h-screen bg-background"><SiteNav /><div className="p-20 text-center text-ink-mute">Checking access…</div></div>;
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-background">
-        <SiteNav />
-        <div className="mx-auto max-w-md p-16 text-center">
-          <p className="text-sm text-ink-mute">Admin only.</p>
-          <button onClick={() => navigate({ to: "/auth" })} className="mt-4 rounded-lg bg-brand-dark px-4 py-2 text-sm font-semibold text-white">Sign in</button>
-        </div>
-      </div>
-    );
-  }
-
   const cats: { key: Category; label: string; help: string }[] = [
     { key: "vps", label: "VPS", help: "Comma-separated. Match VPS-focused keywords." },
     { key: "shared", label: "Shared Hosting", help: "Match shared / cPanel keywords." },
@@ -75,18 +58,19 @@ function PlanRulesPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
-      <SiteNav />
-      <section className="mx-auto max-w-4xl px-6 py-10 lg:px-8">
-        <Link to="/admin" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
-          <ArrowLeft className="size-3.5" /> Back to Admin
-        </Link>
-        <h1 className="mt-2 text-3xl font-extrabold text-brand-dark">Plan Detection Rules</h1>
-        <p className="mt-1 text-sm text-ink-mute">
-          HyperBot user ke message se plan detect karta hai. Yahan se keywords aur budget range change karein — code touch kiye bina.
-        </p>
-
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+    <AdminShell
+      title="Plan rules"
+      subtitle="Keywords and budget ranges HyperBot uses to recommend a plan"
+      capability="planRules"
+      actions={
+        <>
+          <ShellButton onClick={reset}><RotateCcw className="size-4" aria-hidden="true" /> Reset defaults</ShellButton>
+          <ShellButton variant="solid" onClick={persist}><Save className="size-4" aria-hidden="true" /> {saved ? "Saved" : "Save rules"}</ShellButton>
+        </>
+      }
+    >
+      <div className="space-y-6">
+        <div className="grid gap-4 md:grid-cols-3">
           {cats.map((c) => (
             <div key={c.key} className="rounded-2xl border border-hairline bg-white p-4">
               <div className="text-xs font-bold uppercase tracking-wide text-ink-mute">{c.label}</div>
@@ -106,7 +90,7 @@ function PlanRulesPage() {
           ))}
         </div>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-hairline bg-white p-4">
             <div className="text-xs font-bold uppercase tracking-wide text-ink-mute">Budget range (₹)</div>
             <div className="mt-2 grid grid-cols-2 gap-3">
@@ -164,16 +148,15 @@ function PlanRulesPage() {
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
           <button onClick={reset} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-2 text-sm font-semibold hover:bg-surface-muted">
-            <RotateCcw className="size-4" /> Reset defaults
+            <RotateCcw className="size-4" aria-hidden="true" /> Reset defaults
           </button>
           <button onClick={persist} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:brightness-110">
-            <Save className="size-4" /> {saved ? "Saved ✓" : "Save rules"}
+            <Save className="size-4" aria-hidden="true" /> {saved ? "Saved ✓" : "Save rules"}
           </button>
         </div>
-      </section>
-      <SiteFooter />
-    </div>
+      </div>
+    </AdminShell>
   );
 }

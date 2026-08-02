@@ -9,7 +9,7 @@ import { inr } from "@/lib/plans";
 import { Search, RefreshCw, ChevronRight, Copy, Users } from "lucide-react";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_authenticated/admin/customers")({
+export const Route = createFileRoute("/_authenticated/admin/customers/")({
   head: () => ({
     meta: [
       { title: "Customers — HyperHost Admin" },
@@ -47,6 +47,7 @@ function CustomersPage() {
 
   return (
     <AdminShell
+      capability="customers"
       title="Customers"
       subtitle="Open any customer to manage only their account, orders and credentials"
       actions={<ShellButton onClick={load}><RefreshCw className="size-4" aria-hidden="true" /> Refresh</ShellButton>}
