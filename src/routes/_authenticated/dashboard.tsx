@@ -492,16 +492,22 @@ function Dashboard() {
                             {c}
                           </span>
                         ))}
-                        {cred?.server_ip && (
+                        {!expired && cred?.server_ip && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-brand/5 px-2 py-1 font-mono text-[10px] font-bold text-brand">
                             <Globe2 className="size-3" aria-hidden="true" /> {cred.server_ip}
                           </span>
                         )}
-                        {cred?.username && (
+                        {!expired && cred?.username && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-1 font-mono text-[10px] font-bold text-ink-soft">
                             <ShieldCheck className="size-3" aria-hidden="true" /> {cred.username}
                           </span>
                         )}
+                        {expired && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-zinc-600">
+                            Details locked — renew to unlock
+                          </span>
+                        )}
+
                       </div>
                     </div>
                   );
