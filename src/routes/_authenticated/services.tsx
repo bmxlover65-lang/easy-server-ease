@@ -681,10 +681,20 @@ function LiveStatus({ order, cred, period }: {
 
   const endpoint = cred?.login_url || cred?.server_ip || order.domain || "";
   const plan = getPlan(order.plan_id);
-  const port = plan?.category === "vps" ? "1 Gbps port" : "LiteSpeed edge";
+  const port = plan?.category === "vps"
+    ? "1 Gbps port"
+    : plan?.category === "cloud"
+      ? "LiteSpeed edge + Cloudflare"
+      : "cPanel shared hosting";
+
+  const rawBandwidth = plan?.specs.bandwidth;
   const transfer = plan?.specs.bandwidthTb
     ? `${plan.specs.bandwidthTb} TB / mo`
-    : (plan?.specs.bandwidth ?? "Unmetered");
+    : typeof rawBandwidth === "string" && /unmetered/i.test(rawBandwidth)
+      ? "Unmetered bandwidth"
+      : typeof rawBandwidth === "string" && rawBandwidth
+        ? `${rawBandwidth.replace(/\s+/g, "")} / mo`
+        : "As per plan";
 
   const run = async () => {
     if (!endpoint || busy) return;
@@ -739,7 +749,7 @@ function LiveStatus({ order, cred, period }: {
           icon={<Network className="size-4" />}
           label="Network"
           value={transfer}
-          sub={port}
+          sub={transfer.includes("Unmetered") ? `${port} · fair-use policy` : port}
           tone="violet"
         />
       </div>
