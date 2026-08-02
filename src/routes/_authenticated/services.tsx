@@ -506,6 +506,74 @@ function ActionTile({ to, params, icon, title, desc }: {
   );
 }
 
+/** Complete order + billing + plan breakdown, rendered inside My Services. */
+function FullDetails({ order, period }: { order: Order; period: ReturnType<typeof servicePeriod> }) {
+  const plan = getPlan(order.plan_id);
+  const b = order.billing ?? {};
+  const name = [b.firstName ?? b.first_name, b.lastName ?? b.last_name].filter(Boolean).join(" ") || b.fullName || b.name || "—";
+  const address = [b.address1, b.address2, b.city, b.state, b.postcode, b.country].filter(Boolean).join(", ") || "—";
+
+  return (
+    <div className="border-t border-hairline bg-surface-muted/30">
+      <div className="grid gap-5 p-6 lg:grid-cols-3">
+        <DetailBlock title="Order" icon={<FileText className="size-3.5" />} rows={[
+          ["Order ID", `#${order.id.slice(0, 8).toUpperCase()}`],
+          ["Plan", plan?.name ?? order.plan_id],
+          ["Category", (plan?.category ?? "—").toUpperCase()],
+          ["Primary domain", order.domain ?? "—"],
+          ["Placed on", new Date(order.created_at).toLocaleString()],
+          ["Activated", order.activated_at ? new Date(order.activated_at).toLocaleString() : "—"],
+        ]} />
+        <DetailBlock title="Billing term" icon={<CreditCard className="size-3.5" />} rows={[
+          ["Amount", `${inr(order.amount_inr)} / ${period.cycle}`],
+          ["Cycle", `${period.cycle} (${period.months} month${period.months === 1 ? "" : "s"})`],
+          ["Term start", period.start.toLocaleDateString()],
+          [period.isExpired ? "Ended on" : "Renews on", period.end.toLocaleDateString()],
+          ["Status", period.isExpired ? "Expired" : period.effectiveStatus.replace("_", " ")],
+          ["Days left", period.isExpired ? "0" : String(Math.max(0, period.daysLeft))],
+        ]} />
+        <DetailBlock title="Billing contact" icon={<ShieldCheck className="size-3.5" />} rows={[
+          ["Name", name],
+          ["Email", b.email ?? "—"],
+          ["Phone", b.phone ?? b.whatsapp ?? "—"],
+          ["Company", b.company ?? "—"],
+          ["Address", address],
+        ]} />
+      </div>
+      {plan?.features?.length ? (
+        <div className="border-t border-hairline px-6 py-5">
+          <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-ink-mute">What's included</div>
+          <div className="flex flex-wrap gap-1.5">
+            {plan.features.map((f) => (
+              <span key={f} className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-ink-soft ring-1 ring-hairline">
+                <CheckCircle2 className="size-3 text-emerald-600" /> {f}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function DetailBlock({ title, icon, rows }: { title: string; icon: React.ReactNode; rows: [string, string][] }) {
+  return (
+    <div className="rounded-2xl border border-hairline bg-white p-4">
+      <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-mute">
+        {icon} {title}
+      </div>
+      <dl className="space-y-1.5">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-start justify-between gap-3 text-xs">
+            <dt className="shrink-0 text-ink-mute">{k}</dt>
+            <dd className="min-w-0 break-words text-right font-semibold text-brand-dark">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 
 function AccessCard({ cred, order }: { cred: Cred; order: Order }) {
   const [showPw, setShowPw] = useState(false);
