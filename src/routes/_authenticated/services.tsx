@@ -1,16 +1,21 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
+import { servicePeriod, canShowCredentials } from "@/lib/expiry";
 import { useCopy } from "@/lib/use-copy";
 import {
   ArrowLeft, Search, Filter, Cpu, HardDrive, Server, Globe, Copy, Check,
   ExternalLink, Eye, EyeOff, ShieldCheck, Activity, Clock, KeyRound,
   Network, Gauge, Plus, RefreshCw, Info, PauseCircle, XCircle, CheckCircle2,
+  CalendarClock, FileText, ChevronDown, CreditCard, Lock, RotateCw,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/services")({
+  validateSearch: (s: Record<string, unknown>) => ({
+    order: typeof s.order === "string" ? s.order : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Client Panel — HyperHost" },
@@ -19,6 +24,7 @@ export const Route = createFileRoute("/_authenticated/services")({
   }),
   component: ClientPanel,
 });
+
 
 type Order = {
   id: string; plan_id: string; status: string; amount_inr: number;
