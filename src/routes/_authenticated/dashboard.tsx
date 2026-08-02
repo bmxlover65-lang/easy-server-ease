@@ -31,9 +31,11 @@ type Profile = { full_name: string | null; email: string | null; phone: string |
 
 function Dashboard() {
   const [orders, setOrders] = useState<Order[] | null>(null);
+  const [creds, setCreds] = useState<Record<string, { login_url: string; username: string; server_ip: string | null }>>({});
   const [profile, setProfile] = useState<Profile | null>(null);
   const [email, setEmail] = useState("");
   const [query, setQuery] = useState("");
+
   const [filter, setFilter] = useState<"all" | "active" | "pending_payment" | "payment_review">("all");
   const [sortKey, setSortKey] = useState<"date" | "total" | "status">("date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
@@ -58,9 +60,23 @@ function Dashboard() {
         .from("orders")
         .select("id, plan_id, status, amount_inr, billing, domain, created_at, activated_at")
         .order("created_at", { ascending: false });
-      setOrders((data as Order[]) ?? []);
+      const list = (data as Order[]) ?? [];
+      setOrders(list);
+
+      // Credentials for active services power the IP / panel shortcuts in each row.
+      const activeIds = list.filter((o) => o.status === "active").map((o) => o.id);
+      if (activeIds.length) {
+        const { data: cs } = await supabase
+          .from("credentials")
+          .select("order_id, login_url, username, server_ip")
+          .in("order_id", activeIds);
+        const map: Record<string, any> = {};
+        (cs ?? []).forEach((c: any) => { map[c.order_id] = c; });
+        setCreds(map);
+      }
     })();
   }, []);
+
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -388,47 +404,95 @@ function Dashboard() {
                 {filteredActive.map((o) => {
                   const plan = getPlan(o.plan_id);
                   const isVps = plan?.category === "vps";
+                  const cred = creds[o.id];
+                  const specs = plan?.specs ?? ({} as Record<string, any>);
+                  const chips = isVps
+                    ? [
+                        specs.vcpu ? `${specs.vcpu} vCPU` : null,
+                        specs.ramGb ? `${specs.ramGb} GB RAM` : null,
+                        specs.storageGb ? `${specs.storageGb} GB NVMe` : null,
+                        specs.bandwidthTb ? `${specs.bandwidthTb} TB transfer` : null,
+                      ]
+                    : [
+                        specs.websites ? `${specs.websites} website${specs.websites === 1 ? "" : "s"}` : null,
+                        specs.storageGb ? `${specs.storageGb} GB SSD` : null,
+                        specs.bandwidth ? `${specs.bandwidth} bandwidth` : null,
+                        specs.panel ?? null,
+                      ];
+                  const start = new Date(o.activated_at ?? o.created_at);
+                  const cycle = String(o.billing?.cycle ?? "monthly").toLowerCase();
+                  const months = cycle.startsWith("ann") ? 12 : cycle.startsWith("semi") ? 6 : cycle.startsWith("quar") ? 3 : 1;
+                  const renew = new Date(start);
+                  renew.setMonth(renew.getMonth() + months);
                   return (
-                    <div
-                      key={o.id}
-                      className="group flex flex-wrap items-center gap-4 px-5 py-4 transition-colors hover:bg-brand/[0.03]"
-                    >
-                      <div className={`grid size-12 shrink-0 place-items-center rounded-xl shadow-sm ${isVps ? "bg-gradient-to-br from-violet-500 to-purple-600 text-white" : "bg-gradient-to-br from-sky-500 to-blue-600 text-white"}`}>
-                        {isVps ? <Cpu className="size-5" /> : <HardDrive className="size-5" />}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <div className="truncate font-bold text-brand-dark">{plan?.name ?? o.plan_id}</div>
-                          <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${isVps ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
-                            {plan?.category}
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Online
-                          </span>
+                    <div key={o.id} className="group px-5 py-4 transition-colors hover:bg-brand/[0.03]">
+                      <div className="flex flex-wrap items-center gap-4">
+                        <div className={`grid size-12 shrink-0 place-items-center rounded-xl shadow-sm ${isVps ? "bg-gradient-to-br from-violet-500 to-purple-600 text-white" : "bg-gradient-to-br from-sky-500 to-blue-600 text-white"}`}>
+                          {isVps ? <Cpu className="size-5" /> : <HardDrive className="size-5" />}
                         </div>
-                        <div className="mt-1 truncate text-xs text-ink-mute">
-                          {o.domain ? <span className="font-mono">{o.domain}</span> : "No domain set"} · Since {new Date(o.activated_at ?? o.created_at).toLocaleDateString()}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <div className="truncate font-bold text-brand-dark">{plan?.name ?? o.plan_id}</div>
+                            <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${isVps ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
+                              {plan?.category}
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                              <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Online
+                            </span>
+                          </div>
+                          <div className="mt-1 truncate text-xs text-ink-mute">
+                            {o.domain ? <span className="font-mono">{o.domain}</span> : "No domain set"} · Since {start.toLocaleDateString()} · Renews {renew.toLocaleDateString()}
+                          </div>
                         </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-mono text-sm font-bold text-brand-dark">{inr(o.amount_inr)}</div>
-                        <div className="text-[10px] uppercase text-ink-mute">{o.billing?.cycle ?? "monthly"}</div>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Link
-                          to="/services/$orderId"
-                          params={{ orderId: o.id }}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow-md"
-                          title={`Manage ${plan?.name ?? o.plan_id}`}
-                        >
-                          <Settings className="size-3.5" /> Manage
-                        </Link>
+                        <div className="text-right">
+                          <div className="font-mono text-sm font-bold text-brand-dark">{inr(o.amount_inr)}</div>
+                          <div className="text-[10px] uppercase text-ink-mute">{o.billing?.cycle ?? "monthly"}</div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {cred?.login_url && (
+                            <a
+                              href={cred.login_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark transition-colors hover:border-brand hover:text-brand"
+                              title="Open control panel"
+                            >
+                              <ArrowUpRight className="size-3.5" /> Panel
+                            </a>
+                          )}
+                          <Link
+                            to="/services/$orderId"
+                            params={{ orderId: o.id }}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow-md"
+                            title={`Manage ${plan?.name ?? o.plan_id}`}
+                          >
+                            <Settings className="size-3.5" /> Manage
+                          </Link>
+                        </div>
                       </div>
 
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-0 sm:pl-16">
+                        {chips.filter(Boolean).map((c) => (
+                          <span key={String(c)} className="rounded-md bg-surface-muted px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-ink-soft">
+                            {c}
+                          </span>
+                        ))}
+                        {cred?.server_ip && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-brand/5 px-2 py-1 font-mono text-[10px] font-bold text-brand">
+                            <Globe2 className="size-3" aria-hidden="true" /> {cred.server_ip}
+                          </span>
+                        )}
+                        {cred?.username && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-1 font-mono text-[10px] font-bold text-ink-soft">
+                            <ShieldCheck className="size-3" aria-hidden="true" /> {cred.username}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
               </div>
+
             </div>
 
 
