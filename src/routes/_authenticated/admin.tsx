@@ -58,6 +58,7 @@ function AdminConsole() {
   const [tab, setTab] = useState<Tab>("review");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [expandedUser, setExpandedUser] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   const load = useCallback(async () => {
     const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
