@@ -9,7 +9,10 @@ import { WhmHealthBadge, WhmOrderTools } from "@/components/admin-whm";
 import {
   CheckCircle2, XCircle, Loader2, ShieldCheck, Server, User, LogOut, RefreshCw,
   Wrench, Users as UsersIcon, ChevronDown, ChevronUp, Key, Globe, Cpu, Copy,
+  KeyRound, Mail, Sparkles, Eye, EyeOff, TrendingUp, Search, Package, Clock,
 } from "lucide-react";
+import { adminResetUserPassword, adminUpdateUserEmail } from "@/lib/admin.functions";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Admin Console — HyperHost" }] }),
@@ -350,84 +353,223 @@ function UsersTab({ users, orders, expandedUser, setExpandedUser }: {
   users: UserRow[] | null; orders: Order[];
   expandedUser: string | null; setExpandedUser: (id: string | null) => void;
 }) {
+  const [q, setQ] = useState("");
+  const [accessUser, setAccessUser] = useState<string | null>(null);
+
   if (!users) return <div className="mt-6 text-sm text-ink-mute">Loading users…</div>;
   if (users.length === 0) return <div className="mt-6 text-sm text-ink-mute">No users yet.</div>;
 
-  const sorted = [...users].sort((a, b) => (b.stats.total - a.stats.total) || (a.email.localeCompare(b.email)));
+  const needle = q.trim().toLowerCase();
+  const sorted = [...users]
+    .filter((u) => !needle || u.email.toLowerCase().includes(needle) || u.fullName.toLowerCase().includes(needle) || u.id.includes(needle))
+    .sort((a, b) => (b.stats.total - a.stats.total) || (a.email.localeCompare(b.email)));
 
   return (
-    <div className="mt-6 overflow-hidden rounded-2xl border border-hairline bg-white">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-surface-muted text-xs uppercase tracking-wide text-ink-mute">
-          <tr>
-            <th className="px-4 py-3">User</th>
-            <th className="px-4 py-3">Orders</th>
-            <th className="px-4 py-3">Revenue</th>
-            <th className="px-4 py-3">Last activity</th>
-            <th className="px-4 py-3"></th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-hairline">
-          {sorted.map((u) => {
-            const uOrders = orders.filter((o) => o.user_id === u.id);
-            const open = expandedUser === u.id;
-            return (
-              <React.Fragment key={u.id}>
+    <div className="mt-6 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-mute" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search customers by name, email or user ID…"
+            className="w-full rounded-xl border border-hairline bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand"
+          />
+        </div>
+        <span className="rounded-lg bg-surface-muted px-3 py-2 text-xs font-bold text-ink-mute">
+          {sorted.length} of {users.length} customers
+        </span>
+      </div>
 
-                <tr key={u.id} className="hover:bg-surface-muted/50">
-                  <td className="px-4 py-3">
-                    <div className="font-semibold text-brand-dark">{u.fullName || u.email.split("@")[0]}</div>
-                    <div className="text-xs text-ink-mute">{u.email}</div>
-                    <div className="mt-1 flex items-center gap-1 text-[10px] text-ink-mute">
-                      <code className="rounded bg-surface-muted px-1 py-0.5 font-mono">{u.id.slice(0, 8)}</code>
-                      <button onClick={() => navigator.clipboard.writeText(u.id)} className="rounded p-0.5 hover:bg-brand/10"><Copy className="size-3" /></button>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-xs">
-                    <div><b>{u.stats.total}</b> total</div>
-                    <div className="text-green-700">{u.stats.active} active</div>
-                    {u.stats.review > 0 && <div className="text-amber-700">{u.stats.review} pending review</div>}
-                    {u.stats.pending > 0 && <div className="text-slate-600">{u.stats.pending} unpaid</div>}
-                  </td>
-                  <td className="px-4 py-3 font-bold text-brand-dark">{inr(u.stats.revenue)}</td>
-                  <td className="px-4 py-3 text-xs text-ink-mute">
-                    {u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleDateString() : "Never signed in"}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {uOrders.length > 0 && (
-                      <button onClick={() => setExpandedUser(open ? null : u.id)} className="inline-flex items-center gap-1 rounded-lg border border-hairline px-2 py-1 text-xs font-semibold hover:bg-surface-muted">
-                        {open ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
-                        Orders
-                      </button>
-                    )}
-                  </td>
-                </tr>
-                {open && uOrders.map((o) => {
-                  const plan = getPlan(o.plan_id);
-                  return (
-                    <tr key={o.id} className="bg-brand/5">
-                      <td colSpan={5} className="px-4 py-3">
-                        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-                          <div>
-                            <StatusBadge status={o.status} /> <span className="ml-2 font-mono">#{o.id.slice(0, 8).toUpperCase()}</span>
-                            <span className="ml-2 font-semibold text-brand-dark">{plan?.name}</span>
-                            <span className="ml-2 text-ink-mute">{o.domain}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-brand-dark">{inr(o.amount_inr)}</span>
-                            <Link to="/orders/$orderId" params={{ orderId: o.id }} className="rounded-lg bg-brand-dark px-3 py-1 font-bold text-white hover:bg-brand">Open</Link>
-                          </div>
-                        </div>
+      <div className="overflow-x-auto rounded-2xl border border-hairline bg-white">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <thead className="bg-surface-muted text-xs uppercase tracking-wide text-ink-mute">
+            <tr>
+              <th className="px-4 py-3">User</th>
+              <th className="px-4 py-3">Orders</th>
+              <th className="px-4 py-3">Revenue</th>
+              <th className="px-4 py-3">Last activity</th>
+              <th className="px-4 py-3 text-right">Manage</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-hairline">
+            {sorted.map((u) => {
+              const uOrders = orders.filter((o) => o.user_id === u.id);
+              const open = expandedUser === u.id;
+              const access = accessUser === u.id;
+              return (
+                <React.Fragment key={u.id}>
+                  <tr className="hover:bg-surface-muted/50">
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-brand-dark">{u.fullName || u.email.split("@")[0]}</div>
+                      <div className="text-xs text-ink-mute">{u.email}</div>
+                      <div className="mt-1 flex items-center gap-1 text-[10px] text-ink-mute">
+                        <code className="rounded bg-surface-muted px-1 py-0.5 font-mono">{u.id.slice(0, 8)}</code>
+                        <button onClick={() => { navigator.clipboard.writeText(u.id); toast.success("User ID copied"); }} className="rounded p-0.5 hover:bg-brand/10"><Copy className="size-3" /></button>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      <div><b>{u.stats.total}</b> total</div>
+                      <div className="text-green-700">{u.stats.active} active</div>
+                      {u.stats.review > 0 && <div className="text-amber-700">{u.stats.review} pending review</div>}
+                      {u.stats.pending > 0 && <div className="text-slate-600">{u.stats.pending} unpaid</div>}
+                    </td>
+                    <td className="px-4 py-3 font-bold text-brand-dark">{inr(u.stats.revenue)}</td>
+                    <td className="px-4 py-3 text-xs text-ink-mute">
+                      {u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleDateString() : "Never signed in"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap justify-end gap-1.5">
+                        <button
+                          onClick={() => setAccessUser(access ? null : u.id)}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-bold ${access ? "border-brand bg-brand text-white" : "border-brand/40 bg-brand/5 text-brand-dark hover:bg-brand/10"}`}
+                        >
+                          <KeyRound className="size-3" /> Login access
+                        </button>
+                        {uOrders.length > 0 && (
+                          <button onClick={() => setExpandedUser(open ? null : u.id)} className="inline-flex items-center gap-1 rounded-lg border border-hairline px-2 py-1 text-xs font-semibold hover:bg-surface-muted">
+                            {open ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />} Orders
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+
+                  {access && (
+                    <tr className="bg-brand/5">
+                      <td colSpan={5} className="px-4 py-4">
+                        <UserAccessPanel user={u} />
                       </td>
                     </tr>
-                  );
-                })}
-              </React.Fragment>
+                  )}
 
-            );
-          })}
-        </tbody>
-      </table>
+                  {open && uOrders.map((o) => {
+                    const plan = getPlan(o.plan_id);
+                    return (
+                      <tr key={o.id} className="bg-surface-muted/40">
+                        <td colSpan={5} className="px-4 py-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                            <div>
+                              <StatusBadge status={o.status} /> <span className="ml-2 font-mono">#{o.id.slice(0, 8).toUpperCase()}</span>
+                              <span className="ml-2 font-semibold text-brand-dark">{plan?.name}</span>
+                              <span className="ml-2 text-ink-mute">{o.domain}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-brand-dark">{inr(o.amount_inr)}</span>
+                              <Link to="/orders/$orderId" params={{ orderId: o.id }} className="rounded-lg bg-brand-dark px-3 py-1 font-bold text-white hover:bg-brand">Open</Link>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </React.Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** Admin-only controls for a customer's sign-in account: password reset and email change. */
+function UserAccessPanel({ user }: { user: UserRow }) {
+  const resetPw = useServerFn(adminResetUserPassword);
+  const changeEmail = useServerFn(adminUpdateUserEmail);
+
+  const [pw, setPw] = useState("");
+  const [show, setShow] = useState(false);
+  const [issued, setIssued] = useState<string | null>(null);
+  const [email, setEmail] = useState(user.email);
+  const [busy, setBusy] = useState<"pw" | "email" | null>(null);
+
+  async function submitPassword(generate: boolean) {
+    if (!generate && pw.trim().length < 8) { toast.error("Password must be at least 8 characters"); return; }
+    setBusy("pw");
+    try {
+      const r = await resetPw({ data: { userId: user.id, password: generate ? "" : pw.trim() } });
+      setIssued(r.password);
+      setPw("");
+      setShow(true);
+      toast.success("New login password set");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not reset the password");
+    } finally { setBusy(null); }
+  }
+
+  async function submitEmail() {
+    if (email.trim() === user.email) { toast.info("That is already the sign-in email"); return; }
+    setBusy("email");
+    try {
+      await changeEmail({ data: { userId: user.id, email: email.trim() } });
+      toast.success("Sign-in email updated");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not update the email");
+    } finally { setBusy(null); }
+  }
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="rounded-xl border border-hairline bg-white p-4">
+        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-brand">
+          <KeyRound className="size-3.5" /> Reset login password
+        </div>
+        <p className="mt-1 text-xs text-ink-mute">Sets a new dashboard sign-in password for <strong>{user.email}</strong> immediately. Share it with the customer over WhatsApp or email.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <div className="relative min-w-[200px] flex-1">
+            <input
+              type={show ? "text" : "password"}
+              value={pw}
+              onChange={(e) => setPw(e.target.value)}
+              placeholder="New password (min 8 chars)"
+              className="w-full rounded-lg border border-hairline bg-white py-2 pl-3 pr-9 font-mono text-xs outline-none focus:border-brand"
+            />
+            <button type="button" onClick={() => setShow(!show)} className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-mute hover:text-brand">
+              {show ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+            </button>
+          </div>
+          <button onClick={() => submitPassword(false)} disabled={busy !== null} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-2 text-xs font-bold text-white hover:bg-brand disabled:opacity-50">
+            {busy === "pw" ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />} Set password
+          </button>
+          <button onClick={() => submitPassword(true)} disabled={busy !== null} className="inline-flex items-center gap-1.5 rounded-lg border border-brand/40 bg-brand/5 px-3 py-2 text-xs font-bold text-brand-dark hover:bg-brand/10 disabled:opacity-50">
+            <Sparkles className="size-3.5" /> Generate
+          </button>
+        </div>
+
+        {issued && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-bold uppercase text-green-800">New password — copy it now</div>
+              <code className="block truncate font-mono text-sm font-bold text-green-900">{issued}</code>
+            </div>
+            <button onClick={() => { navigator.clipboard.writeText(issued); toast.success("Password copied"); }} className="inline-flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-green-700">
+              <Copy className="size-3" /> Copy
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-hairline bg-white p-4">
+        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-brand">
+          <Mail className="size-3.5" /> Sign-in email
+        </div>
+        <p className="mt-1 text-xs text-ink-mute">Change the email this customer signs in with. It stays confirmed, so login keeps working right away.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="min-w-[200px] flex-1 rounded-lg border border-hairline bg-white px-3 py-2 text-xs outline-none focus:border-brand"
+          />
+          <button onClick={submitEmail} disabled={busy !== null} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-2 text-xs font-bold text-white hover:bg-brand disabled:opacity-50">
+            {busy === "email" ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />} Save email
+          </button>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-ink-mute">
+          <div><span className="font-bold text-brand-dark">Joined</span><br />{new Date(user.createdAt).toLocaleDateString()}</div>
+          <div><span className="font-bold text-brand-dark">Last sign-in</span><br />{user.lastSignInAt ? new Date(user.lastSignInAt).toLocaleString() : "Never"}</div>
+        </div>
+      </div>
     </div>
   );
 }
