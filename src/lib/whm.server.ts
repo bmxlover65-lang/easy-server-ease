@@ -1,15 +1,37 @@
 // WHM / cPanel API v1 helper (server-only).
 // Auth: `Authorization: whm <user>:<api-token>` — see https://api.docs.cpanel.net/whm/tokens
-// Secrets: WHM_HOST (hostname or IP), WHM_USER (usually `root`), WHM_API_TOKEN, WHM_PORT (optional, default 2087)
+// Config source of truth: `integration_settings` row `whm` (admin-managed via the UI),
+// falling back to the WHM_HOST / WHM_USER / WHM_API_TOKEN / WHM_PORT secrets.
 
-export type WhmConfig = { host: string; user: string; token: string; port: string };
+export type WhmConfig = { host: string; user: string; token: string; port: string; source: "database" | "secrets" };
 
+function cleanHost(host: string) {
+  return host.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "").replace(/:\d+$/, "");
+}
+
+/** Env-only config (sync). Prefer `getWhmConfig()` which also reads admin settings. */
 export function readWhmConfig(): WhmConfig | null {
   const host = process.env["WHM_HOST"];
   const user = process.env["WHM_USER"];
   const token = process.env["WHM_API_TOKEN"];
   if (!host || !user || !token) return null;
-  return { host: host.replace(/^https?:\/\//, "").replace(/\/+$/, ""), user, token, port: process.env["WHM_PORT"] ?? "2087" };
+  return { host: cleanHost(host), user, token, port: process.env["WHM_PORT"] ?? "2087", source: "secrets" };
+}
+
+/** Admin-saved config first, secrets as fallback. */
+export async function getWhmConfig(): Promise<WhmConfig | null> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin.from("integration_settings").select("value").eq("key", "whm").maybeSingle();
+    const v = (data?.value ?? {}) as Record<string, string>;
+    const host = v["host"], user = v["user"], token = v["token"];
+    if (host && user && token) {
+      return { host: cleanHost(host), user, token, port: String(v["port"] || "2087"), source: "database" };
+    }
+  } catch {
+    /* fall through to secrets */
+  }
+  return readWhmConfig();
 }
 
 export async function whmCall<T = any>(
@@ -17,8 +39,9 @@ export async function whmCall<T = any>(
   params: Record<string, string | number | undefined> = {},
   cfg?: WhmConfig | null,
 ): Promise<T> {
-  const c = cfg ?? readWhmConfig();
-  if (!c) throw new Error("WHM is not configured. Add WHM_HOST, WHM_USER and WHM_API_TOKEN in project secrets.");
+  const c = cfg ?? (await getWhmConfig());
+  if (!c) throw new Error("WHM is not configured. Add the hostname, WHM user and API token in Admin → WHM server.");
+
 
   const url = new URL(`https://${c.host}:${c.port}/json-api/${fn}`);
   url.searchParams.set("api.version", "1");
