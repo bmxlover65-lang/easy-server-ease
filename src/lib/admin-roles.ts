@@ -50,6 +50,7 @@ export const CAPABILITY_LABEL: Record<Capability, string> = {
   credentials: "Credentials",
   accounts: "Account access",
   plans: "Plan catalog",
+  promos: "Promo codes",
   gateway: "Payment gateway",
   whm: "WHM server",
   audit: "Audit log",
