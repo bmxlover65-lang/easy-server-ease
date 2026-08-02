@@ -209,15 +209,8 @@ function F({ label, icon, full, children }: { label: string; icon?: React.ReactN
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-background">
-      <SiteNav />
-      <section className="mx-auto max-w-5xl px-6 py-10 lg:px-8">
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-brand/10 px-3 py-1 text-xs font-bold text-brand">
-          <ShieldCheck className="size-3.5" /> Admin Console
-        </div>
-        {children}
-      </section>
-      <SiteFooter />
-    </div>
+    <AdminShell title="WHM server" subtitle="Hostname, API token and one-click cPanel provisioning">
+      <div className="max-w-4xl">{children}</div>
+    </AdminShell>
   );
 }
