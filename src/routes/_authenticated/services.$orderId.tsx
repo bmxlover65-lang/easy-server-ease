@@ -171,7 +171,7 @@ function ManageServicePage() {
                 "bg-white/15 text-white/90"
               } ${statusPulse ? "ring-2 ring-white/70 scale-110" : ""}`}>
                 <Radio className={`size-2.5 ${statusPulse ? "animate-ping" : "animate-pulse"}`} />
-                {order.status.replace("_", " ")}
+                {expired ? "expired" : order.status.replace("_", " ")}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold text-white/70">
                 <Webhook className="size-2.5" /> live · polling 5s
