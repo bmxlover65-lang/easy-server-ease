@@ -9,9 +9,8 @@ import { WhmHealthBadge, WhmOrderTools } from "@/components/admin-whm";
 import {
   CheckCircle2, XCircle, Loader2, ShieldCheck, Server, User, LogOut, RefreshCw,
   Wrench, Users as UsersIcon, ChevronDown, ChevronUp, Key, Globe, Cpu, Copy,
-  KeyRound, Mail, Sparkles, Eye, EyeOff, TrendingUp, Search, Package, Clock,
+  KeyRound, TrendingUp, Search, Package, Clock,
 } from "lucide-react";
-import { adminResetUserPassword, adminUpdateUserEmail } from "@/lib/admin.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -57,7 +56,6 @@ function AdminConsole() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("review");
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [expandedUser, setExpandedUser] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
   const load = useCallback(async () => {
