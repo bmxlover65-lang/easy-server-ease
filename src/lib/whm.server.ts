@@ -156,3 +156,32 @@ export function normalizeAccount(acct: any) {
     outgoingMailSuspended: Boolean(Number(acct?.outgoing_mail_suspended ?? 0)),
   };
 }
+
+/**
+ * Runs a cPanel UAPI (apiversion 3) call for one account, proxied through WHM's `cpanel` function.
+ * https://api.docs.cpanel.net/whm/introduction/  ·  https://api.docs.cpanel.net/cpanel/introduction/
+ */
+export async function cpanelUapi<T = any>(
+  user: string,
+  moduleName: string,
+  func: string,
+  args: Record<string, string | number | undefined> = {},
+  cfg?: WhmConfig | null,
+): Promise<T> {
+  const prefixed: Record<string, string | number | undefined> = {
+    cpanel_jsonapi_user: user,
+    cpanel_jsonapi_apiversion: 3,
+    cpanel_jsonapi_module: moduleName,
+    cpanel_jsonapi_func: func,
+  };
+  for (const [k, v] of Object.entries(args)) prefixed[k] = v;
+
+  const res = await whmCall<any>("cpanel", prefixed, cfg);
+  const result = res?.result ?? res?.data?.result ?? res?.data ?? res;
+  const errors = result?.errors;
+  if (Array.isArray(errors) && errors.length) throw new Error(String(errors[0]));
+  if (result?.status !== undefined && Number(result.status) === 0) {
+    throw new Error(result?.error || (Array.isArray(result?.messages) ? result.messages[0] : "cPanel request failed"));
+  }
+  return (result?.data ?? result) as T;
+}
