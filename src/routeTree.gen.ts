@@ -32,6 +32,7 @@ import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminWhmRouteImport } from './routes/_authenticated/admin.whm'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
+import { Route as ApiPublicVerifyOrderIdRouteImport } from './routes/api/public/verify.$orderId'
 import { Route as AuthenticatedOrdersOrderIdReceiptRouteImport } from './routes/_authenticated/orders.$orderId.receipt'
 
 const VpsRoute = VpsRouteImport.update({
@@ -153,6 +154,11 @@ const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
   path: '/plans',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const ApiPublicVerifyOrderIdRoute = ApiPublicVerifyOrderIdRouteImport.update({
+  id: '/api/public/verify/$orderId',
+  path: '/api/public/verify/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedOrdersOrderIdReceiptRoute =
   AuthenticatedOrdersOrderIdReceiptRouteImport.update({
     id: '/receipt',
@@ -184,6 +190,7 @@ export interface FileRoutesByFullPath {
   '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
   '/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
+  '/api/public/verify/$orderId': typeof ApiPublicVerifyOrderIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
   '/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
+  '/api/public/verify/$orderId': typeof ApiPublicVerifyOrderIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -236,6 +244,7 @@ export interface FileRoutesById {
   '/_authenticated/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
   '/_authenticated/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
+  '/api/public/verify/$orderId': typeof ApiPublicVerifyOrderIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -263,6 +272,7 @@ export interface FileRouteTypes {
     | '/services/$orderId'
     | '/api/public/hyperpay-webhook'
     | '/orders/$orderId/receipt'
+    | '/api/public/verify/$orderId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/services/$orderId'
     | '/api/public/hyperpay-webhook'
     | '/orders/$orderId/receipt'
+    | '/api/public/verify/$orderId'
   id:
     | '__root__'
     | '/'
@@ -314,6 +325,7 @@ export interface FileRouteTypes {
     | '/_authenticated/services/$orderId'
     | '/api/public/hyperpay-webhook'
     | '/_authenticated/orders/$orderId/receipt'
+    | '/api/public/verify/$orderId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -328,6 +340,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   CheckoutPlanIdRoute: typeof CheckoutPlanIdRoute
   ApiPublicHyperpayWebhookRoute: typeof ApiPublicHyperpayWebhookRoute
+  ApiPublicVerifyOrderIdRoute: typeof ApiPublicVerifyOrderIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -493,6 +506,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/public/verify/$orderId': {
+      id: '/api/public/verify/$orderId'
+      path: '/api/public/verify/$orderId'
+      fullPath: '/api/public/verify/$orderId'
+      preLoaderRoute: typeof ApiPublicVerifyOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/orders/$orderId/receipt': {
       id: '/_authenticated/orders/$orderId/receipt'
       path: '/receipt'
@@ -583,6 +603,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   CheckoutPlanIdRoute: CheckoutPlanIdRoute,
   ApiPublicHyperpayWebhookRoute: ApiPublicHyperpayWebhookRoute,
+  ApiPublicVerifyOrderIdRoute: ApiPublicVerifyOrderIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
