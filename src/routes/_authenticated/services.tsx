@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,12 +37,16 @@ type Cred = {
 
 function ClientPanel() {
   const search = useSearch({ from: "/_authenticated/services" });
+  const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [creds, setCreds] = useState<Record<string, Cred>>({});
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "vps" | "shared" | "cloud">("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "pending" | "suspended" | "expired">("all");
-  const [selectedId, setSelectedId] = useState<string | null>(search.order ?? null);
+  // Only the clicked service is shown — selection lives in the URL (?order=).
+  const selectedId = search.order ?? null;
+  const openService = (id: string) => navigate({ to: "/services", search: { order: id } });
+  const closeService = () => navigate({ to: "/services", search: {} });
 
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -74,12 +78,7 @@ function ClientPanel() {
   };
 
   useEffect(() => {
-    (async () => {
-      const list = await load(true);
-      const wanted = search.order && list.some((o) => o.id === search.order) ? search.order : null;
-      if (wanted) setSelectedId(wanted);
-      else if (list.length && !selectedId) setSelectedId(list.find((o) => canShowCredentials(o))?.id ?? list[0].id);
-    })();
+    load(true);
     const t = setInterval(() => { load(true); }, 30000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -159,9 +158,11 @@ function ClientPanel() {
 
 
       <section className="w-full px-6 py-6 lg:px-10 xl:px-12">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
-          {/* SERVICES LIST */}
+        <div className="grid gap-6">
+          {/* SERVICES LIST — hidden once a single service is opened */}
+          {!selected && (
           <aside className="space-y-3">
+
             <div className="rounded-2xl border border-hairline bg-white p-3 shadow-sm">
               <div className="flex items-center gap-2 rounded-xl bg-surface-muted px-3 py-2">
                 <Search className="size-4 text-ink-mute" />
@@ -250,7 +251,7 @@ function ClientPanel() {
                   return (
                     <li key={o.id}>
                       <button
-                        onClick={() => setSelectedId(o.id)}
+                        onClick={() => openService(o.id)}
                         className={`flex w-full items-center gap-3 px-4 py-3 text-left transition ${
                           isSelected ? "bg-brand/[0.06]" : "hover:bg-surface-muted"
                         }`}
@@ -276,19 +277,23 @@ function ClientPanel() {
               </ul>
             </div>
           </aside>
+          )}
 
-          {/* DETAIL */}
-          <div className="min-w-0">
-            {selected ? (
+          {/* DETAIL — only the clicked service */}
+          {selected && (
+            <div className="min-w-0 space-y-3">
+              <button
+                onClick={closeService}
+                className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand"
+              >
+                <ArrowLeft className="size-3.5" /> All services
+              </button>
               <ServiceDetail order={selected} cred={selectedCred} />
-            ) : (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-hairline bg-white text-sm text-ink-mute">
-                Select a service to view details
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
+
       <SiteFooter />
     </div>
   );

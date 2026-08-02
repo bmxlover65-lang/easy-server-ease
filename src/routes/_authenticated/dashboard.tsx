@@ -310,7 +310,7 @@ function Dashboard() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         const hit = [...filteredActive, ...filteredHistoryAll][0];
-                        if (hit) navigate({ to: "/services/$orderId", params: { orderId: hit.id } });
+                        if (hit) navigate({ to: "/services", search: { order: hit.id } });
                       }
                     }}
                     placeholder="Search or press Enter to jump — order ID, domain, plan, VPS…"
@@ -565,8 +565,8 @@ function Dashboard() {
                           <td className="whitespace-nowrap px-5 py-3">
                             <div className="flex items-center justify-end gap-1.5">
                               <Link
-                                to="/services/$orderId"
-                                params={{ orderId: o.id }}
+                                to="/services"
+                                search={{ order: o.id }}
                                 className="inline-flex items-center gap-1 rounded-md bg-brand-dark px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow"
                               >
                                 <Settings className="size-3" /> Manage
