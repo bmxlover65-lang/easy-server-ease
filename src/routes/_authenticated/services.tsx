@@ -749,7 +749,7 @@ function LiveStatus({ order, cred, period }: {
           icon={<Network className="size-4" />}
           label="Network"
           value={transfer}
-          sub={port}
+          sub={transfer.includes("Unmetered") ? `${port} · fair-use policy` : port}
           tone="violet"
         />
       </div>
