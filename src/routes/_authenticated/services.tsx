@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,6 +37,7 @@ type Cred = {
 
 function ClientPanel() {
   const search = useSearch({ from: "/_authenticated/services" });
+  const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [creds, setCreds] = useState<Record<string, Cred>>({});
   const [query, setQuery] = useState("");
