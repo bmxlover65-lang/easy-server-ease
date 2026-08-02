@@ -3,10 +3,10 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   HardDrive, Gauge, Boxes, Mail, Database, Globe2, Folder, ShieldCheck, Wrench,
   ExternalLink, Loader2, RefreshCw, AlertTriangle, Server, CheckCircle2, PauseCircle,
-  LayoutGrid, FileArchive, Activity, KeyRound,
+  LayoutGrid, FileArchive, Activity, KeyRound, Terminal, Inbox,
 } from "lucide-react";
 import { toast } from "sonner";
-import { whmOrderAccount, whmLoginSession } from "@/lib/whm.functions";
+import { whmOrderAccount, whmLoginSession, cpanelTool } from "@/lib/whm.functions";
 
 export type CpanelAccount = {
   user: string; domain: string; email: string; plan: string; ip: string;
@@ -166,6 +166,10 @@ export function CpanelPanel({ orderId, loginUrl }: { orderId: string; loginUrl: 
             <p className="mt-3 text-[11px] text-ink-mute">Opens cPanel in a new tab with a secure single sign-on session — no password needed.</p>
           </div>
 
+          {/* Live tools — data pulled straight from the server API */}
+          <LiveTools orderId={orderId} onOpen={openCpanel} />
+
+
           {/* Account details */}
           <div className="rounded-2xl border border-hairline bg-white p-5">
             <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink-mute">
@@ -246,6 +250,170 @@ function Allow({ label, value }: { label: string; value: string }) {
     <div className="rounded-xl border border-hairline bg-surface-muted/40 px-3 py-2 text-center">
       <div className="text-lg font-extrabold text-brand-dark">{v}</div>
       <div className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">{label}</div>
+    </div>
+  );
+}
+
+// ───────────────────────── Live cPanel tools ─────────────────────────
+
+type ToolKey = "domains" | "dns" | "email" | "databases" | "ssl" | "backups" | "files" | "ftp";
+
+const TOOL_TABS: { key: ToolKey; label: string; icon: React.ReactNode; goto: string; empty: string }[] = [
+  { key: "files", label: "File Manager", icon: <Folder className="size-3.5" />, goto: "/frontend/jupiter/filemanager/index.html", empty: "public_html is empty." },
+  { key: "dns", label: "DNS", icon: <Globe2 className="size-3.5" />, goto: "/frontend/jupiter/zone_editor/index.html", empty: "No DNS records returned for this zone." },
+  { key: "ssl", label: "SSL", icon: <ShieldCheck className="size-3.5" />, goto: "/frontend/jupiter/security/tls_status/index.html", empty: "No SSL certificates installed yet." },
+  { key: "backups", label: "Backups", icon: <FileArchive className="size-3.5" />, goto: "/frontend/jupiter/backup/index.html", empty: "No backups available yet." },
+  { key: "email", label: "Email", icon: <Mail className="size-3.5" />, goto: "/frontend/jupiter/email_accounts/index.html", empty: "No mailboxes created yet." },
+  { key: "databases", label: "Databases", icon: <Database className="size-3.5" />, goto: "/frontend/jupiter/sql/index.html", empty: "No databases created yet." },
+  { key: "domains", label: "Domains", icon: <Server className="size-3.5" />, goto: "/frontend/jupiter/domains/index.html", empty: "No domains found." },
+  { key: "ftp", label: "FTP", icon: <Inbox className="size-3.5" />, goto: "/frontend/jupiter/ftp_accounts/index.html", empty: "No FTP accounts yet." },
+];
+
+function bytes(n: any): string {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return "—";
+  if (v >= 1024 ** 3) return `${(v / 1024 ** 3).toFixed(1)} GB`;
+  if (v >= 1024 ** 2) return `${(v / 1024 ** 2).toFixed(1)} MB`;
+  if (v >= 1024) return `${(v / 1024).toFixed(0)} KB`;
+  return `${v} B`;
+}
+
+/** Flattens one API row into label/value pairs the table can render for any tool. */
+function rowCells(tool: ToolKey, r: any): { main: string; sub?: string; right?: string }[] {
+  switch (tool) {
+    case "files":
+      return [{ main: String(r?.file ?? r?.fullpath ?? "—"), sub: r?.type === "dir" ? "folder" : String(r?.mimetype ?? "file"), right: r?.type === "dir" ? "—" : bytes(r?.size) }];
+    case "dns":
+      return [{ main: `${r?.name ?? r?.dname ?? "—"}  ${r?.type ?? r?.record_type ?? ""}`.trim(), sub: String(r?.record ?? (Array.isArray(r?.data) ? r.data.join(" ") : r?.address ?? r?.txtdata ?? "")), right: r?.ttl ? `TTL ${r.ttl}` : undefined }];
+    case "ssl":
+      return [{ main: String(r?.servername ?? r?.domains?.[0] ?? "—"), sub: r?.certificate?.issuer?.commonName ? `Issued by ${r.certificate.issuer.commonName}` : undefined, right: r?.certificate?.not_after ? `expires ${new Date(Number(r.certificate.not_after) * 1000).toLocaleDateString()}` : undefined }];
+    case "backups":
+      return [{ main: String(r?.file ?? r?.backup_id ?? r?.name ?? "—"), sub: r?.type ? String(r.type) : undefined, right: r?.size ? bytes(r.size) : r?.time ? new Date(Number(r.time) * 1000).toLocaleString() : undefined }];
+    case "email":
+      return [{ main: String(r?.email ?? `${r?.user ?? ""}@${r?.domain ?? ""}`), sub: r?.humandiskquota ? `quota ${r.humandiskquota}` : undefined, right: r?.humandiskused ?? (r?.diskused !== undefined ? bytes(r.diskused) : undefined) }];
+    case "databases":
+      return [{ main: String(r?.database ?? r?.name ?? "—"), sub: Array.isArray(r?.users) && r.users.length ? `users: ${r.users.join(", ")}` : undefined, right: r?.disk_usage !== undefined ? bytes(r.disk_usage) : undefined }];
+    case "domains":
+      return [{ main: String(r?.domain ?? r?.main_domain ?? r ?? "—"), sub: r?.type ? String(r.type) : undefined, right: r?.docroot ? String(r.docroot) : undefined }];
+    case "ftp":
+      return [{ main: String(r?.user ?? "—"), sub: r?.dir ? String(r.dir) : undefined, right: r?.humandiskused ?? undefined }];
+    default:
+      return [{ main: JSON.stringify(r).slice(0, 120) }];
+  }
+}
+
+function LiveTools({ orderId, onOpen }: { orderId: string; onOpen: (goto?: string, label?: string) => void }) {
+  const runTool = useServerFn(cpanelTool);
+  const [tab, setTab] = useState<ToolKey>("files");
+  const [dir, setDir] = useState("public_html");
+  const [state, setState] = useState<Record<string, { loading: boolean; rows: any[]; error: string | null; at: Date | null }>>({});
+
+  const current = state[tab] ?? { loading: false, rows: [], error: null, at: null };
+  const meta = TOOL_TABS.find((t) => t.key === tab)!;
+
+  const load = async (key: ToolKey, path?: string) => {
+    setState((s) => ({ ...s, [key]: { loading: true, rows: s[key]?.rows ?? [], error: null, at: s[key]?.at ?? null } }));
+    try {
+      const r = await runTool({ data: { orderId, tool: key, dir: key === "files" ? (path ?? dir) : "" } });
+      setState((s) => ({ ...s, [key]: { loading: false, rows: r.ok ? (r.rows as any[]) : [], error: r.ok ? null : r.error, at: new Date() } }));
+    } catch (e) {
+      setState((s) => ({ ...s, [key]: { loading: false, rows: [], error: e instanceof Error ? e.message : "Request failed", at: new Date() } }));
+    }
+  };
+
+  useEffect(() => { if (!state[tab]) load(tab); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [tab]);
+
+  return (
+    <div className="rounded-2xl border border-hairline bg-white p-5">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink-mute">
+          <Terminal className="size-4 text-brand" /> Live from your server
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          {current.at && <span className="text-[10px] text-ink-mute">synced {current.at.toLocaleTimeString()}</span>}
+          <button onClick={() => load(tab)} className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-2.5 py-1 text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand">
+            <RefreshCw className={`size-3 ${current.loading ? "animate-spin" : ""}`} /> Refresh
+          </button>
+          <button onClick={() => onOpen(meta.goto, meta.label)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand">
+            <ExternalLink className="size-3" /> Open {meta.label}
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5 border-b border-hairline pb-3">
+        {TOOL_TABS.map((t) => (
+          <button key={t.key} onClick={() => setTab(t.key)}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+              tab === t.key ? "bg-brand text-white" : "border border-hairline bg-white text-ink-soft hover:border-brand hover:text-brand"
+            }`}>
+            {t.icon} {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "files" && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">Folder</span>
+          <input value={dir} onChange={(e) => setDir(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") load("files", dir); }}
+            className="w-64 rounded-lg border border-hairline bg-white px-2.5 py-1.5 font-mono text-xs outline-none focus:border-brand" />
+          <button onClick={() => load("files", dir)} className="rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand">Browse</button>
+          {dir !== "public_html" && (
+            <button onClick={() => { setDir("public_html"); load("files", "public_html"); }} className="text-[11px] font-bold text-brand hover:underline">reset</button>
+          )}
+        </div>
+      )}
+
+      <div className="mt-3">
+        {current.loading && (
+          <div className="space-y-2">
+            {[0, 1, 2, 3].map((i) => <div key={i} className="h-9 animate-pulse rounded-lg bg-surface-muted/60" />)}
+          </div>
+        )}
+
+        {!current.loading && current.error && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <AlertTriangle className="mt-0.5 size-4 text-amber-600" />
+            <span>{current.error}</span>
+          </div>
+        )}
+
+        {!current.loading && !current.error && current.rows.length === 0 && (
+          <div className="rounded-xl border border-dashed border-hairline p-6 text-center text-xs text-ink-mute">{meta.empty}</div>
+        )}
+
+        {!current.loading && !current.error && current.rows.length > 0 && (
+          <div className="max-h-80 overflow-auto rounded-xl border border-hairline">
+            <table className="w-full text-left text-xs">
+              <tbody>
+                {current.rows.slice(0, 200).map((r, i) => {
+                  const cell = rowCells(tab, r)[0]!;
+                  const isDir = tab === "files" && r?.type === "dir";
+                  return (
+                    <tr key={i} className="border-b border-hairline/70 last:border-0 hover:bg-surface-muted/40">
+                      <td className="px-3 py-2">
+                        <button
+                          disabled={!isDir}
+                          onClick={() => { const next = `${dir.replace(/\/$/, "")}/${r?.file}`; setDir(next); load("files", next); }}
+                          className={`truncate font-mono font-semibold ${isDir ? "text-brand hover:underline" : "text-brand-dark"}`}
+                        >
+                          {isDir ? "📁 " : ""}{cell.main}
+                        </button>
+                        {cell.sub && <div className="truncate text-[10px] text-ink-mute">{cell.sub}</div>}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-right text-[11px] text-ink-mute">{cell.right ?? ""}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <p className="mt-3 text-[11px] text-ink-mute">
+        Read-only live view. Use “Open {meta.label}” to make changes inside cPanel with a secure one-click session.
+      </p>
     </div>
   );
 }
