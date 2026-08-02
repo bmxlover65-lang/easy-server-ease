@@ -194,7 +194,7 @@ function AdminConsole() {
       </div>
 
       {tab === "users" ? (
-        <UsersTab users={users} orders={orders ?? []} expandedUser={expandedUser} setExpandedUser={setExpandedUser} />
+        <UsersTab users={users} orders={orders ?? []} />
       ) : (
         <div className="mt-5 space-y-3">
           {orders === null && <div className="text-sm text-ink-mute">Loading…</div>}
