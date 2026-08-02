@@ -379,9 +379,38 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
         </div>
       )}
 
-      {/* Access info */}
+      {/* Access info — locked once the paid period ends */}
       {isActive && cred ? (
         <AccessCard cred={cred} order={order} />
+      ) : expired ? (
+        <div className="rounded-2xl border border-zinc-300 bg-zinc-50 p-6">
+          <div className="flex items-start gap-3">
+            <Lock className="mt-0.5 size-5 text-zinc-500" />
+            <div className="min-w-0">
+              <div className="font-bold text-brand-dark">Plan expired — access is switched off</div>
+              <p className="mt-1 text-sm text-ink-mute">
+                Your {period.cycle} term ended on {period.end.toLocaleDateString()}. Login, username, password, server IP
+                and nameservers stay hidden until this service is renewed.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link
+                  to="/hosting"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-4 py-2 text-xs font-bold text-white hover:bg-brand"
+                >
+                  <RotateCw className="size-3.5" /> Renew this service
+                </Link>
+                <a
+                  href={`https://wa.me/919065210128?text=${encodeURIComponent(`Hi HyperHost, I want to renew order #${order.id.slice(0, 8).toUpperCase()}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-4 py-2 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand"
+                >
+                  <ShieldCheck className="size-3.5" /> Talk to billing
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
       ) : (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
           <div className="flex items-start gap-3">
@@ -408,6 +437,7 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
           </div>
         </div>
       )}
+
 
       {/* Quick actions — everything a customer normally needs after buying */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
