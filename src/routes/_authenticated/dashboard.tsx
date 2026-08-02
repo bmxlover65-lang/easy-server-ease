@@ -532,8 +532,10 @@ function Dashboard() {
               </div>
             )}
 
+            <AccountSecurity />
 
           </div>
+
         </div>
       </section>
       <SiteFooter />
@@ -542,6 +544,71 @@ function Dashboard() {
   );
 }
 
+
+/** Lets a signed-in customer change their own dashboard login password. */
+function AccountSecurity() {
+  const [pw, setPw] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function save() {
+    setMsg(null);
+    if (pw.length < 8) { setMsg({ ok: false, text: "Password must be at least 8 characters." }); return; }
+    if (pw !== confirm) { setMsg({ ok: false, text: "Both passwords must match." }); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    setBusy(false);
+    if (error) { setMsg({ ok: false, text: error.message }); return; }
+    setPw(""); setConfirm("");
+    setMsg({ ok: true, text: "Password updated — use it the next time you sign in." });
+  }
+
+  return (
+    <div className="rounded-2xl border border-hairline bg-white p-6 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-brand">
+            <ShieldCheck className="size-3.5" /> Account security
+          </div>
+          <h3 className="mt-1 text-lg font-extrabold text-brand-dark">Change your login password</h3>
+          <p className="text-xs text-ink-mute">This is your HyperHost dashboard password — not your cPanel or VPS password.</p>
+        </div>
+        <button onClick={() => setShow(!show)} className="rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand">
+          {show ? "Hide characters" : "Show characters"}
+        </button>
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-ink-mute">New password</span>
+          <input type={show ? "text" : "password"} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password"
+            className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm outline-none focus:border-brand" />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-ink-mute">Confirm password</span>
+          <input type={show ? "text" : "password"} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password"
+            className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm outline-none focus:border-brand" />
+        </label>
+      </div>
+
+      {msg && (
+        <div className={`mt-3 rounded-lg border p-3 text-xs font-semibold ${msg.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}>
+          {msg.text}
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button onClick={save} disabled={busy}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white hover:bg-brand disabled:opacity-50">
+          {busy ? "Saving…" : "Update password"}
+        </button>
+        <span className="text-[11px] text-ink-mute">Forgot it instead? Sign out and use “Forgot password” on the sign-in page, or ask support to reset it for you.</span>
+      </div>
+    </div>
+  );
+}
 
 function HeroStat({ icon, value, label, flash, isText }: { icon: React.ReactNode; value: number | string; label: string; flash?: boolean; isText?: boolean }) {
   return (
