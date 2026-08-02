@@ -80,7 +80,33 @@ export const createOrder = createServerFn({ method: "POST" })
     if (!plan) throw new Error("Plan not found");
 
     const { supabase, userId } = context;
-    const totalInr = cycleTotal(plan.priceInr, data.cycle);
+    const subtotalInr = cycleTotal(plan.priceInr, data.cycle);
+
+    // Promo codes are re-validated server-side — the client price is never trusted.
+    let discountInr = 0;
+    let promoCode: string | null = null;
+    if (data.promoCode && data.promoCode.trim()) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { promoDiscount, promoRejection } = await import("./promo");
+      const { data: row } = await supabaseAdmin
+        .from("promo_codes")
+        .select("*")
+        .ilike("code", data.promoCode.trim())
+        .maybeSingle();
+      if (row) {
+        const promo = row as unknown as import("./promo").PromoCode;
+        if (!promoRejection(promo, { amountInr: subtotalInr, category: plan.category })) {
+          discountInr = promoDiscount(promo, subtotalInr);
+          promoCode = promo.code;
+          await supabaseAdmin
+            .from("promo_codes")
+            .update({ used_count: promo.used_count + 1 } as never)
+            .eq("code", promo.code);
+        }
+      }
+    }
+
+    const totalInr = Math.max(0, subtotalInr - discountInr);
     const fullName = `${data.billing.firstName} ${data.billing.lastName}`.trim();
 
     const { data: order, error: orderErr } = await supabase
@@ -94,7 +120,9 @@ export const createOrder = createServerFn({ method: "POST" })
           fullName,
           cycle: data.cycle,
           domainChoice: data.domainChoice,
-          promoCode: data.promoCode || null,
+          promoCode,
+          subtotalInr,
+          discountInr,
           notes: data.notes || null,
           paymentMethod: data.paymentMethod,
         },
@@ -113,6 +141,7 @@ export const createOrder = createServerFn({ method: "POST" })
       `📦 <b>Plan:</b> ${plan.name}  <i>(${kind})</i>\n` +
       `🌍 <b>Domain:</b> ${data.domain}\n` +
       `💳 <b>Amount:</b> ₹${totalInr}  <i>(${CYCLE_META[data.cycle].label})</i>\n` +
+      (discountInr ? `🎟 <b>Promo:</b> ${promoCode} — ₹${discountInr} off\n` : "") +
       `━━━━━━━━━━━━━━━━━━\n` +
       `👤 <b>Customer:</b> ${fullName}\n` +
       `✉️ ${data.billing.email}\n` +

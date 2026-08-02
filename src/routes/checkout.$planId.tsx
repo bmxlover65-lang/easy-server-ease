@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan } from "@/lib/plans";
+import { validatePromo } from "@/lib/promo.functions";
 import { createOrder, CYCLE_META, cycleTotal, cycleOriginal, type BillingCycle } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowRight, Check, ChevronLeft, Loader2, Search, ShoppingCart, Tag, Trash2, CreditCard, Globe2, AlertCircle, RefreshCw, Pencil, MapPin } from "lucide-react";
@@ -51,6 +52,7 @@ function CheckoutPage() {
   const plan = getPlan(planId);
   const navigate = useNavigate();
   const create = useServerFn(createOrder);
+  const checkPromo = useServerFn(validatePromo);
 
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [step, setStep] = useState<Step>(1);
@@ -74,6 +76,9 @@ function CheckoutPage() {
   // Step 3: promo
   const [promoCode, setPromoCode] = useState("");
   const [promoApplied, setPromoApplied] = useState(false);
+  const [promoInfo, setPromoInfo] = useState<{ label: string; discountInr: number } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
 
   // Step 4: personal + billing address
   const [b, setB] = useState(INITIAL_B);
@@ -157,10 +162,33 @@ function CheckoutPage() {
     );
   }
 
-  const total = cycleTotal(plan.priceInr, cycle);
+  const subtotal = cycleTotal(plan.priceInr, cycle);
+  const discount = promoApplied && promoInfo ? Math.min(promoInfo.discountInr, subtotal) : 0;
+  const total = subtotal - discount;
   const original = cycleOriginal(plan.priceInr, cycle);
-  const savings = original - total;
+  const savings = original - subtotal;
   const monthly = plan.priceInr;
+
+  async function applyPromo() {
+    const code = promoCode.trim();
+    setPromoError(null);
+    if (!code) { setPromoApplied(false); setPromoInfo(null); return; }
+    setPromoBusy(true);
+    try {
+      const r = await checkPromo({ data: { code, amountInr: subtotal, category: plan!.category } });
+      if (r.ok) {
+        setPromoInfo({ label: r.label, discountInr: r.discountInr });
+        setPromoApplied(true);
+      } else {
+        setPromoInfo(null); setPromoApplied(false); setPromoError(r.error);
+      }
+    } catch (e) {
+      setPromoInfo(null); setPromoApplied(false);
+      setPromoError(e instanceof Error ? e.message : "Could not validate this code");
+    } finally {
+      setPromoBusy(false);
+    }
+  }
 
   function validateBilling(): boolean {
     const errs: Record<string, string> = {};
@@ -421,14 +449,20 @@ function CheckoutPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setPromoApplied(!!promoCode.trim())}
-                      className="inline-flex items-center justify-center rounded-lg bg-white/15 px-6 py-2.5 text-sm font-bold text-white ring-1 ring-white/30 transition hover:bg-white/25"
+                      onClick={applyPromo}
+                      disabled={promoBusy}
+                      className="inline-flex items-center justify-center rounded-lg bg-white/15 px-6 py-2.5 text-sm font-bold text-white ring-1 ring-white/30 transition hover:bg-white/25 disabled:opacity-60"
                     >
-                      Validate Code
+                      {promoBusy ? "Checking…" : "Validate Code"}
                     </button>
                   </div>
-                  {promoApplied && (
-                    <div className="mt-2 text-xs text-white/90">Code <strong>{promoCode}</strong> noted. Discount will be reviewed by our team.</div>
+                  {promoApplied && promoInfo && (
+                    <div className="mt-2 text-xs text-white/90">
+                      ✓ <strong>{promoCode}</strong> applied — {promoInfo.label}. You save ₹{promoInfo.discountInr.toLocaleString("en-IN")} on this order.
+                    </div>
+                  )}
+                  {promoError && (
+                    <div className="mt-2 text-xs font-semibold text-amber-200">{promoError}</div>
                   )}
                 </div>
               </StepCard>
@@ -608,8 +642,14 @@ function CheckoutPage() {
                     <div className="font-semibold">{plan.name}</div>
                     {fullDomain && <div className="text-xs text-white/70">{fullDomain}</div>}
                   </div>
-                  <div className="whitespace-nowrap font-semibold">₹{total.toLocaleString("en-IN")}.00 INR</div>
+                  <div className="whitespace-nowrap font-semibold">₹{subtotal.toLocaleString("en-IN")}.00 INR</div>
                 </div>
+                {discount > 0 && (
+                  <div className="flex items-center justify-between text-xs font-semibold text-emerald-200">
+                    <span>Promo {promoCode} ({promoInfo?.label})</span>
+                    <span>− ₹{discount.toLocaleString("en-IN")}.00</span>
+                  </div>
+                )}
                 {savings > 0 && (
                   <div className="flex items-center justify-between text-xs text-white/80">
                     <span>You save ({Math.round(CYCLE_META[cycle].discount*100)}%)</span>

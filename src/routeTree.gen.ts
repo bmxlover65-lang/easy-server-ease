@@ -32,6 +32,7 @@ import { Route as AuthenticatedPayOrderIdRouteImport } from './routes/_authentic
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
 import { Route as AuthenticatedAdminWhmRouteImport } from './routes/_authenticated/admin.whm'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
+import { Route as AuthenticatedAdminPromosRouteImport } from './routes/_authenticated/admin.promos'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
 import { Route as AuthenticatedAdminCustomersIndexRouteImport } from './routes/_authenticated/admin.customers.index'
@@ -158,6 +159,12 @@ const AuthenticatedAdminSettingsRoute =
     path: '/admin/settings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminPromosRoute =
+  AuthenticatedAdminPromosRouteImport.update({
+    id: '/admin/promos',
+    path: '/admin/promos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
   id: '/admin/plans',
   path: '/admin/plans',
@@ -210,6 +217,7 @@ export interface FileRoutesByFullPath {
   '/verify/$orderId': typeof VerifyOrderIdRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/promos': typeof AuthenticatedAdminPromosRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
@@ -240,6 +248,7 @@ export interface FileRoutesByTo {
   '/verify/$orderId': typeof VerifyOrderIdRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/promos': typeof AuthenticatedAdminPromosRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
@@ -272,6 +281,7 @@ export interface FileRoutesById {
   '/verify/$orderId': typeof VerifyOrderIdRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/_authenticated/admin/promos': typeof AuthenticatedAdminPromosRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/whm': typeof AuthenticatedAdminWhmRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
@@ -304,6 +314,7 @@ export interface FileRouteTypes {
     | '/verify/$orderId'
     | '/admin/audit'
     | '/admin/plans'
+    | '/admin/promos'
     | '/admin/settings'
     | '/admin/whm'
     | '/orders/$orderId'
@@ -334,6 +345,7 @@ export interface FileRouteTypes {
     | '/verify/$orderId'
     | '/admin/audit'
     | '/admin/plans'
+    | '/admin/promos'
     | '/admin/settings'
     | '/admin/whm'
     | '/orders/$orderId'
@@ -365,6 +377,7 @@ export interface FileRouteTypes {
     | '/verify/$orderId'
     | '/_authenticated/admin/audit'
     | '/_authenticated/admin/plans'
+    | '/_authenticated/admin/promos'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/whm'
     | '/_authenticated/orders/$orderId'
@@ -557,6 +570,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/promos': {
+      id: '/_authenticated/admin/promos'
+      path: '/admin/promos'
+      fullPath: '/admin/promos'
+      preLoaderRoute: typeof AuthenticatedAdminPromosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/plans': {
       id: '/_authenticated/admin/plans'
       path: '/admin/plans'
@@ -638,6 +658,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedWaTemplatesRoute: typeof AuthenticatedWaTemplatesRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
+  AuthenticatedAdminPromosRoute: typeof AuthenticatedAdminPromosRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminWhmRoute: typeof AuthenticatedAdminWhmRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRouteWithChildren
@@ -655,6 +676,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWaTemplatesRoute: AuthenticatedWaTemplatesRoute,
   AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
+  AuthenticatedAdminPromosRoute: AuthenticatedAdminPromosRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminWhmRoute: AuthenticatedAdminWhmRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRouteWithChildren,

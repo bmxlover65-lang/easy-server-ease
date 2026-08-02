@@ -260,6 +260,54 @@ export type Database = {
         }
         Relationships: []
       }
+      promo_codes: {
+        Row: {
+          active: boolean
+          category: string | null
+          code: string
+          created_at: string
+          description: string | null
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
+          max_discount_inr: number | null
+          max_uses: number | null
+          min_amount_inr: number
+          updated_at: string
+          used_count: number
+        }
+        Insert: {
+          active?: boolean
+          category?: string | null
+          code: string
+          created_at?: string
+          description?: string | null
+          discount_type?: string
+          discount_value: number
+          expires_at?: string | null
+          max_discount_inr?: number | null
+          max_uses?: number | null
+          min_amount_inr?: number
+          updated_at?: string
+          used_count?: number
+        }
+        Update: {
+          active?: boolean
+          category?: string | null
+          code?: string
+          created_at?: string
+          description?: string | null
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
+          max_discount_inr?: number | null
+          max_uses?: number | null
+          min_amount_inr?: number
+          updated_at?: string
+          used_count?: number
+        }
+        Relationships: []
+      }
       site_settings: {
         Row: {
           key: string

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useSearch, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { probeService } from "@/lib/status.functions";
+import { probeService, probePorts, type PortResult } from "@/lib/status.functions";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 import { getPlan, inr } from "@/lib/plans";
@@ -11,7 +11,7 @@ import {
   ArrowLeft, Search, Filter, Cpu, HardDrive, Server, Globe, Copy, Check,
   ExternalLink, Eye, EyeOff, ShieldCheck, Activity, Clock, KeyRound,
   Network, Gauge, Plus, RefreshCw, Info, PauseCircle, XCircle, CheckCircle2,
-  CalendarClock, FileText, ChevronDown, CreditCard, Lock, RotateCw,
+  CalendarClock, FileText, ChevronDown, CreditCard, Lock, RotateCw, Radar,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/services")({
@@ -379,6 +379,10 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
 
       {/* Server status — live probe */}
       {isActive && <LiveStatus order={order} cred={cred} period={period} />}
+
+      {/* Port-by-port network reachability */}
+      {isActive && cred && <PortStatus order={order} cred={cred} />}
+
 
       {/* Access info — locked once the paid period ends */}
       {isActive && cred ? (
@@ -810,3 +814,103 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
+
+/** Port-by-port reachability grid so the customer sees exactly what is open. */
+function PortStatus({ order, cred }: { order: Order; cred: Cred }) {
+  const scan = useServerFn(probePorts);
+  const plan = getPlan(order.plan_id);
+  const category = (plan?.category ?? "shared") as "vps" | "cloud" | "shared";
+  const host = cred.server_ip || cred.login_url || order.domain || "";
+
+  const [ports, setPorts] = useState<PortResult[] | null>(null);
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const run = async () => {
+    if (!host || busy) return;
+    setBusy(true); setErr(null);
+    try {
+      const r = await scan({ data: { host, category } });
+      setPorts(r.ports);
+      setCheckedAt(new Date(r.checkedAt));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Port scan failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => { void run(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [host, category]);
+
+  const open = ports?.filter((p) => p.state === "open").length ?? 0;
+
+  return (
+    <div className="rounded-2xl border border-hairline bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-4">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-9 place-items-center rounded-xl bg-brand/10 text-brand"><Radar className="size-4" /></span>
+          <div>
+            <div className="text-sm font-extrabold text-brand-dark">Network ports</div>
+            <div className="text-[11px] text-ink-mute">
+              {host ? `Scanning ${host}` : "No server endpoint yet"}
+              {ports ? ` · ${open} of ${ports.length} reachable` : ""}
+            </div>
+          </div>
+        </div>
+        <button
+          onClick={run}
+          disabled={busy || !host}
+          className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-[11px] font-bold text-brand-dark hover:border-brand hover:text-brand disabled:opacity-50"
+        >
+          <RefreshCw className={`size-3 ${busy ? "animate-spin" : ""}`} /> {busy ? "Scanning…" : "Re-scan ports"}
+        </button>
+      </div>
+
+      {err && <div className="px-5 py-3 text-xs text-rose-600">{err}</div>}
+
+      <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
+        {(ports ?? Array.from({ length: 6 }, () => null)).map((p, i) => (
+          <PortTile key={p?.port ?? i} port={p} loading={busy && !ports} />
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 border-t border-hairline px-5 py-3 text-[11px] text-ink-mute">
+        <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-emerald-500" /> Open</span>
+        <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-amber-500" /> Filtered (firewall)</span>
+        <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-rose-500" /> Closed</span>
+        <span className="ml-auto">{checkedAt ? `Last scan ${checkedAt.toLocaleTimeString()}` : ""}</span>
+      </div>
+    </div>
+  );
+}
+
+function PortTile({ port, loading }: { port: PortResult | null; loading: boolean }) {
+  if (!port) {
+    return <div className={`h-[74px] rounded-xl border border-hairline bg-surface-muted ${loading ? "animate-pulse" : ""}`} />;
+  }
+  const tone = port.state === "open"
+    ? "border-emerald-200 bg-emerald-50/60 text-emerald-700"
+    : port.state === "filtered"
+      ? "border-amber-200 bg-amber-50/60 text-amber-700"
+      : "border-rose-200 bg-rose-50/60 text-rose-700";
+  const dot = port.state === "open" ? "bg-emerald-500" : port.state === "filtered" ? "bg-amber-500" : "bg-rose-500";
+  return (
+    <div className={`rounded-xl border p-3.5 ${tone}`}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="truncate text-sm font-extrabold text-brand-dark">{port.label}</div>
+          <div className="truncate text-[11px] text-ink-mute">{port.hint}</div>
+        </div>
+        <span className="shrink-0 rounded-md bg-white/80 px-2 py-0.5 font-mono text-[11px] font-bold text-brand-dark">
+          :{port.port}
+        </span>
+      </div>
+      <div className="mt-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide">
+        <span className={`size-2 rounded-full ${dot} ${port.state === "open" ? "animate-pulse" : ""}`} />
+        {port.state}
+        {port.latencyMs != null && <span className="font-normal normal-case text-ink-mute">· {port.latencyMs} ms</span>}
+      </div>
+    </div>
+  );
+}

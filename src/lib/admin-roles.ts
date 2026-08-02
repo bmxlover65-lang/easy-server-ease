@@ -18,6 +18,7 @@ export type Capability =
   | "credentials"  // see & edit login URL / username / password / IP
   | "accounts"     // reset a customer's password, change their sign-in email
   | "plans"        // plan catalog CRUD
+  | "promos"       // promo / discount code manager
   | "gateway"      // UPI / QR payment gateway settings
   | "whm"          // WHM server config + provisioning
   | "audit"        // audit log
@@ -26,15 +27,16 @@ export type Capability =
   | "whatsapp";    // WhatsApp message templates
 
 const ALL: Capability[] = [
-  "operations", "customers", "credentials", "accounts", "plans",
+  "operations", "customers", "credentials", "accounts", "plans", "promos",
   "gateway", "whm", "audit", "insights", "planRules", "whatsapp",
 ];
 
 export const ROLE_CAPABILITIES: Record<StaffRole, Capability[]> = {
   admin: ALL,
   support: ["operations", "customers", "credentials", "whm", "whatsapp", "insights", "planRules"],
-  billing: ["operations", "customers", "plans", "gateway", "audit", "insights"],
+  billing: ["operations", "customers", "plans", "promos", "gateway", "audit", "insights"],
 };
+
 
 export const ROLE_LABEL: Record<StaffRole, string> = {
   admin: "Owner / Admin",
@@ -48,6 +50,7 @@ export const CAPABILITY_LABEL: Record<Capability, string> = {
   credentials: "Credentials",
   accounts: "Account access",
   plans: "Plan catalog",
+  promos: "Promo codes",
   gateway: "Payment gateway",
   whm: "WHM server",
   audit: "Audit log",
