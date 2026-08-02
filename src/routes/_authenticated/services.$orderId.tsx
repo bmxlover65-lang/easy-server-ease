@@ -189,7 +189,30 @@ function ManageServicePage() {
 
       {/* Body */}
       <div className="mt-6 space-y-6">
-        {!isActive && (
+        {expired && (
+          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3 text-sm text-zinc-800">
+              <div className="flex items-start gap-2">
+                <Clock className="mt-0.5 size-4 text-zinc-500" />
+                <div>
+                  <div className="font-bold">This service expired on {period.end.toLocaleDateString()}.</div>
+                  <p className="mt-0.5 text-zinc-600">
+                    Credentials, server IP, nameservers and panel controls stay hidden until the plan is renewed.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/checkout/$planId"
+                params={{ planId: order.plan_id }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-4 py-2 text-xs font-bold text-white hover:bg-brand"
+              >
+                <CreditCard className="size-3.5" /> Renew now
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {!isActive && !expired && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
             <div className="flex items-start gap-2 text-sm text-amber-900">
               <Clock className="mt-0.5 size-4 text-amber-600" />
@@ -204,6 +227,7 @@ function ManageServicePage() {
             </div>
           </div>
         )}
+
 
         {isActive && cred && (
           <>
