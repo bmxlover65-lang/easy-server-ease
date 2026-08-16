@@ -625,6 +625,7 @@ function Dashboard() {
         </div>
       </section>
       <SiteFooter />
+      <PolicyNotice />
       
     </div>
   );
