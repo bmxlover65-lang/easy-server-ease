@@ -1,78 +1,132 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, X, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ShieldCheck, Check, Scale, Ban, ServerCog } from "lucide-react";
 
 /**
- * Usage / liability notice popup.
- * Shows on EVERY visit (no persistence) — homepage + client dashboard.
+ * Mandatory usage / liability notice.
+ * Shows on EVERY visit (no persistence) and BLOCKS the page until the
+ * visitor explicitly agrees — no close button, no backdrop dismiss, no ESC.
  */
 export function PolicyNotice() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
+  const [agreed, setAgreed] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setOpen(true), 600);
-    return () => clearTimeout(t);
-  }, []);
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const block = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("keydown", block, true);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", block, true);
+    };
+  }, [open]);
 
   if (!open) return null;
 
+  const points = [
+    {
+      icon: Ban,
+      title: "No gambling or illegal use",
+      body: "We do not promote, endorse, sponsor or advertise gambling, betting or any restricted activity in India, Nepal, Sri Lanka or any other jurisdiction.",
+    },
+    {
+      icon: Scale,
+      title: "Used entirely at your own risk",
+      body: "You alone are responsible for the content, applications and data on your server, and for complying with all local laws.",
+    },
+    {
+      icon: ServerCog,
+      title: "We are a reseller",
+      body: "HyperHost does not own the underlying infrastructure. Responsibility for the platform lies with the upstream owner/provider. We accept no liability for any loss, legal action or damage.",
+    },
+  ];
+
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-brand-dark/55 p-3 backdrop-blur-sm sm:items-center sm:p-6">
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-hairline bg-white shadow-2xl">
-        <div className="flex items-start gap-3 border-b border-hairline bg-surface-muted px-5 py-4">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/12 text-amber-600">
-            <AlertTriangle className="size-4.5" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="h-card text-base">Important usage notice</h2>
-            <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wider text-ink-mute">
-              Please read before using HyperHost services
-            </p>
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="policy-notice-title"
+      className="fixed inset-0 z-[200] flex items-end justify-center bg-brand-dark/80 p-3 backdrop-blur-md sm:items-center sm:p-6"
+    >
+      <div className="animate-in fade-in zoom-in-95 w-full max-w-xl overflow-hidden rounded-3xl border border-hairline bg-white shadow-2xl duration-300">
+        {/* Header */}
+        <div className="relative overflow-hidden bg-brand-dark px-6 py-6 text-white">
+          <div className="pointer-events-none absolute -right-10 -top-14 size-40 rounded-full bg-brand/30 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-16 -left-10 size-40 rounded-full bg-amber-400/20 blur-3xl" />
+          <div className="relative flex items-start gap-3.5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
+              <AlertTriangle className="size-5.5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/60">
+                Action required · Please read
+              </p>
+              <h2 id="policy-notice-title" className="mt-1 text-xl font-black tracking-tight">
+                Important usage &amp; liability notice
+              </h2>
+            </div>
           </div>
-          <button
-            aria-label="Close notice"
-            onClick={() => setOpen(false)}
-            className="ml-auto grid size-8 shrink-0 place-items-center rounded-lg text-ink-mute transition-colors hover:bg-white hover:text-brand-dark"
-          >
-            <X className="size-4" />
-          </button>
         </div>
 
-        <div className="max-h-[55vh] space-y-3 overflow-y-auto px-5 py-4 text-sm leading-relaxed text-ink-soft">
-          <p>
-            HyperHost is a <strong className="text-brand-dark">reseller</strong> of hosting and VPS
-            infrastructure. We do <strong className="text-brand-dark">not</strong> promote, endorse,
-            sponsor or advertise gambling, betting, or any illegal / restricted activity in India,
-            Nepal, Sri Lanka or any other jurisdiction.
-          </p>
-          <p>
-            Any service purchased here is used <strong className="text-brand-dark">entirely at the
-            customer's own risk</strong>. The customer alone is responsible for the content,
-            applications and data hosted on their server, and for complying with all local laws.
-          </p>
-          <p>
-            As a reseller, HyperHost holds no ownership of the underlying infrastructure —
-            responsibility for the platform lies with the respective upstream owner/provider. We
-            accept no liability for any loss, legal action, or damage arising from customer use.
-          </p>
-          <p className="rounded-xl border border-hairline bg-surface-muted px-3.5 py-2.5 text-[13px]">
-            By continuing to browse or use our services you accept this notice and our{" "}
-            <Link to="/privacy" className="font-bold text-brand hover:underline">
-              Privacy &amp; Usage Policy
-            </Link>
-            .
-          </p>
-        </div>
+        {/* Body */}
+        <div className="max-h-[46vh] space-y-3 overflow-y-auto px-6 py-5">
+          {points.map((p) => (
+            <div
+              key={p.title}
+              className="flex gap-3 rounded-2xl border border-hairline bg-surface-muted px-4 py-3.5"
+            >
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-white text-brand shadow-sm">
+                <p.icon className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] font-black tracking-tight text-brand-dark">{p.title}</p>
+                <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">{p.body}</p>
+              </div>
+            </div>
+          ))}
 
-        <div className="flex flex-col gap-2 border-t border-hairline px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <Link
             to="/privacy"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-soft transition-colors hover:text-brand"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-brand transition-opacity hover:opacity-75"
           >
-            <ShieldCheck className="size-3.5" /> Read full policy
+            <ShieldCheck className="size-3.5" /> Read the full Privacy &amp; Usage Policy
           </Link>
-          <button onClick={() => setOpen(false)} className="btn-primary w-full py-2.5 text-sm sm:w-auto">
-            I understand &amp; accept
+        </div>
+
+        {/* Agreement */}
+        <div className="space-y-3 border-t border-hairline bg-surface-muted px-6 py-5">
+          <button
+            type="button"
+            onClick={() => setAgreed((v) => !v)}
+            aria-pressed={agreed}
+            className="flex w-full items-start gap-3 rounded-2xl border border-hairline bg-white px-4 py-3 text-left transition-colors hover:border-brand/40"
+          >
+            <span
+              className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border transition-colors ${
+                agreed ? "border-brand bg-brand text-white" : "border-hairline bg-surface-muted"
+              }`}
+            >
+              {agreed && <Check className="size-3.5" strokeWidth={3} />}
+            </span>
+            <span className="text-[13px] font-semibold leading-snug text-brand-dark">
+              I have read and accept this notice, and I understand that HyperHost is a reseller and
+              holds no liability for how I use the service.
+            </span>
+          </button>
+
+          <button
+            onClick={() => agreed && setOpen(false)}
+            disabled={!agreed}
+            className="btn-primary w-full py-3 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Agree &amp; continue
           </button>
         </div>
       </div>
