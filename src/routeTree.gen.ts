@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VpsRouteImport } from './routes/vps'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PlanFinderRouteImport } from './routes/plan-finder'
 import { Route as HostingRouteImport } from './routes/hosting'
 import { Route as DnsGuideRouteImport } from './routes/dns-guide'
@@ -48,6 +49,11 @@ const VpsRoute = VpsRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlanFinderRoute = PlanFinderRouteImport.update({
@@ -205,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/dns-guide': typeof DnsGuideRoute
   '/hosting': typeof HostingRoute
   '/plan-finder': typeof PlanFinderRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/vps': typeof VpsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -236,6 +243,7 @@ export interface FileRoutesByTo {
   '/dns-guide': typeof DnsGuideRoute
   '/hosting': typeof HostingRoute
   '/plan-finder': typeof PlanFinderRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/vps': typeof VpsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -269,6 +277,7 @@ export interface FileRoutesById {
   '/dns-guide': typeof DnsGuideRoute
   '/hosting': typeof HostingRoute
   '/plan-finder': typeof PlanFinderRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/vps': typeof VpsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -302,6 +311,7 @@ export interface FileRouteTypes {
     | '/dns-guide'
     | '/hosting'
     | '/plan-finder'
+    | '/privacy'
     | '/reset-password'
     | '/vps'
     | '/dashboard'
@@ -333,6 +343,7 @@ export interface FileRouteTypes {
     | '/dns-guide'
     | '/hosting'
     | '/plan-finder'
+    | '/privacy'
     | '/reset-password'
     | '/vps'
     | '/dashboard'
@@ -365,6 +376,7 @@ export interface FileRouteTypes {
     | '/dns-guide'
     | '/hosting'
     | '/plan-finder'
+    | '/privacy'
     | '/reset-password'
     | '/vps'
     | '/_authenticated/dashboard'
@@ -398,6 +410,7 @@ export interface RootRouteChildren {
   DnsGuideRoute: typeof DnsGuideRoute
   HostingRoute: typeof HostingRoute
   PlanFinderRoute: typeof PlanFinderRoute
+  PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   VpsRoute: typeof VpsRoute
   ApiChatRoute: typeof ApiChatRoute
@@ -421,6 +434,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plan-finder': {
@@ -697,6 +717,7 @@ const rootRouteChildren: RootRouteChildren = {
   DnsGuideRoute: DnsGuideRoute,
   HostingRoute: HostingRoute,
   PlanFinderRoute: PlanFinderRoute,
+  PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   VpsRoute: VpsRoute,
   ApiChatRoute: ApiChatRoute,
