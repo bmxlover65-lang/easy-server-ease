@@ -211,7 +211,9 @@ export function SiteFooter() {
             <Link to="/hosting" className="transition-colors hover:text-brand">Hosting</Link>
             <Link to="/vps" className="transition-colors hover:text-brand">VPS</Link>
             <Link to="/dns-guide" className="transition-colors hover:text-brand">DNS</Link>
+            <Link to="/privacy" className="transition-colors hover:text-brand">Privacy &amp; Usage</Link>
             <Link to="/auth" className="text-ink-mute/60 transition-colors hover:text-brand">Staff / Login</Link>
+
           </div>
         </div>
         <div className="mt-6 text-center text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute/70">

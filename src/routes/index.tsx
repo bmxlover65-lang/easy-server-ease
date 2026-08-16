@@ -5,6 +5,7 @@ import {
   Headphones, ArrowRight, Server, Globe2, Lock, Activity, Star,
 } from "lucide-react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
+import { PolicyNotice } from "@/components/policy-notice";
 import { QuickPlanMatch } from "@/components/quick-plan-match";
 import { PLANS, inr, type Plan } from "@/lib/plans";
 import { WORLD_LAND_PATH } from "@/lib/world-map";
@@ -43,6 +44,7 @@ function Index() {
       <Faq />
       <CtaBand />
       <SiteFooter />
+      <PolicyNotice />
     </div>
   );
 }

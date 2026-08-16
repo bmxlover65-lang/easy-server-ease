@@ -15,9 +15,9 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/services")({
-  validateSearch: (s: Record<string, unknown>) => ({
-    order: typeof s.order === "string" ? s.order : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): { order?: string } =>
+    typeof s.order === "string" ? { order: s.order } : {},
+
   head: () => ({
     meta: [
       { title: "Client Panel — HyperHost" },
