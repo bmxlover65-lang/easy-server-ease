@@ -1,12 +1,16 @@
 // Shared plan catalog (mirrors DB seed). Keep in sync with the migration.
 export type PlanCategory = "shared" | "cloud" | "vps";
 
+export type PlanRegion = "IN" | "US" | "DE";
+
 export type Plan = {
   id: string;
   category: PlanCategory;
   name: string;
   tagline: string;
   priceInr: number;
+  region?: PlanRegion;
+  cpu?: string;
   specs: {
     websites?: number | string;
     storageGb?: number;
@@ -14,12 +18,26 @@ export type Plan = {
     panel?: string;
     vcpu?: number;
     ramGb?: number;
+    ramType?: string;
     bandwidthTb?: number;
     location?: string;
   };
   features: string[];
   popular?: boolean;
 };
+
+export const REGIONS: { id: PlanRegion; label: string; flag: string }[] = [
+  { id: "IN", label: "India", flag: "🇮🇳" },
+  { id: "US", label: "USA", flag: "🇺🇸" },
+  { id: "DE", label: "Germany", flag: "🇩🇪" },
+];
+
+export const CPU_TYPES: Record<PlanRegion, string[]> = {
+  IN: ["AMD Ryzen 9 5950X / Equivalent"],
+  US: ["AMD EPYC™ 9645", "Ampere Altra"],
+  DE: ["Intel Xeon Gold 6150"],
+};
+
 
 export const PLANS: Plan[] = [
   { id: "shared-silver", category: "shared", name: "Silver cPanel", tagline: "Personal blog / portfolio", priceInr: 49,
