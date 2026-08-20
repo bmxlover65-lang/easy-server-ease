@@ -1,12 +1,16 @@
 // Shared plan catalog (mirrors DB seed). Keep in sync with the migration.
 export type PlanCategory = "shared" | "cloud" | "vps";
 
+export type PlanRegion = "IN" | "US" | "DE";
+
 export type Plan = {
   id: string;
   category: PlanCategory;
   name: string;
   tagline: string;
   priceInr: number;
+  region?: PlanRegion;
+  cpu?: string;
   specs: {
     websites?: number | string;
     storageGb?: number;
@@ -14,12 +18,26 @@ export type Plan = {
     panel?: string;
     vcpu?: number;
     ramGb?: number;
+    ramType?: string;
     bandwidthTb?: number;
     location?: string;
   };
   features: string[];
   popular?: boolean;
 };
+
+export const REGIONS: { id: PlanRegion; label: string; flag: string }[] = [
+  { id: "IN", label: "India", flag: "🇮🇳" },
+  { id: "US", label: "USA", flag: "🇺🇸" },
+  { id: "DE", label: "Germany", flag: "🇩🇪" },
+];
+
+export const CPU_TYPES: Record<PlanRegion, string[]> = {
+  IN: ["AMD Ryzen 9 5950X / Equivalent"],
+  US: ["AMD EPYC™ 9645", "Ampere Altra"],
+  DE: ["Intel Xeon Gold 6150"],
+};
+
 
 export const PLANS: Plan[] = [
   { id: "shared-silver", category: "shared", name: "Silver cPanel", tagline: "Personal blog / portfolio", priceInr: 49,
@@ -55,7 +73,64 @@ export const PLANS: Plan[] = [
   { id: "vps-12c", category: "vps", name: "NVMe VPS 12C", tagline: "Enterprise / cluster workloads", priceInr: 2000,
     specs: { vcpu: 12, ramGb: 64, storageGb: 1000, bandwidthTb: 12, location: "IN / SG / DE" },
     features: ["12 vCPU","64 GB DDR4 RAM","1 TB NVMe SSD","12 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Priority Support"] },
+
+  // ── India · AMD Ryzen 9 5950X ─────────────────────────────
+  { id: "in-vps-08gb", category: "vps", name: "INDIA-VPS-08GB", tagline: "Starter Ryzen VPS in India", priceInr: 1299,
+    region: "IN", cpu: "AMD Ryzen 9 5950X / Equivalent",
+    specs: { vcpu: 3, ramGb: 8, ramType: "DDR4 ECC", storageGb: 50, bandwidthTb: 4, location: "India" },
+    features: ["3 vCore Ryzen 9","8 GB DDR4 ECC RAM","50 GB NVMe SSD","4 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","60-Second Deploy"] },
+  { id: "in-vps-16gb", category: "vps", name: "INDIA-VPS-16GB", tagline: "Production apps & game servers", priceInr: 2299,
+    region: "IN", cpu: "AMD Ryzen 9 5950X / Equivalent", popular: true,
+    specs: { vcpu: 4, ramGb: 16, ramType: "DDR4 ECC", storageGb: 100, bandwidthTb: 6, location: "India" },
+    features: ["4 vCore Ryzen 9","16 GB DDR4 ECC RAM","100 GB NVMe SSD","6 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Snapshot Backups"] },
+  { id: "in-vps-24gb", category: "vps", name: "INDIA-VPS-24GB", tagline: "Heavy workloads, low latency IN", priceInr: 3299,
+    region: "IN", cpu: "AMD Ryzen 9 5950X / Equivalent",
+    specs: { vcpu: 5, ramGb: 24, ramType: "DDR4 ECC", storageGb: 150, bandwidthTb: 8, location: "India" },
+    features: ["5 vCores Ryzen 9","24 GB DDR4 ECC RAM","150 GB NVMe SSD","8 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Priority Support"] },
+
+  // ── Germany · Intel Xeon Gold 6150 ────────────────────────
+  { id: "de-xeon-vps-06gb", category: "vps", name: "XEON-DE-VPS-06GB", tagline: "Budget EU VPS", priceInr: 699,
+    region: "DE", cpu: "Intel Xeon Gold 6150",
+    specs: { vcpu: 1, ramGb: 6, ramType: "DDR4 ECC", storageGb: 40, bandwidthTb: 5, location: "Germany" },
+    features: ["1 vCore Xeon Gold","6 GB DDR4 ECC RAM","40 GB NVMe SSD","5 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","EU Datacenter"] },
+  { id: "de-xeon-vps-08gb", category: "vps", name: "XEON-DE-VPS-08GB", tagline: "Balanced EU VPS", priceInr: 859,
+    region: "DE", cpu: "Intel Xeon Gold 6150", popular: true,
+    specs: { vcpu: 2, ramGb: 8, ramType: "DDR4 ECC", storageGb: 50, bandwidthTb: 6, location: "Germany" },
+    features: ["2 vCore Xeon Gold","8 GB DDR4 ECC RAM","50 GB NVMe SSD","6 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","EU Datacenter"] },
+  { id: "de-xeon-vps-12gb", category: "vps", name: "XEON-DE-VPS-12GB", tagline: "DDR5 powered EU VPS", priceInr: 1149,
+    region: "DE", cpu: "Intel Xeon Gold 6150",
+    specs: { vcpu: 4, ramGb: 12, ramType: "DDR5 ECC", storageGb: 100, bandwidthTb: 8, location: "Germany" },
+    features: ["4 vCores Xeon Gold","12 GB DDR5 ECC RAM","100 GB NVMe SSD","8 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Snapshot Backups"] },
+
+  // ── USA · AMD EPYC 9645 ───────────────────────────────────
+  { id: "us-amd-vps-08gb", category: "vps", name: "AMD-USA-VPS-08GB", tagline: "EPYC power in the US", priceInr: 2099,
+    region: "US", cpu: "AMD EPYC™ 9645",
+    specs: { vcpu: 4, ramGb: 8, ramType: "DDR5 ECC", storageGb: 256, bandwidthTb: 10, location: "USA" },
+    features: ["4 Cores EPYC 9645","8 GB DDR5 ECC RAM","256 GB NVMe SSD","10 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","US Datacenter"] },
+  { id: "us-amd-vps-16gb", category: "vps", name: "AMD-USA-VPS-16GB", tagline: "Scaling production stacks", priceInr: 3899,
+    region: "US", cpu: "AMD EPYC™ 9645", popular: true,
+    specs: { vcpu: 8, ramGb: 16, ramType: "DDR5 ECC", storageGb: 512, bandwidthTb: 15, location: "USA" },
+    features: ["8 Cores EPYC 9645","16 GB DDR5 ECC RAM","512 GB NVMe SSD","15 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Snapshot Backups"] },
+  { id: "us-amd-vps-32gb", category: "vps", name: "AMD-USA-VPS-32GB", tagline: "Enterprise EPYC node", priceInr: 7499,
+    region: "US", cpu: "AMD EPYC™ 9645",
+    specs: { vcpu: 12, ramGb: 32, ramType: "DDR5 ECC", storageGb: 1024, bandwidthTb: 20, location: "USA" },
+    features: ["12 Cores EPYC 9645","32 GB DDR5 ECC RAM","1024 GB NVMe SSD","20 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Dedicated Priority Support"] },
+
+  // ── USA · Ampere Altra (ARM) ──────────────────────────────
+  { id: "us-arm-vps-08gb", category: "vps", name: "ARM-USA-VPS-08GB", tagline: "ARM efficiency, more cores", priceInr: 1260,
+    region: "US", cpu: "Ampere Altra",
+    specs: { vcpu: 6, ramGb: 8, ramType: "DDR4 ECC", storageGb: 256, bandwidthTb: 10, location: "USA" },
+    features: ["6 vCore Ampere Altra","8 GB DDR4 ECC RAM","256 GB NVMe SSD","10 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","ARM64 Optimised"] },
+  { id: "us-arm-vps-16gb", category: "vps", name: "ARM-USA-VPS-16GB", tagline: "High-core ARM workloads", priceInr: 2220,
+    region: "US", cpu: "Ampere Altra", popular: true,
+    specs: { vcpu: 10, ramGb: 16, ramType: "DDR4 ECC", storageGb: 512, bandwidthTb: 15, location: "USA" },
+    features: ["10 vCore Ampere Altra","16 GB DDR4 ECC RAM","512 GB NVMe SSD","15 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","ARM64 Optimised"] },
+  { id: "us-arm-vps-24gb", category: "vps", name: "ARM-USA-VPS-24GB", tagline: "Max ARM density", priceInr: 3180,
+    region: "US", cpu: "Ampere Altra",
+    specs: { vcpu: 12, ramGb: 24, ramType: "DDR4 ECC", storageGb: 768, bandwidthTb: 20, location: "USA" },
+    features: ["12 vCores Ampere Altra","24 GB DDR4 ECC RAM","768 GB NVMe SSD","20 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Priority Support"] },
 ];
+
 
 export const getPlan = (id: string) => PLANS.find((p) => p.id === id);
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
