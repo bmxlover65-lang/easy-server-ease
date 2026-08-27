@@ -226,8 +226,14 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
   const isActive = o.status === "active";
   const canProvision = o.status === "payment_review" || o.status === "pending_payment";
 
+  const existingPort = (() => {
+    const m = /:(\d{2,5})\s*$/.exec(existingCred?.login_url ?? "");
+    return m ? m[1] : "22";
+  })();
+
   const [creds, setCreds] = useState(() => existingCred ? {
     loginUrl: existingCred.login_url ?? "",
+    port: existingPort,
     username: existingCred.username ?? "",
     password: existingCred.password ?? "",
     serverIp: existingCred.server_ip ?? "",
@@ -235,7 +241,8 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
     controlPanel: existingCred.control_panel ?? (isVps ? "SSH / Virtualizor" : "cPanel"),
     notes: existingCred.notes ?? "",
   } : {
-    loginUrl: isVps ? "https://SERVER-IP:22" : "https://panel.hyperhost.tech:2083",
+    loginUrl: isVps ? "" : "https://panel.hyperhost.tech:2083",
+    port: "22",
     username: isVps ? "root" : `hyper_${Math.random().toString(36).slice(2, 6)}`,
     password: `${rand(4)}-${rand(4)}-${rand(4)}`,
     serverIp: `103.${ri(10, 240)}.${ri(10, 240)}.${ri(10, 240)}`,
@@ -244,7 +251,19 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
     notes: "",
   });
 
-  const payload = () => ({ ...creds, nameservers: creds.nameservers.split("\n").map((s: string) => s.trim()).filter(Boolean) });
+  const payload = () => {
+    const { port, ...rest } = creds;
+    if (isVps) {
+      return {
+        ...rest,
+        loginUrl: `ssh://${creds.serverIp}:${port || "22"}`,
+        controlPanel: "SSH",
+        nameservers: [`${creds.serverIp}:${port || "22"}`],
+      };
+    }
+    return { ...rest, nameservers: creds.nameservers.split("\n").map((s: string) => s.trim()).filter(Boolean) };
+  };
+
 
   return (
     <div className="rounded-2xl border border-hairline bg-white p-5">
