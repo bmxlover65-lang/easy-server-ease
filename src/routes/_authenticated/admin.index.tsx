@@ -326,16 +326,26 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
           {expanded && (
             <div className="mt-4 space-y-3 rounded-xl border border-brand/20 bg-brand/5 p-4">
               <div className="text-xs font-bold uppercase tracking-wide text-brand-dark">
-                {isActive ? "Edit live credentials — customer sees this immediately" : "Provision details (sent to customer on approval)"}
+                {isVps ? "VPS access details" : "cPanel / hosting details"} — {isActive ? "customer sees this immediately" : "sent to customer on approval"}
               </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Login URL" icon={<Globe className="size-3.5" />} value={creds.loginUrl} onChange={(v) => setCreds({ ...creds, loginUrl: v })} />
-                <Field label="Control Panel" value={creds.controlPanel} onChange={(v) => setCreds({ ...creds, controlPanel: v })} />
-                <Field label="Username" value={creds.username} onChange={(v) => setCreds({ ...creds, username: v })} />
-                <Field label="Password" value={creds.password} onChange={(v) => setCreds({ ...creds, password: v })} />
-                <Field label="Server IP" icon={<Cpu className="size-3.5" />} value={creds.serverIp} onChange={(v) => setCreds({ ...creds, serverIp: v })} />
-                <Field label="Nameservers (one per line)" multiline value={creds.nameservers} onChange={(v) => setCreds({ ...creds, nameservers: v })} />
-              </div>
+              {isVps ? (
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Field label="VPS IP" icon={<Cpu className="size-3.5" />} value={creds.serverIp} onChange={(v) => setCreds({ ...creds, serverIp: v })} />
+                  <Field label="SSH Port" value={creds.port} onChange={(v) => setCreds({ ...creds, port: v })} />
+                  <Field label="Username" value={creds.username} onChange={(v) => setCreds({ ...creds, username: v })} />
+                  <Field label="Password" value={creds.password} onChange={(v) => setCreds({ ...creds, password: v })} />
+                </div>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Field label="Login URL" icon={<Globe className="size-3.5" />} value={creds.loginUrl} onChange={(v) => setCreds({ ...creds, loginUrl: v })} />
+                  <Field label="Control Panel" value={creds.controlPanel} onChange={(v) => setCreds({ ...creds, controlPanel: v })} />
+                  <Field label="Username" value={creds.username} onChange={(v) => setCreds({ ...creds, username: v })} />
+                  <Field label="Password" value={creds.password} onChange={(v) => setCreds({ ...creds, password: v })} />
+                  <Field label="Server IP" icon={<Cpu className="size-3.5" />} value={creds.serverIp} onChange={(v) => setCreds({ ...creds, serverIp: v })} />
+                  <Field label="Nameservers (one per line)" multiline value={creds.nameservers} onChange={(v) => setCreds({ ...creds, nameservers: v })} />
+                </div>
+              )}
+
               <Field label="Notes (optional)" multiline value={creds.notes} onChange={(v) => setCreds({ ...creds, notes: v })} />
               <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
                 {canProvision && (
