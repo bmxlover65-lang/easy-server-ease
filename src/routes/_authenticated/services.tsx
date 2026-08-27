@@ -582,6 +582,11 @@ function DetailBlock({ title, icon, rows }: { title: string; icon: React.ReactNo
 
 function AccessCard({ cred, order }: { cred: Cred; order: Order }) {
   const [showPw, setShowPw] = useState(false);
+  const isVps = getPlan(order.plan_id)?.category === "vps";
+  const sshPort = (() => {
+    const m = /:(\d{2,5})\s*$/.exec(cred.login_url ?? "");
+    return m ? m[1] : "22";
+  })();
   return (
     <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-hairline bg-gradient-to-r from-surface-muted to-white px-5 py-3">
@@ -593,6 +598,8 @@ function AccessCard({ cred, order }: { cred: Cred; order: Order }) {
         </div>
       </div>
       <div className="grid gap-3 p-5 md:grid-cols-2">
+        {isVps && cred.server_ip && <InfoRow label="VPS IP" value={cred.server_ip} mono />}
+        {isVps && <InfoRow label="SSH port" value={sshPort} mono />}
         <InfoRow label="Username" value={cred.username} />
         <InfoRow
           label="Password"
@@ -604,12 +611,13 @@ function AccessCard({ cred, order }: { cred: Cred; order: Order }) {
             </button>
           }
         />
-        {cred.server_ip && <InfoRow label="Server IP" value={cred.server_ip} mono />}
-        <InfoRow label="Control panel" value={cred.control_panel ?? "cPanel"} />
-        {order.domain && <InfoRow label="Primary domain" value={order.domain} mono />}
+        {isVps && <InfoRow label="SSH command" value={`ssh ${cred.username}@${cred.server_ip ?? ""} -p ${sshPort}`} mono />}
+        {!isVps && cred.server_ip && <InfoRow label="Server IP" value={cred.server_ip} mono />}
+        {!isVps && <InfoRow label="Control panel" value={cred.control_panel ?? "cPanel"} />}
+        {!isVps && order.domain && <InfoRow label="Primary domain" value={order.domain} mono />}
         <InfoRow label="Amount" value={inr(order.amount_inr) + " / " + (order.billing?.cycle ?? "mo")} />
       </div>
-      {cred.nameservers?.length ? (
+      {!isVps && cred.nameservers?.length ? (
         <div className="border-t border-hairline bg-surface-muted/40 p-5">
           <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-ink-mute">
             <Globe className="size-3.5" /> Nameservers
@@ -624,6 +632,7 @@ function AccessCard({ cred, order }: { cred: Cred; order: Order }) {
           </Link>
         </div>
       ) : null}
+
     </div>
   );
 }
