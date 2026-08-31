@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { PLANS } from "./plans";
+import { vpsAddonsMonthly, vpsAddonLines, DEFAULT_VPS_CONFIG, type VpsConfig } from "./vps-config";
 
 import { assertCapability } from "@/lib/admin-roles";
 
@@ -54,6 +55,16 @@ const CreateOrderSchema = z.object({
     country: z.string().min(2).max(80),
   }),
   paymentMethod: z.string().min(1).max(60),
+  vpsConfig: z.object({
+    hostname: z.string().min(3).max(200),
+    rootPassword: z.string().min(8).max(128),
+    location: z.string().min(2).max(80),
+    os: z.string().min(2).max(60),
+    extraIps: z.number().int().min(0).max(200),
+    extraSpaceGb: z.number().int().min(0).max(1000),
+    license: z.enum(["none", "cpanel", "cpanel_all", "da", "da_all"]),
+    backup: z.boolean(),
+  }).optional(),
 });
 
 async function sendTelegram(text: string) {
@@ -89,7 +100,11 @@ export const createOrder = createServerFn({ method: "POST" })
     if (!plan) throw new Error("Plan not found");
 
     const { supabase, userId } = context;
-    const subtotalInr = cycleTotal(plan.priceInr, data.cycle);
+    const vpsConfig: VpsConfig | null =
+      plan.category === "vps" ? { ...DEFAULT_VPS_CONFIG, ...(data.vpsConfig ?? {}) } : null;
+    // Add-ons are priced server-side; the client total is never trusted.
+    const addonsMonthly = vpsConfig ? vpsAddonsMonthly(vpsConfig) : 0;
+    const subtotalInr = cycleTotal(plan.priceInr + addonsMonthly, data.cycle);
 
     // Promo codes are re-validated server-side — the client price is never trusted.
     let discountInr = 0;
@@ -132,6 +147,9 @@ export const createOrder = createServerFn({ method: "POST" })
           promoCode,
           subtotalInr,
           discountInr,
+          addonsMonthlyInr: addonsMonthly,
+          vpsConfig,
+          vpsAddonLines: vpsConfig ? vpsAddonLines(vpsConfig) : null,
           gstInr: GST_INR,
           gatewayFeeInr: GATEWAY_FEE_INR,
           notes: data.notes || null,
@@ -150,7 +168,11 @@ export const createOrder = createServerFn({ method: "POST" })
       `━━━━━━━━━━━━━━━━━━\n` +
       `🧾 <b>Order:</b> <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
       `📦 <b>Plan:</b> ${plan.name}  <i>(${kind})</i>\n` +
-      `🌍 <b>Domain:</b> ${data.domain}\n` +
+      `🌍 <b>${vpsConfig ? "Hostname" : "Domain"}:</b> ${data.domain}\n` +
+      (vpsConfig
+        ? `🗺 <b>Location:</b> ${vpsConfig.location}\n💿 <b>OS:</b> ${vpsConfig.os}\n` +
+          `➕ <b>Add-ons:</b> ${vpsConfig.extraIps} IP · ${vpsConfig.extraSpaceGb} GB · ${vpsConfig.license} · backup ${vpsConfig.backup ? "yes" : "no"}\n`
+        : "") +
       `💳 <b>Amount:</b> ₹${totalInr}  <i>(${CYCLE_META[data.cycle].label})</i>\n` +
       (discountInr ? `🎟 <b>Promo:</b> ${promoCode} — ₹${discountInr} off\n` : "") +
       `━━━━━━━━━━━━━━━━━━\n` +
