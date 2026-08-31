@@ -148,7 +148,7 @@ export const createOrder = createServerFn({ method: "POST" })
           subtotalInr,
           discountInr,
           addonsMonthlyInr: addonsMonthly,
-          vpsConfig: vpsConfig ? { ...vpsConfig, rootPassword: undefined } : null,
+          vpsConfig,
           vpsAddonLines: vpsConfig ? vpsAddonLines(vpsConfig) : null,
           gstInr: GST_INR,
           gatewayFeeInr: GATEWAY_FEE_INR,
