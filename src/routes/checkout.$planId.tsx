@@ -406,6 +406,110 @@ function CheckoutPage() {
                   </p>
                 </div>
 
+                {isVps && (
+                  <>
+                    <h3 className="mt-8 text-lg font-bold text-brand-dark">Configurable Options</h3>
+                    <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                      <div>
+                        <label className="text-sm font-semibold text-ink">Server Location</label>
+                        <select
+                          value={vps.location}
+                          onChange={(e) => setVpsField("location", e.target.value)}
+                          className="mt-1.5 w-full rounded-lg border border-hairline bg-white px-3 py-2.5 text-sm outline-none focus:border-brand"
+                        >
+                          {VPS_LOCATIONS.map((l) => <option key={l} value={l}>{l}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-sm font-semibold text-ink">Operating System</label>
+                        <select
+                          value={vps.os}
+                          onChange={(e) => setVpsField("os", e.target.value)}
+                          className="mt-1.5 w-full rounded-lg border border-hairline bg-white px-3 py-2.5 text-sm outline-none focus:border-brand"
+                        >
+                          {VPS_OS_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                      <SliderField
+                        label="Number of Extra IPs"
+                        value={vps.extraIps}
+                        max={MAX_EXTRA_IPS}
+                        unit=""
+                        note={`₹${EXTRA_IP_INR}/IP per month`}
+                        onChange={(v) => setVpsField("extraIps", v)}
+                      />
+                      <SliderField
+                        label="Extra Space (GB NVMe)"
+                        value={vps.extraSpaceGb}
+                        max={MAX_EXTRA_SPACE_GB}
+                        step={10}
+                        unit=" GB"
+                        note={`₹${EXTRA_SPACE_INR_PER_GB}/GB per month`}
+                        onChange={(v) => setVpsField("extraSpaceGb", v)}
+                      />
+                    </div>
+
+                    <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                      <div>
+                        <div className="text-sm font-semibold text-ink">Control Panel License</div>
+                        <div className="mt-2 space-y-2">
+                          {VPS_LICENSES.map((l) => (
+                            <label
+                              key={l.id}
+                              className={`flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition ${
+                                vps.license === l.id ? "border-brand bg-brand/5" : "border-hairline bg-white hover:border-brand/40"
+                              }`}
+                            >
+                              <span className="flex items-center gap-2">
+                                <input
+                                  type="radio"
+                                  name="vps-license"
+                                  checked={vps.license === l.id}
+                                  onChange={() => setVpsField("license", l.id as VpsLicense)}
+                                  className="accent-[hsl(var(--brand))]"
+                                />
+                                {l.label}
+                              </span>
+                              <span className="font-semibold text-ink-soft">
+                                {l.priceInr ? `₹${l.priceInr}.00` : "Free"}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-sm font-semibold text-ink">Backup</div>
+                        <label
+                          className={`mt-2 flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition ${
+                            vps.backup ? "border-brand bg-brand/5" : "border-hairline bg-white hover:border-brand/40"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={vps.backup}
+                              onChange={(e) => setVpsField("backup", e.target.checked)}
+                              className="accent-[hsl(var(--brand))]"
+                            />
+                            Daily Auto-backup
+                          </span>
+                          <span className="font-semibold text-ink-soft">₹{BACKUP_INR}.00</span>
+                        </label>
+                        <div className="mt-4 rounded-lg border border-hairline bg-surface-muted px-3 py-2.5 text-xs text-ink-soft">
+                          <div className="flex items-center justify-between">
+                            <span>Add-ons total</span>
+                            <span className="font-bold text-brand-dark">₹{addonsMonthly.toLocaleString("en-IN")}.00 / mo</span>
+                          </div>
+                          <div className="mt-1">Hostname: <strong>{vps.hostname || "—"}</strong></div>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
                 <h3 className="mt-8 text-lg font-bold text-brand-dark">Choose Billing Cycle</h3>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {(Object.keys(CYCLE_META) as BillingCycle[]).map((c) => {
@@ -703,6 +807,16 @@ function CheckoutPage() {
                   </div>
                   <div className="whitespace-nowrap font-semibold">₹{subtotal.toLocaleString("en-IN")}.00 INR</div>
                 </div>
+                {addonLines.length > 0 && (
+                  <div className="space-y-1 border-t border-white/10 pt-3 text-xs text-white/80">
+                    {addonLines.map((l) => (
+                      <div key={l.label} className="flex items-start justify-between gap-3">
+                        <span>» {l.label}</span>
+                        <span className="whitespace-nowrap">₹{l.priceInr.toLocaleString("en-IN")}.00</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {discount > 0 && (
                   <div className="flex items-center justify-between text-xs font-semibold text-emerald-200">
                     <span>Promo {promoCode} ({promoInfo?.label})</span>
@@ -852,4 +966,31 @@ function SummaryRow({ label, value, className = "", tone = "default" }: { label:
 
 function hasAddress(b: BillingFields): boolean {
   return !!(b.address1?.trim() && b.city?.trim() && b.postcode?.trim());
+}
+
+function SliderField({ label, value, max, step = 1, unit = "", note, onChange }: {
+  label: string; value: number; max: number; step?: number; unit?: string; note?: string; onChange: (v: number) => void;
+}) {
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <label className="text-sm font-semibold text-ink">{label}</label>
+        <span className="rounded-md bg-brand/10 px-2 py-0.5 text-xs font-bold text-brand">{value}{unit}</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="mt-3 w-full accent-[hsl(var(--brand))]"
+      />
+      <div className="mt-1 flex items-center justify-between text-[11px] text-ink-mute">
+        <span>0</span>
+        {note && <span>{note}</span>}
+        <span>{max}{unit}</span>
+      </div>
+    </div>
+  );
 }
