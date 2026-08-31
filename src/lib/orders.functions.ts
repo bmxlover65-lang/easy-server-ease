@@ -154,8 +154,6 @@ export const createOrder = createServerFn({ method: "POST" })
 
     const { data: order, error: orderErr } = await supabase
       .from("orders")
-
-      .from("orders")
       .insert({
         user_id: userId,
         plan_id: plan.id,
