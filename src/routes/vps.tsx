@@ -30,7 +30,9 @@ function VpsPage() {
     [region, activeCpu],
   );
   const nvmeLine = PLANS.filter((p) => p.id.startsWith("nvme-vps-"));
-  const classic = PLANS.filter((p) => p.category === "vps" && !p.region && !p.id.startsWith("nvme-vps-"));
+  const amdLine = PLANS.filter((p) => p.id.startsWith("amd-"));
+  const classic = PLANS.filter((p) => p.category === "vps" && !p.region && !p.id.startsWith("nvme-vps-") && !p.id.startsWith("amd-"));
+
 
 
   return (
