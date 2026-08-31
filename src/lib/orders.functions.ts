@@ -133,7 +133,28 @@ export const createOrder = createServerFn({ method: "POST" })
     const totalInr = orderTotal(subtotalInr, discountInr);
     const fullName = `${data.billing.firstName} ${data.billing.lastName}`.trim();
 
+    // Catalog self-heal: make sure the plan row exists so the FK on orders.plan_id holds
+    // for plans that only live in the static catalog yet.
+    {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await supabaseAdmin.from("plans").upsert(
+        {
+          id: plan.id,
+          category: plan.category,
+          name: plan.name,
+          tagline: plan.tagline,
+          price_inr: plan.priceInr,
+          specs: plan.specs as never,
+          features: plan.features,
+          popular: plan.popular ?? false,
+        } as never,
+        { onConflict: "id" },
+      );
+    }
+
     const { data: order, error: orderErr } = await supabase
+      .from("orders")
+
       .from("orders")
       .insert({
         user_id: userId,
