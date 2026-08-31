@@ -79,6 +79,9 @@ export const BRAND = {
   wa: "+91 90652 10128",
 };
 
+/** jsPDF's built-in Helvetica has no ₹ glyph (renders as "¹"), so PDFs use an ASCII-safe amount. */
+export const pdfInr = (n: number) => `INR ${Number(n || 0).toLocaleString("en-IN")}`;
+
 const BRAND_RGB: [number, number, number] = [15, 44, 92];   // brand-dark
 const ACCENT_RGB: [number, number, number] = [37, 111, 219]; // brand
 
@@ -213,7 +216,7 @@ export function renderReceiptPdf(order: ReceiptOrder, cred: ReceiptCred, meta: R
   doc.setTextColor(51, 65, 85); doc.setFontSize(9.5);
   doc.text(String(b.cycle ?? "monthly"), L + W - 170, y + 17);
   doc.setFont("helvetica", "bold"); doc.setTextColor(...BRAND_RGB); doc.setFontSize(11);
-  doc.text(inr(order.amount_inr), R - 10, y + 17, { align: "right" });
+  doc.text(pdfInr(order.amount_inr), R - 10, y + 17, { align: "right" });
   y += 52;
 
   // ── Total box ──
@@ -222,7 +225,7 @@ export function renderReceiptPdf(order: ReceiptOrder, cred: ReceiptCred, meta: R
   doc.setTextColor(226, 238, 255); doc.setFont("helvetica", "normal"); doc.setFontSize(9);
   doc.text("TOTAL PAID", R - 208, y + 17);
   doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(17);
-  doc.text(inr(order.amount_inr), R - 12, y + 30, { align: "right" });
+  doc.text(pdfInr(order.amount_inr), R - 12, y + 30, { align: "right" });
   doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(214, 231, 255);
   doc.text("Inclusive of all applicable charges", R - 208, y + 32);
   y += 62;
