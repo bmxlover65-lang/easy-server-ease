@@ -173,7 +173,29 @@ function PlansAdmin() {
                   Show "Popular"
                 </label>
               </F>
-              <F label="Specs (JSON)" full>
+              <F label="Cost price (₹ / month)">
+                <input type="number" value={Number(editing.specs.costInr ?? 0)} onChange={(e) => setSpec(editing, setEditing, "costInr", Number(e.target.value) || 0)} className={input} />
+              </F>
+              <F label="Profit / month">
+                <div className={`${input} flex items-center justify-between bg-surface-muted`}>
+                  <span className={`font-bold ${profitOf(editing) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{inr(profitOf(editing))}</span>
+                  <span className="text-[11px] text-ink-mute">{marginPct(editing)}% margin</span>
+                </div>
+              </F>
+
+              <div className="md:col-span-2 mt-1 grid gap-3 rounded-xl border border-hairline bg-surface-muted p-3 md:grid-cols-3">
+                <F label="vCPU / Cores"><input type="number" value={Number(editing.specs.vcpu ?? 0)} onChange={(e) => setSpec(editing, setEditing, "vcpu", Number(e.target.value) || 0)} className={input} /></F>
+                <F label="RAM (GB)"><input type="number" value={Number(editing.specs.ramGb ?? 0)} onChange={(e) => setSpec(editing, setEditing, "ramGb", Number(e.target.value) || 0)} className={input} /></F>
+                <F label="RAM type"><input value={String(editing.specs.ramType ?? "")} onChange={(e) => setSpec(editing, setEditing, "ramType", e.target.value)} className={input} placeholder="DDR4 ECC" /></F>
+                <F label="Storage (GB NVMe)"><input type="number" value={Number(editing.specs.storageGb ?? 0)} onChange={(e) => setSpec(editing, setEditing, "storageGb", Number(e.target.value) || 0)} className={input} /></F>
+                <F label="Bandwidth"><input value={String(editing.specs.bandwidth ?? "")} onChange={(e) => setSpec(editing, setEditing, "bandwidth", e.target.value)} className={input} placeholder="Unlimited" /></F>
+                <F label="Network speed"><input value={String(editing.specs.network ?? "")} onChange={(e) => setSpec(editing, setEditing, "network", e.target.value)} className={input} placeholder="1 Gbps" /></F>
+                <F label="Location(s)"><input value={String(editing.specs.location ?? "")} onChange={(e) => setSpec(editing, setEditing, "location", e.target.value)} className={input} placeholder="IN / SG / DE" /></F>
+                <F label="Control panel"><input value={String(editing.specs.panel ?? "")} onChange={(e) => setSpec(editing, setEditing, "panel", e.target.value)} className={input} placeholder="cPanel" /></F>
+                <F label="Websites (shared)"><input value={String(editing.specs.websites ?? "")} onChange={(e) => setSpec(editing, setEditing, "websites", e.target.value)} className={input} placeholder="1 / Unlimited" /></F>
+              </div>
+
+              <F label="Advanced specs (JSON)" full>
                 <textarea
                   value={JSON.stringify(editing.specs, null, 2)}
                   onChange={(e) => { try { setEditing({ ...editing, specs: JSON.parse(e.target.value) }); } catch { /* keep typing */ } }}
@@ -182,6 +204,7 @@ function PlansAdmin() {
                   placeholder={`{"vcpu":4,"ramGb":8,"storageGb":120}`}
                 />
               </F>
+
               <F label="Features (one per line)" full>
                 <textarea
                   value={editing.features.join("\n")}
