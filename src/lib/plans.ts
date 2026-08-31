@@ -129,7 +129,34 @@ export const PLANS: Plan[] = [
     region: "US", cpu: "Ampere Altra",
     specs: { vcpu: 12, ramGb: 24, ramType: "DDR4 ECC", storageGb: 768, bandwidthTb: 20, location: "USA" },
     features: ["12 vCores Ampere Altra","24 GB DDR4 ECC RAM","768 GB NVMe SSD","20 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Priority Support"] },
+
+  // ── NVMe Cloud VPS line-up (unlimited bandwidth) ──────────
+  { id: "nvme-vps-4gb", category: "vps", name: "4 GB VPS", tagline: "Entry NVMe cloud VPS", priceInr: 999,
+    specs: { vcpu: 2, ramGb: 4, ramType: "DDR4 ECC", storageGb: 10, bandwidth: "Unlimited", location: "IN / SG / DE" },
+    features: ["2 vCPU","4 GB RAM","10 GB NVMe","Unlimited Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","60-Second Deploy"] },
+  { id: "nvme-vps-8gb", category: "vps", name: "8 GB VPS", tagline: "Most popular NVMe VPS", priceInr: 1499, popular: true,
+    specs: { vcpu: 4, ramGb: 8, ramType: "DDR4 ECC", storageGb: 50, bandwidth: "Unlimited", location: "IN / SG / DE" },
+    features: ["4 vCPU","8 GB RAM","50 GB NVMe","Unlimited Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Snapshot Backups"] },
+  { id: "nvme-vps-16gb", category: "vps", name: "16 GB VPS", tagline: "Production workloads", priceInr: 2299,
+    specs: { vcpu: 6, ramGb: 16, ramType: "DDR4 ECC", storageGb: 60, bandwidth: "Unlimited", location: "IN / SG / DE" },
+    features: ["6 vCPU","16 GB RAM","60 GB NVMe","Unlimited Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Snapshot Backups"] },
+  { id: "nvme-vps-24gb", category: "vps", name: "24 GB VPS", tagline: "High-RAM applications", priceInr: 3199,
+    specs: { vcpu: 8, ramGb: 24, ramType: "DDR4 ECC", storageGb: 80, bandwidth: "Unlimited", location: "IN / SG / DE" },
+    features: ["8 vCPU","24 GB RAM","80 GB NVMe","Unlimited Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Priority Support"] },
+  { id: "nvme-vps-32gb", category: "vps", name: "32 GB VPS", tagline: "Game servers & clusters", priceInr: 3999,
+    specs: { vcpu: 10, ramGb: 32, ramType: "DDR4 ECC", storageGb: 100, bandwidth: "Unlimited", location: "IN / SG / DE" },
+    features: ["10 vCPU","32 GB RAM","100 GB NVMe","Unlimited Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Priority Support"] },
+  { id: "nvme-vps-48gb", category: "vps", name: "48 GB VPS", tagline: "Heavy multi-app hosting", priceInr: 5499,
+    specs: { vcpu: 12, ramGb: 48, ramType: "DDR4 ECC", storageGb: 150, bandwidth: "Unlimited", location: "IN / SG / DE" },
+    features: ["12 vCPU","48 GB RAM","150 GB NVMe","Unlimited Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Priority Support"] },
+  { id: "nvme-vps-64gb", category: "vps", name: "64 GB VPS", tagline: "Enterprise grade node", priceInr: 6999,
+    specs: { vcpu: 14, ramGb: 64, ramType: "DDR4 ECC", storageGb: 250, bandwidth: "Unlimited", location: "IN / SG / DE" },
+    features: ["14 vCPU","64 GB RAM","250 GB NVMe","Unlimited Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Dedicated Priority Support"] },
+  { id: "nvme-vps-96gb", category: "vps", name: "96 GB VPS", tagline: "Maximum performance tier", priceInr: 9999,
+    specs: { vcpu: 16, ramGb: 96, ramType: "DDR4 ECC", storageGb: 300, bandwidth: "Unlimited", location: "IN / SG / DE" },
+    features: ["16 vCPU","96 GB RAM","300 GB NVMe","Unlimited Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Dedicated Priority Support"] },
 ];
+
 
 
 export const getPlan = (id: string) => PLANS.find((p) => p.id === id);
