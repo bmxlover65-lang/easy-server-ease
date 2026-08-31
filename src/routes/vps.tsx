@@ -86,8 +86,28 @@ function VpsPage() {
           </div>
         </div>
 
-        {/* Classic line-up */}
+        {/* AMD Ryzen line-up */}
+        {amdLine.length > 0 && (
+          <div className="mx-auto mt-16 max-w-6xl">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-extrabold text-brand-dark">AMD Ryzen VPS</h2>
+                <p className="mt-1 text-sm text-ink-mute">
+                  High-clock 3.1 GHz AMD cores with NVMe storage, 1 Gbps network and instant provisioning.
+                </p>
+              </div>
+              <span className="rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-bold text-brand">
+                3.1 GHz · 1 Gbps
+              </span>
+            </div>
+            <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {amdLine.map((p) => <VpsCard key={p.id} plan={p} />)}
+            </div>
+          </div>
+        )}
+
         {/* NVMe Cloud VPS line-up */}
+
         {nvmeLine.length > 0 && (
           <div className="mx-auto mt-16 max-w-6xl">
             <div className="flex flex-wrap items-end justify-between gap-3">
