@@ -8,19 +8,28 @@ import { assertCapability } from "@/lib/admin-roles";
 
 export type BillingCycle = "monthly" | "quarterly" | "semiannually" | "annually";
 
+// No term discounts — every cycle is billed at the flat monthly rate.
 export const CYCLE_META: Record<BillingCycle, { label: string; months: number; discount: number }> = {
-  monthly:      { label: "Monthly",       months: 1,  discount: 0    },
-  quarterly:    { label: "Quarterly",     months: 3,  discount: 0.11 },
-  semiannually: { label: "Semi-Annually", months: 6,  discount: 0.16 },
-  annually:     { label: "Annually",      months: 12, discount: 0.22 },
+  monthly:      { label: "Monthly",       months: 1,  discount: 0 },
+  quarterly:    { label: "Quarterly",     months: 3,  discount: 0 },
+  semiannually: { label: "Semi-Annually", months: 6,  discount: 0 },
+  annually:     { label: "Annually",      months: 12, discount: 0 },
 };
 
+/** Flat statutory + processing charges applied once per order. */
+export const GST_INR = 15;
+export const GATEWAY_FEE_INR = 10;
+export const ORDER_FEES_INR = GST_INR + GATEWAY_FEE_INR;
+
 export function cycleTotal(monthly: number, cycle: BillingCycle) {
-  const m = CYCLE_META[cycle];
-  return Math.round(monthly * m.months * (1 - m.discount));
+  return Math.round(monthly * CYCLE_META[cycle].months);
 }
 export function cycleOriginal(monthly: number, cycle: BillingCycle) {
   return monthly * CYCLE_META[cycle].months;
+}
+/** Final payable amount: plan total − promo + GST + gateway charge. */
+export function orderTotal(subtotalInr: number, discountInr = 0) {
+  return Math.max(0, subtotalInr - discountInr) + ORDER_FEES_INR;
 }
 
 const CreateOrderSchema = z.object({
@@ -106,7 +115,7 @@ export const createOrder = createServerFn({ method: "POST" })
       }
     }
 
-    const totalInr = Math.max(0, subtotalInr - discountInr);
+    const totalInr = orderTotal(subtotalInr, discountInr);
     const fullName = `${data.billing.firstName} ${data.billing.lastName}`.trim();
 
     const { data: order, error: orderErr } = await supabase
@@ -123,6 +132,8 @@ export const createOrder = createServerFn({ method: "POST" })
           promoCode,
           subtotalInr,
           discountInr,
+          gstInr: GST_INR,
+          gatewayFeeInr: GATEWAY_FEE_INR,
           notes: data.notes || null,
           paymentMethod: data.paymentMethod,
         },

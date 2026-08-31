@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan } from "@/lib/plans";
 import { validatePromo } from "@/lib/promo.functions";
-import { createOrder, CYCLE_META, cycleTotal, cycleOriginal, type BillingCycle } from "@/lib/orders.functions";
+import { createOrder, CYCLE_META, cycleTotal, orderTotal, GST_INR, GATEWAY_FEE_INR, type BillingCycle } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowRight, Check, ChevronLeft, Loader2, Search, ShoppingCart, Tag, Trash2, CreditCard, Globe2, AlertCircle, RefreshCw, Pencil, MapPin } from "lucide-react";
 
@@ -164,9 +164,7 @@ function CheckoutPage() {
 
   const subtotal = cycleTotal(plan.priceInr, cycle);
   const discount = promoApplied && promoInfo ? Math.min(promoInfo.discountInr, subtotal) : 0;
-  const total = subtotal - discount;
-  const original = cycleOriginal(plan.priceInr, cycle);
-  const savings = original - subtotal;
+  const total = orderTotal(subtotal, discount);
   const monthly = plan.priceInr;
 
   async function applyPromo() {
@@ -346,7 +344,6 @@ function CheckoutPage() {
                   {(Object.keys(CYCLE_META) as BillingCycle[]).map((c) => {
                     const meta = CYCLE_META[c];
                     const t = cycleTotal(monthly, c);
-                    const o = cycleOriginal(monthly, c);
                     const active = cycle === c;
                     return (
                       <button
@@ -364,14 +361,9 @@ function CheckoutPage() {
                           <span className="font-bold text-ink">{meta.label}</span>
                         </div>
                         <div className="mt-2 text-lg font-extrabold text-brand-dark">₹{t.toLocaleString("en-IN")}.00 INR</div>
-                        {meta.discount > 0 ? (
-                          <div className="mt-1 flex items-center gap-2 text-xs">
-                            <span className="rounded bg-brand/10 px-1.5 py-0.5 font-bold text-brand">Save {Math.round(meta.discount*100)}%</span>
-                            <span className="text-ink-mute line-through">₹{o.toLocaleString("en-IN")}.00 INR</span>
-                          </div>
-                        ) : (
-                          <div className="mt-1 text-xs text-ink-mute">Billed every month</div>
-                        )}
+                        <div className="mt-1 text-xs text-ink-mute">
+                          ₹{monthly.toLocaleString("en-IN")}/mo × {meta.months} {meta.months === 1 ? "month" : "months"}
+                        </div>
                       </button>
                     );
                   })}
@@ -650,12 +642,14 @@ function CheckoutPage() {
                     <span>− ₹{discount.toLocaleString("en-IN")}.00</span>
                   </div>
                 )}
-                {savings > 0 && (
-                  <div className="flex items-center justify-between text-xs text-white/80">
-                    <span>You save ({Math.round(CYCLE_META[cycle].discount*100)}%)</span>
-                    <span className="line-through">₹{original.toLocaleString("en-IN")}.00</span>
-                  </div>
-                )}
+                <div className="flex items-center justify-between text-xs text-white/80">
+                  <span>GST</span>
+                  <span>₹{GST_INR}.00</span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-white/80">
+                  <span>Gateway charge</span>
+                  <span>₹{GATEWAY_FEE_INR}.00</span>
+                </div>
               </div>
 
               <div className="mt-5 border-t border-white/15 px-6 py-4">
