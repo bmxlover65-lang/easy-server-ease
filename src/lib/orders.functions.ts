@@ -115,7 +115,7 @@ export const createOrder = createServerFn({ method: "POST" })
       }
     }
 
-    const totalInr = Math.max(0, subtotalInr - discountInr);
+    const totalInr = orderTotal(subtotalInr, discountInr);
     const fullName = `${data.billing.firstName} ${data.billing.lastName}`.trim();
 
     const { data: order, error: orderErr } = await supabase
@@ -132,6 +132,8 @@ export const createOrder = createServerFn({ method: "POST" })
           promoCode,
           subtotalInr,
           discountInr,
+          gstInr: GST_INR,
+          gatewayFeeInr: GATEWAY_FEE_INR,
           notes: data.notes || null,
           paymentMethod: data.paymentMethod,
         },
