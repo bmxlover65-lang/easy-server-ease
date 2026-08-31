@@ -21,7 +21,10 @@ export type Plan = {
     ramType?: string;
     bandwidthTb?: number;
     location?: string;
-  };
+    network?: string;
+    /** Wholesale/base cost per month — used to show profit margin in admin. */
+    costInr?: number;
+
   features: string[];
   popular?: boolean;
 };
