@@ -6,6 +6,11 @@ import { getPlan } from "@/lib/plans";
 import { validatePromo } from "@/lib/promo.functions";
 import { createOrder, CYCLE_META, cycleTotal, orderTotal, GST_INR, GATEWAY_FEE_INR, type BillingCycle } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  DEFAULT_VPS_CONFIG, VPS_LOCATIONS, VPS_OS_OPTIONS, VPS_LICENSES, EXTRA_IP_INR, EXTRA_SPACE_INR_PER_GB,
+  BACKUP_INR, MAX_EXTRA_IPS, MAX_EXTRA_SPACE_GB, vpsAddonsMonthly, vpsAddonLines, isValidHostname,
+  suggestHostname, type VpsConfig, type VpsLicense,
+} from "@/lib/vps-config";
 import { ArrowRight, Check, ChevronLeft, Loader2, Search, ShoppingCart, Tag, Trash2, CreditCard, Globe2, AlertCircle, RefreshCw, Pencil, MapPin } from "lucide-react";
 
 export const Route = createFileRoute("/checkout/$planId")({
@@ -69,6 +74,10 @@ function CheckoutPage() {
   const [domainName, setDomainName] = useState("");
   const [tld, setTld] = useState(".com");
   const [domainChecked, setDomainChecked] = useState(false);
+
+  // VPS-only server configuration
+  const [vps, setVps] = useState<VpsConfig>(DEFAULT_VPS_CONFIG);
+  const setVpsField = <K extends keyof VpsConfig>(k: K, v: VpsConfig[K]) => setVps((c) => ({ ...c, [k]: v }));
 
   // Step 2: billing cycle
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
@@ -144,9 +153,16 @@ function CheckoutPage() {
 
 
 
+  const isVps = plan?.category === "vps";
+
   const fullDomain = useMemo(
-    () => (domainChoice === "register" || domainChoice === "transfer" ? `${domainName.trim().toLowerCase()}${tld}` : domainName.trim().toLowerCase()),
-    [domainChoice, domainName, tld]
+    () =>
+      isVps
+        ? vps.hostname.trim().toLowerCase()
+        : domainChoice === "register" || domainChoice === "transfer"
+          ? `${domainName.trim().toLowerCase()}${tld}`
+          : domainName.trim().toLowerCase(),
+    [isVps, vps.hostname, domainChoice, domainName, tld]
   );
 
   if (!plan) {
@@ -162,10 +178,12 @@ function CheckoutPage() {
     );
   }
 
-  const subtotal = cycleTotal(plan.priceInr, cycle);
+  const addonsMonthly = isVps ? vpsAddonsMonthly(vps) : 0;
+  const addonLines = isVps ? vpsAddonLines(vps) : [];
+  const subtotal = cycleTotal(plan.priceInr + addonsMonthly, cycle);
   const discount = promoApplied && promoInfo ? Math.min(promoInfo.discountInr, subtotal) : 0;
   const total = orderTotal(subtotal, discount);
-  const monthly = plan.priceInr;
+  const monthly = plan.priceInr + addonsMonthly;
 
   async function applyPromo() {
     const code = promoCode.trim();
@@ -208,8 +226,13 @@ function CheckoutPage() {
   function next() {
     setError(null);
     if (step === 1) {
-      if (!domainName.trim()) return setError("Enter a domain name.");
-      if (!domainChecked) return setError("Click Check to verify the domain first.");
+      if (isVps) {
+        if (!isValidHostname(vps.hostname)) return setError("Enter a valid hostname, e.g. srv1.yourdomain.com");
+        if (vps.rootPassword.trim().length < 8) return setError("Root password must be at least 8 characters.");
+      } else {
+        if (!domainName.trim()) return setError("Enter a domain name.");
+        if (!domainChecked) return setError("Click Check to verify the domain first.");
+      }
     }
     if (step === 4) {
       if (!validateBilling()) return setError("Please fix the highlighted fields.");
@@ -237,6 +260,7 @@ function CheckoutPage() {
           promoCode: promoApplied ? promoCode : "",
           notes, paymentMethod,
           billing: b,
+          ...(isVps ? { vpsConfig: vps } : {}),
         },
       });
       navigate({ to: "/orders/$orderId", params: { orderId } });
