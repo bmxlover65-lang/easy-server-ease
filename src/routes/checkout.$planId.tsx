@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getPlan } from "@/lib/plans";
 import { validatePromo } from "@/lib/promo.functions";
-import { createOrder, CYCLE_META, cycleTotal, cycleOriginal, type BillingCycle } from "@/lib/orders.functions";
+import { createOrder, CYCLE_META, cycleTotal, cycleOriginal, orderTotal, GST_INR, GATEWAY_FEE_INR, type BillingCycle } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowRight, Check, ChevronLeft, Loader2, Search, ShoppingCart, Tag, Trash2, CreditCard, Globe2, AlertCircle, RefreshCw, Pencil, MapPin } from "lucide-react";
 
@@ -650,12 +650,14 @@ function CheckoutPage() {
                     <span>− ₹{discount.toLocaleString("en-IN")}.00</span>
                   </div>
                 )}
-                {savings > 0 && (
-                  <div className="flex items-center justify-between text-xs text-white/80">
-                    <span>You save ({Math.round(CYCLE_META[cycle].discount*100)}%)</span>
-                    <span className="line-through">₹{original.toLocaleString("en-IN")}.00</span>
-                  </div>
-                )}
+                <div className="flex items-center justify-between text-xs text-white/80">
+                  <span>GST</span>
+                  <span>₹{GST_INR}.00</span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-white/80">
+                  <span>Gateway charge</span>
+                  <span>₹{GATEWAY_FEE_INR}.00</span>
+                </div>
               </div>
 
               <div className="mt-5 border-t border-white/15 px-6 py-4">
