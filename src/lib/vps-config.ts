@@ -50,7 +50,7 @@ export const VPS_LICENSES: { id: VpsLicense; label: string; priceInr: number }[]
   { id: "da_all",     label: "All DirectAdmin License", priceInr: 899 },
 ];
 
-export const EXTRA_IP_INR = 150;          // per additional IP / month
+export const EXTRA_IP_INR = 200;          // per additional IP / month
 export const EXTRA_SPACE_INR_PER_GB = 5;  // per GB NVMe / month
 export const BACKUP_INR = 899;            // daily auto-backup / month
 export const MAX_EXTRA_IPS = 200;
