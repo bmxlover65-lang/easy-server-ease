@@ -276,7 +276,8 @@ function CheckoutPage() {
       <section className="mx-auto max-w-6xl px-6 py-10 lg:px-8">
         {/* Stepper */}
         <div className="mb-8 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-          {STEPS.map((s, i) => {
+          {STEPS.map((raw, i) => {
+            const s = raw.id === 1 && isVps ? { ...raw, label: "Server setup" } : raw;
             const active = step === s.id;
             const done = step > s.id;
             return (
@@ -297,7 +298,49 @@ function CheckoutPage() {
 
         <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
           <div className="min-w-0">
-            {step === 1 && (
+            {step === 1 && isVps && (
+              <StepCard title="Configure Server">
+                <div className="inline-flex items-center gap-2 rounded-md bg-surface-muted px-3 py-1.5 text-xs">
+                  <span className="text-ink-mute">Selected VPS:</span>
+                  <span className="font-bold text-brand-dark">{plan.name}</span>
+                </div>
+
+                <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <label className="text-sm font-semibold text-ink">Hostname</label>
+                    <div className="mt-1.5 flex gap-2">
+                      <input
+                        value={vps.hostname}
+                        onChange={(e) => setVpsField("hostname", e.target.value.replace(/\s+/g, "").toLowerCase())}
+                        placeholder="srv1.yourdomain.com"
+                        className="w-full rounded-lg border border-hairline bg-white px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setVpsField("hostname", suggestHostname())}
+                        className="shrink-0 rounded-lg border border-hairline px-3 text-xs font-bold text-ink-soft transition hover:border-brand hover:text-brand"
+                      >
+                        Generate
+                      </button>
+                    </div>
+                    <p className="mt-1 text-xs text-ink-mute">Used as your server&apos;s FQDN. No domain purchase needed for VPS.</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-semibold text-ink">Root Password</label>
+                    <input
+                      type="text"
+                      value={vps.rootPassword}
+                      onChange={(e) => setVpsField("rootPassword", e.target.value)}
+                      placeholder="Min. 8 characters"
+                      className="mt-1.5 w-full rounded-lg border border-hairline bg-white px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                    />
+                    <p className="mt-1 text-xs text-ink-mute">We deploy your VPS with this root/SSH password.</p>
+                  </div>
+                </div>
+              </StepCard>
+            )}
+
+            {step === 1 && !isVps && (
               <StepCard title="Choose a Domain">
                 <div className="inline-flex items-center gap-2 rounded-md bg-surface-muted px-3 py-1.5 text-xs">
                   <span className="text-ink-mute">Selected Product:</span>
