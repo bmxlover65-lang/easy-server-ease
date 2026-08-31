@@ -807,6 +807,16 @@ function CheckoutPage() {
                   </div>
                   <div className="whitespace-nowrap font-semibold">₹{subtotal.toLocaleString("en-IN")}.00 INR</div>
                 </div>
+                {addonLines.length > 0 && (
+                  <div className="space-y-1 border-t border-white/10 pt-3 text-xs text-white/80">
+                    {addonLines.map((l) => (
+                      <div key={l.label} className="flex items-start justify-between gap-3">
+                        <span>» {l.label}</span>
+                        <span className="whitespace-nowrap">₹{l.priceInr.toLocaleString("en-IN")}.00</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {discount > 0 && (
                   <div className="flex items-center justify-between text-xs font-semibold text-emerald-200">
                     <span>Promo {promoCode} ({promoInfo?.label})</span>
@@ -956,4 +966,31 @@ function SummaryRow({ label, value, className = "", tone = "default" }: { label:
 
 function hasAddress(b: BillingFields): boolean {
   return !!(b.address1?.trim() && b.city?.trim() && b.postcode?.trim());
+}
+
+function SliderField({ label, value, max, step = 1, unit = "", note, onChange }: {
+  label: string; value: number; max: number; step?: number; unit?: string; note?: string; onChange: (v: number) => void;
+}) {
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <label className="text-sm font-semibold text-ink">{label}</label>
+        <span className="rounded-md bg-brand/10 px-2 py-0.5 text-xs font-bold text-brand">{value}{unit}</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="mt-3 w-full accent-[hsl(var(--brand))]"
+      />
+      <div className="mt-1 flex items-center justify-between text-[11px] text-ink-mute">
+        <span>0</span>
+        {note && <span>{note}</span>}
+        <span>{max}{unit}</span>
+      </div>
+    </div>
+  );
 }
