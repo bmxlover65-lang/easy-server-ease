@@ -29,7 +29,9 @@ function VpsPage() {
     () => PLANS.filter((p) => p.category === "vps" && p.region === region && p.cpu === activeCpu),
     [region, activeCpu],
   );
-  const classic = PLANS.filter((p) => p.category === "vps" && !p.region);
+  const nvmeLine = PLANS.filter((p) => p.id.startsWith("nvme-vps-"));
+  const classic = PLANS.filter((p) => p.category === "vps" && !p.region && !p.id.startsWith("nvme-vps-"));
+
 
   return (
     <div className="min-h-screen bg-background">
@@ -83,7 +85,29 @@ function VpsPage() {
         </div>
 
         {/* Classic line-up */}
+        {/* NVMe Cloud VPS line-up */}
+        {nvmeLine.length > 0 && (
+          <div className="mx-auto mt-16 max-w-6xl">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-extrabold text-brand-dark">NVMe Cloud VPS</h2>
+                <p className="mt-1 text-sm text-ink-mute">
+                  Unlimited-bandwidth KVM instances from 4 GB to 96 GB RAM — scale up any time.
+                </p>
+              </div>
+              <span className="rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-bold text-brand">
+                Unlimited Bandwidth
+              </span>
+            </div>
+            <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {nvmeLine.map((p) => <VpsCard key={p.id} plan={p} compact />)}
+            </div>
+          </div>
+        )}
+
+        {/* Classic line-up */}
         {classic.length > 0 && (
+
           <div className="mx-auto mt-16 max-w-6xl">
             <h2 className="text-2xl font-extrabold text-brand-dark">HyperHost Classic VPS</h2>
             <p className="mt-1 text-sm text-ink-mute">Our original multi-region NVMe KVM line-up — still available.</p>
