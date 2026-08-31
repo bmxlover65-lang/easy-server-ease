@@ -29,7 +29,9 @@ function VpsPage() {
     () => PLANS.filter((p) => p.category === "vps" && p.region === region && p.cpu === activeCpu),
     [region, activeCpu],
   );
-  const classic = PLANS.filter((p) => p.category === "vps" && !p.region);
+  const nvmeLine = PLANS.filter((p) => p.id.startsWith("nvme-vps-"));
+  const classic = PLANS.filter((p) => p.category === "vps" && !p.region && !p.id.startsWith("nvme-vps-"));
+
 
   return (
     <div className="min-h-screen bg-background">
