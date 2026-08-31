@@ -168,7 +168,11 @@ export const createOrder = createServerFn({ method: "POST" })
       `━━━━━━━━━━━━━━━━━━\n` +
       `🧾 <b>Order:</b> <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
       `📦 <b>Plan:</b> ${plan.name}  <i>(${kind})</i>\n` +
-      `🌍 <b>Domain:</b> ${data.domain}\n` +
+      `🌍 <b>${vpsConfig ? "Hostname" : "Domain"}:</b> ${data.domain}\n` +
+      (vpsConfig
+        ? `🗺 <b>Location:</b> ${vpsConfig.location}\n💿 <b>OS:</b> ${vpsConfig.os}\n` +
+          `➕ <b>Add-ons:</b> ${vpsConfig.extraIps} IP · ${vpsConfig.extraSpaceGb} GB · ${vpsConfig.license} · backup ${vpsConfig.backup ? "yes" : "no"}\n`
+        : "") +
       `💳 <b>Amount:</b> ₹${totalInr}  <i>(${CYCLE_META[data.cycle].label})</i>\n` +
       (discountInr ? `🎟 <b>Promo:</b> ${promoCode} — ₹${discountInr} off\n` : "") +
       `━━━━━━━━━━━━━━━━━━\n` +
