@@ -136,7 +136,13 @@ function PlansAdmin() {
             <div className="text-right">
               <div className="text-2xl font-extrabold text-brand-dark">{inr(p.price_inr)}</div>
               <div className="text-[10px] font-bold uppercase text-ink-mute">/ month</div>
+              {Number(p.specs?.costInr ?? 0) > 0 && (
+                <div className="mt-1 text-[11px] font-bold text-emerald-600">
+                  +{inr(profitOf(p))} profit · {marginPct(p)}%
+                </div>
+              )}
             </div>
+
             <div className="flex gap-2">
               <button onClick={() => setEditing(p)} className="rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">Edit</button>
               <button onClick={() => remove(p.id)} className="grid size-8 place-items-center rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50" title="Delete"><Trash2 className="size-4" /></button>
