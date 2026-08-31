@@ -350,7 +350,39 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
       `✅ <b>Status:</b> ACTIVE  ·  Payment VERIFIED`
     );
 
+    // Auto-email the customer their server access details (VPS: IP, port, SSH, root password).
+    const bill3 = (order.billing ?? {}) as any;
+    const customerEmail: string | undefined = bill3.email;
+    const vpsCfg = (bill3.vpsConfig ?? {}) as any;
+    if (isVps && customerEmail) {
+      try {
+        const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+        const sshPort = String(c?.loginUrl?.match(/:(\d+)$/)?.[1] ?? "22");
+        await sendTemplateEmail("vps-credentials", customerEmail, {
+          idempotencyKey: `vps-credentials-${order.id}`,
+          templateData: {
+            customerName: bill3.fullName ?? undefined,
+            planName: plan.name,
+            orderId: order.id.slice(0, 8).toUpperCase(),
+            hostname: vpsCfg.hostname ?? order.domain ?? undefined,
+            os: vpsCfg.os ?? undefined,
+            location: vpsCfg.location ?? plan.specs.location ?? undefined,
+            serverIp: ip,
+            sshPort,
+            username,
+            password,
+            panel: controlPanel,
+            loginUrl,
+            notes,
+          },
+        });
+      } catch (e) {
+        console.error("VPS credential email failed", e);
+      }
+    }
+
     return { orderId: order.id, status: "active" as const };
+
   });
 
 // Admin lists every user with profile + order stats.
