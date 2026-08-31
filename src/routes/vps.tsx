@@ -117,7 +117,7 @@ function VpsCard({ plan: p, compact }: { plan: Plan; compact?: boolean }) {
         <Row label={(p.specs.vcpu ?? 0) >= 4 && p.cpu?.includes("EPYC") ? "Cores" : "vCores"} value={`${p.specs.vcpu} ${p.cpu?.includes("EPYC") ? "Cores" : "vCore"}`} icon={Cpu} />
         <Row label={`${p.specs.ramType ?? "DDR4"} RAM`} value={`${p.specs.ramGb} GB`} icon={MemoryStick} />
         <Row label="NVMe SSD" value={`${p.specs.storageGb} GB`} icon={HardDrive} />
-        <Row label="Bandwidth" value={`${p.specs.bandwidthTb} TB / mo`} icon={Wifi} />
+        <Row label="Bandwidth" value={p.specs.bandwidthTb ? `${p.specs.bandwidthTb} TB / mo` : (p.specs.bandwidth ?? "Unlimited")} icon={Wifi} />
       </dl>
 
       <div className="mt-5 flex items-baseline gap-1">
