@@ -21,7 +21,12 @@ export type Plan = {
     ramType?: string;
     bandwidthTb?: number;
     location?: string;
+    network?: string;
+    /** Wholesale/base cost per month — used to show profit margin in admin. */
+    costInr?: number;
   };
+
+
   features: string[];
   popular?: boolean;
 };
@@ -155,7 +160,22 @@ export const PLANS: Plan[] = [
   { id: "nvme-vps-96gb", category: "vps", name: "96 GB VPS", tagline: "Maximum performance tier", priceInr: 9999,
     specs: { vcpu: 16, ramGb: 96, ramType: "DDR4 ECC", storageGb: 300, bandwidth: "Unlimited", location: "IN / SG / DE" },
     features: ["16 vCPU","96 GB RAM","300 GB NVMe","Unlimited Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Dedicated Priority Support"] },
+
+  // ---- AMD Ryzen NVMe line-up (cost + ₹500 margin) ----
+  { id: "amd-1", category: "vps", name: "AMD-1", tagline: "Basic — 2 Core @ 3.1 GHz", priceInr: 1299,
+    cpu: "AMD Ryzen @ 3.1 GHz",
+    specs: { vcpu: 2, ramGb: 4, ramType: "DDR4", storageGb: 50, bandwidth: "Unlimited", network: "1 Gbps", location: "IN / SG / DE", costInr: 799 },
+    features: ["2 Core @ 3.1 GHz","4 GB RAM","50 GB NVMe","Unlimited Bandwidth","1 Gbps Network","Full Root Access","KVM Virtualization","Free SSL Certificate","DDoS Protection","24/7 Support","Instant Provisioning"] },
+  { id: "amd-2", category: "vps", name: "AMD-2", tagline: "Popular — 4 Core @ 3.1 GHz", priceInr: 1799, popular: true,
+    cpu: "AMD Ryzen @ 3.1 GHz",
+    specs: { vcpu: 4, ramGb: 8, ramType: "DDR4", storageGb: 100, bandwidth: "Unlimited", network: "1 Gbps", location: "IN / SG / DE", costInr: 1299 },
+    features: ["4 Core @ 3.1 GHz","8 GB RAM","100 GB NVMe","Unlimited Bandwidth","1 Gbps Network","Full Root Access","KVM Virtualization","Free SSL Certificate","DDoS Protection","24/7 Support","Instant Provisioning"] },
+  { id: "amd-3", category: "vps", name: "AMD-3", tagline: "Power — 8 Core @ 3.1 GHz", priceInr: 2599,
+    cpu: "AMD Ryzen @ 3.1 GHz",
+    specs: { vcpu: 8, ramGb: 16, ramType: "DDR4", storageGb: 200, bandwidth: "Unlimited", network: "1 Gbps", location: "IN / SG / DE", costInr: 2099 },
+    features: ["8 Core @ 3.1 GHz","16 GB RAM","200 GB NVMe","Unlimited Bandwidth","1 Gbps Network","Full Root Access","KVM Virtualization","Free SSL Certificate","DDoS Protection","24/7 Support","Instant Provisioning"] },
 ];
+
 
 
 
