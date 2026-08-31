@@ -37,6 +37,7 @@ import { Route as AuthenticatedAdminPromosRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
 import { Route as AuthenticatedAdminCustomersIndexRouteImport } from './routes/_authenticated/admin.customers.index'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicVerifyOrderIdRouteImport } from './routes/api/public/verify.$orderId'
 import { Route as AuthenticatedOrdersOrderIdReceiptRouteImport } from './routes/_authenticated/orders.$orderId.receipt'
 import { Route as AuthenticatedAdminCustomersUserIdRouteImport } from './routes/_authenticated/admin.customers.$userId'
@@ -187,6 +188,12 @@ const AuthenticatedAdminCustomersIndexRoute =
     path: '/admin/customers/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicVerifyOrderIdRoute = ApiPublicVerifyOrderIdRouteImport.update({
   id: '/api/public/verify/$orderId',
   path: '/api/public/verify/$orderId',
@@ -235,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/admin/customers/$userId': typeof AuthenticatedAdminCustomersUserIdRoute
   '/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
   '/api/public/verify/$orderId': typeof ApiPublicVerifyOrderIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/admin/customers/': typeof AuthenticatedAdminCustomersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -267,6 +275,7 @@ export interface FileRoutesByTo {
   '/admin/customers/$userId': typeof AuthenticatedAdminCustomersUserIdRoute
   '/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
   '/api/public/verify/$orderId': typeof ApiPublicVerifyOrderIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersIndexRoute
 }
 export interface FileRoutesById {
@@ -301,6 +310,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/customers/$userId': typeof AuthenticatedAdminCustomersUserIdRoute
   '/_authenticated/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
   '/api/public/verify/$orderId': typeof ApiPublicVerifyOrderIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/admin/customers/': typeof AuthenticatedAdminCustomersIndexRoute
 }
 export interface FileRouteTypes {
@@ -335,6 +345,7 @@ export interface FileRouteTypes {
     | '/admin/customers/$userId'
     | '/orders/$orderId/receipt'
     | '/api/public/verify/$orderId'
+    | '/lovable/email/transactional/preview'
     | '/admin/customers/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -367,6 +378,7 @@ export interface FileRouteTypes {
     | '/admin/customers/$userId'
     | '/orders/$orderId/receipt'
     | '/api/public/verify/$orderId'
+    | '/lovable/email/transactional/preview'
     | '/admin/customers'
   id:
     | '__root__'
@@ -400,6 +412,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/customers/$userId'
     | '/_authenticated/orders/$orderId/receipt'
     | '/api/public/verify/$orderId'
+    | '/lovable/email/transactional/preview'
     | '/_authenticated/admin/customers/'
   fileRoutesById: FileRoutesById
 }
@@ -418,6 +431,7 @@ export interface RootRouteChildren {
   VerifyOrderIdRoute: typeof VerifyOrderIdRoute
   ApiPublicHyperpayWebhookRoute: typeof ApiPublicHyperpayWebhookRoute
   ApiPublicVerifyOrderIdRoute: typeof ApiPublicVerifyOrderIdRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -618,6 +632,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCustomersIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/verify/$orderId': {
       id: '/api/public/verify/$orderId'
       path: '/api/public/verify/$orderId'
@@ -725,6 +746,7 @@ const rootRouteChildren: RootRouteChildren = {
   VerifyOrderIdRoute: VerifyOrderIdRoute,
   ApiPublicHyperpayWebhookRoute: ApiPublicHyperpayWebhookRoute,
   ApiPublicVerifyOrderIdRoute: ApiPublicVerifyOrderIdRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
