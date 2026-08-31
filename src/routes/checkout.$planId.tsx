@@ -164,7 +164,7 @@ function CheckoutPage() {
 
   const subtotal = cycleTotal(plan.priceInr, cycle);
   const discount = promoApplied && promoInfo ? Math.min(promoInfo.discountInr, subtotal) : 0;
-  const total = subtotal - discount;
+  const total = orderTotal(subtotal, discount);
   const original = cycleOriginal(plan.priceInr, cycle);
   const savings = original - subtotal;
   const monthly = plan.priceInr;
