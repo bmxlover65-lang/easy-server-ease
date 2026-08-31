@@ -236,6 +236,27 @@ function PlansAdmin() {
 
 const input = "w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 
+function profitOf(p: { price_inr: number; specs: Record<string, any> }) {
+  return Math.round((p.price_inr || 0) - Number(p.specs?.costInr ?? 0));
+}
+function marginPct(p: { price_inr: number; specs: Record<string, any> }) {
+  const price = p.price_inr || 0;
+  if (!price) return 0;
+  return Math.round((profitOf(p) / price) * 100);
+}
+function setSpec(
+  editing: PlanRow,
+  set: (p: PlanRow) => void,
+  key: string,
+  value: string | number,
+) {
+  const specs = { ...editing.specs };
+  if (value === "" ) delete specs[key];
+  else specs[key] = value;
+  set({ ...editing, specs });
+}
+
+
 function F({ label, full, children }: { label: string; full?: boolean; children: React.ReactNode }) {
   return (
     <label className={`block ${full ? "md:col-span-2" : ""}`}>
