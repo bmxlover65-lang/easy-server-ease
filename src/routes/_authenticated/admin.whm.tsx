@@ -405,28 +405,58 @@ function ResellerPricingSettings() {
       </button>
 
       {plans.length > 0 && (
-        <div className="mt-5 overflow-x-auto rounded-xl border border-emerald-200 bg-white">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-emerald-50 text-[10px] uppercase tracking-wide text-emerald-800">
-              <tr><th className="p-2">Plan</th><th className="p-2">Specs</th><th className="p-2">Our cost</th><th className="p-2">Selling</th><th className="p-2">Profit</th><th className="p-2">Suggested</th></tr>
-            </thead>
-            <tbody>
-              {plans.map((r) => (
-                <tr key={r.id} className="border-t border-emerald-100">
-                  <td className="p-2 font-semibold">{r.name}</td>
-                  <td className="p-2 text-ink-mute">{r.vcpu}C · {r.ramGb}G · {r.diskGb}GB</td>
-                  <td className="p-2 font-mono">{r.costInr === null ? "—" : `₹${r.costInr}`}</td>
-                  <td className="p-2 font-mono">₹{r.priceInr}</td>
-                  <td className={`p-2 font-mono font-bold ${r.profitInr !== null && r.profitInr < p.marginInr ? "text-rose-600" : "text-emerald-700"}`}>
-                    {r.profitInr === null ? "—" : `₹${r.profitInr}`}
-                  </td>
-                  <td className="p-2 font-mono">{r.suggestedInr === null ? "—" : `₹${r.suggestedInr}`}</td>
+        <>
+          <div className="mt-6 text-[11px] font-bold uppercase tracking-widest text-emerald-800">
+            Plan economics — profit on every tier
+          </div>
+          <p className="mt-1 text-xs text-emerald-900/70">
+            Green = profit is ₹{p.marginInr} or more on that tier, red = below your minimum. “Build on” is the strongest tier
+            you can still deliver at today’s selling price while keeping the minimum profit.
+          </p>
+          <div className="mt-3 overflow-x-auto rounded-xl border border-emerald-200 bg-white">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-emerald-50 text-[10px] uppercase tracking-wide text-emerald-800">
+                <tr>
+                  <th className="p-2">Plan</th>
+                  <th className="p-2">Specs</th>
+                  <th className="p-2">Selling</th>
+                  {tierIds.map((t) => <th key={t} className="p-2">{t} cost / profit</th>)}
+                  <th className="p-2">Build on</th>
+                  <th className="p-2">Suggested ({p.defaultTier})</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {plans.map((r) => (
+                  <tr key={r.id} className="border-t border-emerald-100 align-top">
+                    <td className="p-2 font-semibold">{r.name}</td>
+                    <td className="p-2 text-ink-mute">{r.vcpu}C · {r.ramGb}G · {r.diskGb}GB</td>
+                    <td className="p-2 font-mono">₹{r.priceInr}</td>
+                    {tierIds.map((t) => {
+                      const b = r.byTier.find((x) => x.tier === t);
+                      return (
+                        <td key={t} className="p-2 font-mono">
+                          {!b ? "—" : (
+                            <>
+                              <span className="text-ink-mute">₹{Math.round(b.costInr)}</span>{" "}
+                              <span className={b.ok ? "font-bold text-emerald-700" : "font-bold text-rose-600"}>
+                                {b.profitInr >= 0 ? "+" : "−"}₹{Math.abs(b.profitInr)}
+                              </span>
+                              {!b.ok && <div className="text-[10px] text-rose-600">need ₹{b.suggestedInr}</div>}
+                            </>
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td className="p-2 font-mono uppercase">{r.bestTier ?? <span className="text-rose-600">raise price</span>}</td>
+                    <td className="p-2 font-mono">{r.suggestedInr === null ? "—" : `₹${r.suggestedInr}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
+
     </div>
   );
 }
