@@ -9,6 +9,7 @@ import {
 export const Route = createFileRoute("/verify/$orderId")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow" },
       { title: "Verify receipt · HyperHost" },
       { name: "description", content: "Scan or open this page to confirm the payment and activation status of a HyperHost order receipt." },
       { property: "og:title", content: "Verify a HyperHost receipt" },

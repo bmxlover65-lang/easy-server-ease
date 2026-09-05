@@ -96,8 +96,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "HyperHost — NVMe Cloud, cPanel & VPS Hosting in India" },
       { name: "twitter:description", content: "Deploy in 60 seconds. LiteSpeed + NVMe Gen4 shared, cloud and VPS hosting from ₹49/mo. Mumbai datacenter, UPI billing, cPanel & full root access." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/09c41366-d78c-4f65-b514-836030e905d5" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/09c41366-d78c-4f65-b514-836030e905d5" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
