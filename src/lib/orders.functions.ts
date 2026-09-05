@@ -307,6 +307,26 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
     if (!plan) throw new Error("Plan unavailable");
 
     const isVps = plan.category === "vps";
+
+    // VPS orders: build the real server on the reseller API the moment we approve.
+    // Only falls back to manual credentials if automation is off or the API fails.
+    if (isVps && !data.credentials) {
+      const { getResellerPricing, provisionOrderOnShulker } = await import("@/lib/shulker-provision.server");
+      const pricing = await getResellerPricing();
+      const { getShulkerConfig } = await import("@/lib/shulker.server");
+      if (pricing.autoProvisionOnApprove && (await getShulkerConfig())) {
+        const result = await provisionOrderOnShulker({
+          orderId: order.id,
+          actorId: userId,
+          actorEmail: (context as any).claims?.email ?? null,
+        });
+        if (result.ok) {
+          return { orderId: order.id, status: "active" as const, autoProvisioned: true, serviceId: result.serviceId, ip: result.ip };
+        }
+        throw new Error(`Auto-provisioning failed (${result.failedStep}): ${result.error}`);
+      }
+    }
+
     const c = data.credentials;
     const username = c?.username ?? (isVps ? "root" : `hyper_${randStr(4).toLowerCase()}`);
     const password = c?.password ?? `${randStr(4)}-${randStr(4)}-${randStr(4)}`;
