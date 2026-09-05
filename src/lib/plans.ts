@@ -75,7 +75,7 @@ export const PLANS: Plan[] = [
   { id: "vps-6c", category: "vps", name: "NVMe VPS 6C", tagline: "High-RAM apps / game servers", priceInr: 1700, popular: true,
     specs: { vcpu: 6, ramGb: 32, storageGb: 500, bandwidthTb: 8, location: "IN / SG / DE" },
     features: ["6 vCPU","32 GB DDR4 RAM","500 GB NVMe SSD","8 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Snapshot Backups"] },
-  { id: "vps-12c", category: "vps", name: "NVMe VPS 12C", tagline: "Enterprise / cluster workloads", priceInr: 2200,
+  { id: "vps-12c", category: "vps", name: "NVMe VPS 12C", tagline: "Enterprise / cluster workloads", priceInr: 2629,
     specs: { vcpu: 12, ramGb: 64, storageGb: 1000, bandwidthTb: 12, location: "IN / SG / DE" },
     features: ["12 vCPU","64 GB DDR4 RAM","1 TB NVMe SSD","12 TB Bandwidth","Full root / SSH","1 Gbps Port","KVM Virtualization","DDoS Protection","Priority Support"] },
 
