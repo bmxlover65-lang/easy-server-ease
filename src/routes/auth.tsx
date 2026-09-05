@@ -21,6 +21,7 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (s) => SearchSchema.parse(s),
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow" },
       { title: "Sign in — HyperHost Client Portal" },
       { name: "description", content: "Sign in or create your HyperHost account to manage hosting, VPS and domain services." },
       { property: "og:title", content: "Sign in — HyperHost" },

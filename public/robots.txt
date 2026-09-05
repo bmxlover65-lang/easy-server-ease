@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /checkout/
+Disallow: /verify/
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /admin-login
+Disallow: /api/
+
+Sitemap: https://www.hyperhostbe.com/sitemap.xml

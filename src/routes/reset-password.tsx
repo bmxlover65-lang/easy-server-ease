@@ -10,6 +10,7 @@ import {
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow" },
       { title: "Reset password — HyperHost" },
       { name: "description", content: "Set a new password for your HyperHost client portal account." },
       { property: "og:title", content: "Reset password — HyperHost" },

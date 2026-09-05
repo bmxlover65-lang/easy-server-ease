@@ -15,7 +15,9 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PlanFinderRouteImport } from './routes/plan-finder'
 import { Route as HostingRouteImport } from './routes/hosting'
 import { Route as DnsGuideRouteImport } from './routes/dns-guide'
+import { Route as ContactRouteImport } from './routes/contact'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as VerifyOrderIdRouteImport } from './routes/verify.$orderId'
@@ -73,9 +75,19 @@ const DnsGuideRoute = DnsGuideRouteImport.update({
   path: '/dns-guide',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -221,7 +233,9 @@ const AuthenticatedAdminCustomersUserIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/contact': typeof ContactRoute
   '/dns-guide': typeof DnsGuideRoute
   '/hosting': typeof HostingRoute
   '/plan-finder': typeof PlanFinderRoute
@@ -255,7 +269,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/contact': typeof ContactRoute
   '/dns-guide': typeof DnsGuideRoute
   '/hosting': typeof HostingRoute
   '/plan-finder': typeof PlanFinderRoute
@@ -291,7 +307,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/contact': typeof ContactRoute
   '/dns-guide': typeof DnsGuideRoute
   '/hosting': typeof HostingRoute
   '/plan-finder': typeof PlanFinderRoute
@@ -327,7 +345,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/auth'
+    | '/contact'
     | '/dns-guide'
     | '/hosting'
     | '/plan-finder'
@@ -361,7 +381,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/auth'
+    | '/contact'
     | '/dns-guide'
     | '/hosting'
     | '/plan-finder'
@@ -396,7 +418,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/about'
     | '/auth'
+    | '/contact'
     | '/dns-guide'
     | '/hosting'
     | '/plan-finder'
@@ -432,7 +456,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
+  ContactRoute: typeof ContactRoute
   DnsGuideRoute: typeof DnsGuideRoute
   HostingRoute: typeof HostingRoute
   PlanFinderRoute: typeof PlanFinderRoute
@@ -492,11 +518,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DnsGuideRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -755,7 +795,9 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
+  ContactRoute: ContactRoute,
   DnsGuideRoute: DnsGuideRoute,
   HostingRoute: HostingRoute,
   PlanFinderRoute: PlanFinderRoute,

@@ -16,6 +16,7 @@ import { ArrowRight, Check, ChevronLeft, Loader2, Search, ShoppingCart, Tag, Tra
 export const Route = createFileRoute("/checkout/$planId")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow" },
       { title: "Checkout — HyperHost" },
       { name: "description", content: "Complete your HyperHost order in seconds. Credentials delivered instantly." },
     ],
