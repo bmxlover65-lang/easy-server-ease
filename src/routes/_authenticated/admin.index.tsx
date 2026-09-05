@@ -40,7 +40,7 @@ type UserRow = {
   stats: { total: number; active: number; pending: number; review: number; revenue: number; last: string | null };
 };
 
-type Tab = "review" | "pending" | "active" | "all" | "users";
+type Tab = "review" | "processing" | "pending" | "active" | "cancelled" | "all" | "users";
 
 function AdminConsole() {
   const navigate = useNavigate();
@@ -143,6 +143,8 @@ function AdminConsole() {
       if (tab === "review") return o.status === "payment_review";
       if (tab === "active") return o.status === "active";
       if (tab === "pending") return o.status === "pending_payment";
+      if (tab === "processing") return o.status === "provisioning";
+      if (tab === "cancelled") return o.status === "cancelled";
       if (tab === "all") return true;
       return false;
     })
@@ -157,6 +159,8 @@ function AdminConsole() {
     review: (orders ?? []).filter((o) => o.status === "payment_review").length,
     active: (orders ?? []).filter((o) => o.status === "active").length,
     pending: (orders ?? []).filter((o) => o.status === "pending_payment").length,
+    processing: (orders ?? []).filter((o) => o.status === "provisioning").length,
+    cancelled: (orders ?? []).filter((o) => o.status === "cancelled").length,
     all: (orders ?? []).length,
     users: users?.length ?? 0,
   };
@@ -190,8 +194,10 @@ function AdminConsole() {
       <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div role="tablist" aria-label="Order buckets" className="flex flex-wrap gap-2">
           <TabPill active={tab === "review"} onClick={() => setTab("review")} label="Verify payment" count={counts.review} accent="amber" />
+          <TabPill active={tab === "processing"} onClick={() => setTab("processing")} label="Processing" count={counts.processing} accent="brand" />
           <TabPill active={tab === "pending"} onClick={() => setTab("pending")} label="Pending pay" count={counts.pending} accent="slate" />
           <TabPill active={tab === "active"} onClick={() => setTab("active")} label="Active" count={counts.active} accent="green" />
+          <TabPill active={tab === "cancelled"} onClick={() => setTab("cancelled")} label="Cancelled" count={counts.cancelled} accent="slate" />
           <TabPill active={tab === "all"} onClick={() => setTab("all")} label="All orders" count={counts.all} accent="brand" />
           <TabPill active={tab === "users"} onClick={() => setTab("users")} label="Customers" count={counts.users} accent="violet" />
         </div>
