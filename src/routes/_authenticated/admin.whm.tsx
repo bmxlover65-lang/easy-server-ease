@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { AdminShell } from "@/components/admin-shell";
 import { supabase } from "@/integrations/supabase/client";
 import { whmGetConfig, whmSaveConfig, whmTestConnection } from "@/lib/whm.functions";
-import { shulkerGetConfig, shulkerSaveConfig, shulkerTestConnection } from "@/lib/shulker.functions";
+import { shulkerGetConfig, shulkerSaveConfig, shulkerTestConnection, shulkerGetPricing, shulkerSavePricing } from "@/lib/shulker.functions";
 import {
   ShieldCheck, ArrowLeft, ServerCog, Save, Loader2, PlugZap, CheckCircle2,
   XCircle, KeyRound, Globe2, Hash, User as UserIcon, Info,
@@ -177,11 +177,12 @@ function WhmAdmin() {
       </div>
 
       <ShulkerSettings />
+      <ResellerPricingSettings />
     </Frame>
   );
 }
 
-type ShulkerTest = { ok: boolean; services: number | null; walletInr: number | null; latencyMs?: number; error: string | null };
+type ShulkerTest = { ok: boolean; services: number | null; regions?: string[]; walletInr: number | null; latencyMs?: number; error: string | null };
 
 function ShulkerSettings() {
   const getCfg = useServerFn(shulkerGetConfig);
@@ -270,7 +271,7 @@ function ShulkerSettings() {
           {test.ok ? (
             <dl className="mt-3 space-y-1.5 text-xs text-emerald-900">
               <Row k="Services on account" v={test.services === null ? "—" : String(test.services)} />
-              <Row k="Purple Wallet balance" v={test.walletInr === null ? "—" : `₹${test.walletInr.toLocaleString("en-IN")}`} />
+              <Row k="Regions in stock" v={test.regions?.length ? test.regions.join(", ") : "—"} />
               <Row k="Round-trip" v={test.latencyMs ? `${test.latencyMs} ms` : "—"} />
             </dl>
           ) : (
