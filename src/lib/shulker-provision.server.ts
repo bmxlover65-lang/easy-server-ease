@@ -9,6 +9,32 @@ import { strongPassword, notifyTelegram } from "./whm.server";
 
 export type ShulkerTier = "eco" | "std" | "perf" | "pwr";
 
+/** Every VPS is named under our own domain, never a random provider string. */
+export const VPS_DOMAIN = "hyperhostbe.com";
+
+/**
+ * Public IPv4 for a service. The provider's flat `ip` field can be the private
+ * NAT address (10.x), so the primary entry in `ips[]` wins.
+ */
+export function publicIp(obj: any): string {
+  const list: any[] = Array.isArray(obj?.ips) ? obj.ips : [];
+  const primary = list.find((x) => x?.primary) ?? list.find((x) => !/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(String(x?.ip ?? "")));
+  const candidates = [
+    obj?.serververse_attached_ip,
+    primary?.ip,
+    obj?.primary?.ip,
+    obj?.ipv4,
+    obj?.primary_ip,
+    obj?.main_ip,
+    obj?.ip,
+  ];
+  for (const c of candidates) {
+    const v = String(c ?? "").trim();
+    if (v && !/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(v)) return v;
+  }
+  return String(obj?.ip ?? "").trim();
+}
+
 export type TierPrices = { ram_price_gb: number; cpu_price_core: number; disk_price_gb: number };
 
 export type ResellerPricing = {
@@ -153,20 +179,15 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
     const vcpu = Math.max(1, Number(sp["vcpu"] ?? sp["cpu"] ?? 1));
     const ramGb = Math.max(1, Number(sp["ramGb"] ?? sp["ram_gb"] ?? 1));
     const diskGb = Math.max(10, Number(sp["storageGb"] ?? sp["storage_gb"] ?? 20) + Number(vpsCfg["extraSpaceGb"] ?? 0));
-    const hostname = String(input.hostname || vpsCfg["hostname"] || order.domain || `hh-${order.id.slice(0, 8)}`).trim();
+    const hostname = String(
+      input.hostname || vpsCfg["hostname"] || `vps-${order.id.slice(0, 8).toLowerCase()}.${VPS_DOMAIN}`,
+    ).trim();
     const rootPassword = input.rootPassword || String(vpsCfg["rootPassword"] || "") || strongPassword(16);
     const osImage = String(input.osImage || vpsCfg["osSlug"] || pricing.defaultOs).trim();
     const region = String(input.region || vpsCfg["region"] || pricing.defaultRegion).trim();
 
-    // Friendly server alias so the reseller panel never shows a random string.
-    const customerTag = String(billing["fullName"] || billing["email"] || "")
-      .split("@")[0]!.replace(/[^A-Za-z0-9]+/g, " ").trim().split(" ")[0] ?? "";
-    const alias = [
-      "HH",
-      order.id.slice(0, 8).toUpperCase(),
-      customerTag ? customerTag.slice(0, 14) : null,
-      plan.name.replace(/[^A-Za-z0-9]+/g, "-"),
-    ].filter(Boolean).join("-").slice(0, 60);
+    // Our own domain-style server name, e.g. vps-3f2a91c4.hyperhostbe.com
+    const alias = `vps-${order.id.slice(0, 8).toLowerCase()}.${VPS_DOMAIN}`;
 
     await track("validate", "Validating VPS parameters", async () => {
       if (ramGb > 96 || vcpu > 32 || diskGb > 1000) throw new Error("Plan exceeds the reseller limits (32 cores / 96 GB RAM / 1000 GB disk).");
@@ -191,7 +212,7 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
 
     serviceId = pickField(created, ["service_id", "id"]);
     const vnc = created?.vnc_info ?? {};
-    let ip = pickField({ ...created, ...vnc }, ["ip", "ipv4", "primary_ip", "main_ip"]);
+    let ip = publicIp(created);
     let returnedPassword = pickField({ ...created, ...vnc }, ["root_password", "password"]);
     costInr = Number(created?.total_cost ?? NaN);
     walletAfter = Number(created?.wallet_balance_after ?? NaN);
@@ -201,7 +222,7 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
     if (serviceId && (!ip || !returnedPassword)) {
       await track("details", "Fetching assigned IP & login details", async () => {
         const info = shulkerData<any>(await shulkerCall("info", { service_id: serviceId }, cfg));
-        if (!ip) ip = pickField(info, ["ip", "ipv4", "primary_ip", "main_ip"]);
+        if (!ip) ip = publicIp(info);
         if (!returnedPassword) returnedPassword = pickField(info, ["root_password", "password"]);
       });
     }
@@ -210,6 +231,15 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
     await track("boot", "Powering on the server", async () => {
       await shulkerCall("start", { service_id: serviceId }, cfg);
     }).catch(() => undefined);
+
+    // Guarantee a working root login: if the provider did not hand one back,
+    // force our own password onto the box so the customer always gets real access.
+    if (!returnedPassword && serviceId) {
+      await track("rootpw", "Setting the root password", async () => {
+        const res = shulkerData<any>(await shulkerCall("change_root_password", { service_id: serviceId, root_password: rootPassword }, cfg));
+        returnedPassword = pickField(res, ["root_password", "password"]) || rootPassword;
+      }).catch(() => undefined);
+    }
 
     if (!ip) ip = "Pending — check Shulker panel";
     const password = returnedPassword || rootPassword;
