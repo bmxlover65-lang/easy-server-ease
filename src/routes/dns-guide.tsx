@@ -2,16 +2,25 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Copy, Check } from "lucide-react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
+import { seoHead, breadcrumbLd } from "@/lib/seo";
 
 export const Route = createFileRoute("/dns-guide")({
-  head: () => ({
-    meta: [
-      { title: "DNS & Domain Setup Guide — Point Your Domain to HyperHost" },
-      { name: "description", content: "Step-by-step guide to change your domain's nameservers and DNS records for HyperHost hosting and VPS. Copyable NS, A, CNAME, MX records." },
-      { property: "og:title", content: "DNS Setup Guide — HyperHost" },
-      { property: "og:description", content: "Change nameservers at GoDaddy, Namecheap, Hostinger, Cloudflare. Copyable records." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/dns-guide",
+      title: "How to Point Your Domain — Nameserver & DNS Guide | HyperHost",
+      description:
+        "Step-by-step guide to change nameservers and DNS records at GoDaddy, Namecheap, Hostinger, BigRock and Cloudflare so your domain points to HyperHost hosting or VPS. Copyable NS, A, CNAME and MX records.",
+      keywords:
+        "change nameservers, dns setup guide, point domain to hosting, godaddy nameserver change, cloudflare dns hosting, hyperhost nameservers",
+      type: "article",
+      jsonLd: [
+        breadcrumbLd([
+          { name: "Home", path: "/" },
+          { name: "DNS & Domain Setup Guide", path: "/dns-guide" },
+        ]),
+      ],
+    }),
   component: DnsGuide,
 });
 

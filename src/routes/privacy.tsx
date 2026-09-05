@@ -2,22 +2,26 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { ShieldCheck, AlertTriangle, Scale, Lock, MessageCircle } from "lucide-react";
 import { WHATSAPP_HREF, WHATSAPP_DISPLAY } from "@/components/whatsapp-fab";
+import { seoHead, breadcrumbLd } from "@/lib/seo";
 
 const TITLE = "Privacy & Usage Policy — HyperHost";
 const DESC =
   "HyperHost privacy, acceptable use and liability policy. We are a reseller: services are used at the customer's own risk and we do not promote gambling or illegal activity.";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESC },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESC },
-      { property: "og:type", content: "article" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/privacy",
+      title: TITLE,
+      description: DESC,
+      type: "article",
+      jsonLd: [
+        breadcrumbLd([
+          { name: "Home", path: "/" },
+          { name: "Privacy & Usage Policy", path: "/privacy" },
+        ]),
+      ],
+    }),
   component: PrivacyPage,
 });
 

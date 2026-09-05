@@ -3,18 +3,41 @@ import { useMemo, useState } from "react";
 import { Cpu, HardDrive, MemoryStick, Wifi, MapPin, Server, Check } from "lucide-react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { PLANS, inr, REGIONS, CPU_TYPES, type PlanRegion, type Plan } from "@/lib/plans";
+import { seoHead, breadcrumbLd, productListLd, serviceLd } from "@/lib/seo";
 
 export const Route = createFileRoute("/vps")({
-  head: () => ({
-    meta: [
-      { title: "NVMe Cloud VPS — HyperHost KVM VPS Hosting" },
-      { name: "description", content: "KVM NVMe VPS in India, USA & Germany from ₹699/mo. Ryzen 9, EPYC 9645, Ampere Altra and Xeon Gold nodes with full root SSH and DDoS protection." },
-      { property: "og:title", content: "NVMe Cloud VPS — HyperHost" },
-      { property: "og:description", content: "Ryzen / EPYC / Ampere / Xeon VPS in IN, US & DE. Full root, 60-second deploy." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/vps",
+      title: "VPS Hosting India — Cheap NVMe KVM VPS from ₹699 | HyperHost",
+      description:
+        "Buy a Linux KVM VPS from HyperHost: NVMe Gen4 storage, full root SSH, Ryzen 9 / EPYC / Ampere nodes in India, Germany and USA, DDoS protection and 60-second setup from ₹699/mo.",
+      keywords:
+        "vps hosting india, cheap vps india, nvme vps, kvm vps hosting, linux vps india, ryzen vps, unmanaged vps, hyperhost vps, buy vps upi",
+      jsonLd: [
+        breadcrumbLd([
+          { name: "Home", path: "/" },
+          { name: "VPS Hosting", path: "/vps" },
+        ]),
+        serviceLd({
+          name: "HyperHost KVM VPS Hosting",
+          description: "NVMe KVM VPS servers with full root access in India, Germany and USA.",
+          path: "/vps",
+          price: 699,
+        }),
+        productListLd(
+          "HyperHost VPS Plans",
+          "/vps",
+          PLANS.filter((p) => p.category === "vps")
+            .slice(0, 20)
+            .map((p) => ({
+              name: `HyperHost ${p.name}`,
+              description: p.tagline ?? `${p.name} KVM VPS with NVMe storage and full root access`,
+              price: p.priceInr,
+            })),
+        ),
+      ],
+    }),
   component: VpsPage,
 });
 

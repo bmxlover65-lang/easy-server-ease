@@ -2,16 +2,23 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { PLANS, inr } from "@/lib/plans";
+import { seoHead, breadcrumbLd } from "@/lib/seo";
 
 export const Route = createFileRoute("/plan-finder")({
-  head: () => ({
-    meta: [
-      { title: "Plan Finder — Match Your Budget & Needs | HyperHost" },
-      { name: "description", content: "Tell us your budget, CPU, RAM and storage needs and we'll instantly recommend the best hosting or VPS plan." },
-      { property: "og:title", content: "HyperHost Plan Finder" },
-      { property: "og:description", content: "Instant plan match by budget, CPU, RAM and storage." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/plan-finder",
+      title: "Hosting & VPS Plan Finder — Match Your Budget | HyperHost",
+      description:
+        "Enter your budget, vCPU, RAM and storage needs and HyperHost instantly recommends the cheapest matching VPS or web hosting plan, with live Indian Rupee pricing.",
+      keywords: "hosting plan finder, vps configurator, compare vps plans india, best vps for my budget",
+      jsonLd: [
+        breadcrumbLd([
+          { name: "Home", path: "/" },
+          { name: "Plan Finder", path: "/plan-finder" },
+        ]),
+      ],
+    }),
   component: PlanFinder,
 });
 

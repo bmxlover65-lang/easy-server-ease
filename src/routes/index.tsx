@@ -9,18 +9,36 @@ import { PolicyNotice } from "@/components/policy-notice";
 import { QuickPlanMatch } from "@/components/quick-plan-match";
 import { PLANS, inr, type Plan } from "@/lib/plans";
 import { WORLD_LAND_PATH } from "@/lib/world-map";
+import { seoHead, organizationLd, websiteLd, faqLd, serviceLd } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "HyperHost — NVMe Cloud, cPanel & VPS Hosting in India" },
-      { name: "description", content: "Deploy in 60 seconds. LiteSpeed + NVMe Gen4 shared, cloud and VPS hosting from ₹49/mo. Mumbai datacenter, UPI billing, cPanel & full root access." },
-      { property: "og:title", content: "HyperHost — NVMe Cloud, cPanel & VPS Hosting in India" },
-      { property: "og:description", content: "Deploy in 60 seconds. LiteSpeed + NVMe Gen4 shared, cloud and VPS hosting from ₹49/mo. Mumbai datacenter, UPI billing, cPanel & full root access." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/",
+      title: "HyperHost — Cheap VPS & NVMe Cloud Hosting in India | Instant Setup",
+      description:
+        "HyperHost is India's fast NVMe cloud host: KVM VPS from ₹699/mo, cPanel web hosting from ₹49/mo, instant 60-second activation, UPI billing, free SSL and 24×7 WhatsApp support.",
+      keywords:
+        "hyperhost, hyper host, hyperhost india, vps hosting india, cheap vps india, nvme vps, kvm vps, cpanel hosting india, linux vps, web hosting india, buy vps with upi",
+      jsonLd: [
+        organizationLd,
+        websiteLd,
+        serviceLd({
+          name: "HyperHost VPS & Web Hosting",
+          description:
+            "NVMe KVM VPS servers, cPanel shared hosting and LiteSpeed cloud hosting with instant activation and Indian UPI billing.",
+          path: "/",
+          price: 49,
+        }),
+        faqLd([
+          { q: "What is HyperHost?", a: "HyperHost (hyperhostbe.com) is an Indian cloud hosting brand selling NVMe KVM VPS servers, cPanel shared hosting and LiteSpeed cloud hosting with instant activation and 24×7 WhatsApp support." },
+          { q: "How fast is a HyperHost VPS activated?", a: "Once your payment is verified, the VPS is created automatically and root login details — IP, SSH port, username and password — are emailed within about 60 seconds." },
+          { q: "Which locations are available?", a: "VPS nodes are available in India (Mumbai), Germany and the United States, on Ryzen, EPYC, Ampere and Xeon Gold hardware." },
+          { q: "Can I pay with UPI?", a: "Yes. HyperHost accepts UPI, bank transfer and card payments in Indian Rupees, with GST-compliant invoices." },
+          { q: "Do I get full root access?", a: "Yes. Every KVM VPS ships with full root SSH access, custom OS templates, reinstall, reboot and console control from your dashboard." },
+        ]),
+      ],
+    }),
   component: Index,
 });
 

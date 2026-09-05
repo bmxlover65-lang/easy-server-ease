@@ -2,16 +2,39 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { PlanCard } from "@/components/plan-card";
 import { PLANS } from "@/lib/plans";
+import { seoHead, breadcrumbLd, productListLd, serviceLd } from "@/lib/seo";
 
 export const Route = createFileRoute("/hosting")({
-  head: () => ({
-    meta: [
-      { title: "Web Hosting Plans — HyperHost cPanel & NVMe Cloud" },
-      { name: "description", content: "Affordable cPanel shared hosting from ₹49/mo and NVMe LiteSpeed cloud hosting from ₹149/mo. Free SSL, daily backups, 99.99% uptime." },
-      { property: "og:title", content: "Web Hosting — HyperHost" },
-      { property: "og:description", content: "cPanel & NVMe Cloud hosting starting at ₹49/mo." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      path: "/hosting",
+      title: "Web Hosting India — cPanel & NVMe LiteSpeed from ₹49 | HyperHost",
+      description:
+        "Affordable HyperHost web hosting in India: cPanel shared hosting from ₹49/mo, NVMe LiteSpeed cloud hosting from ₹149/mo, free SSL, daily backups, one-click WordPress and 99.99% uptime.",
+      keywords:
+        "web hosting india, cheap cpanel hosting, nvme hosting, litespeed hosting, wordpress hosting india, hyperhost hosting, shared hosting ₹49",
+      jsonLd: [
+        breadcrumbLd([
+          { name: "Home", path: "/" },
+          { name: "Web Hosting", path: "/hosting" },
+        ]),
+        serviceLd({
+          name: "HyperHost Web Hosting",
+          description: "cPanel shared hosting and NVMe LiteSpeed cloud hosting for Indian websites.",
+          path: "/hosting",
+          price: 49,
+        }),
+        productListLd(
+          "HyperHost Web Hosting Plans",
+          "/hosting",
+          PLANS.filter((p) => p.category === "shared" || p.category === "cloud").map((p) => ({
+            name: `HyperHost ${p.name}`,
+            description: p.tagline ?? `${p.name} web hosting with free SSL and daily backups`,
+            price: p.priceInr,
+          })),
+        ),
+      ],
+    }),
   component: HostingPage,
 });
 
