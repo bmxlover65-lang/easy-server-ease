@@ -226,7 +226,7 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
         server_ip: ip,
         nameservers: [`${ip}:22`],
         control_panel: "SSH / HyperHost Cloud VPS",
-        notes: `Auto-provisioned (${tier} tier · ${osLabel}). Root SSH access — change the password after first login. Service ID: ${serviceId || "n/a"}`,
+        notes: `Auto-provisioned (${tier} tier · ${osLabel}). Server name: ${alias}. Root SSH access — change the password after first login. Service ID: ${serviceId || "n/a"}`,
       });
       if (error) throw new Error(error.message);
     });
