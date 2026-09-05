@@ -295,7 +295,14 @@ function ResellerPricingSettings() {
 
   const [p, setP] = useState<PricingState | null>(null);
   const [rates, setRates] = useState<Record<string, { ram_price_gb: number; cpu_price_core: number; disk_price_gb: number }>>({});
-  const [plans, setPlans] = useState<Array<{ id: string; name: string; vcpu: number; ramGb: number; diskGb: number; priceInr: number; costInr: number | null; profitInr: number | null; suggestedInr: number | null }>>([]);
+  const [tierIds, setTierIds] = useState<string[]>([]);
+  const [plans, setPlans] = useState<Array<{
+    id: string; name: string; vcpu: number; ramGb: number; diskGb: number; priceInr: number;
+    tier: string; costInr: number | null; profitInr: number | null; suggestedInr: number | null;
+    bestTier: string | null;
+    byTier: Array<{ tier: string; costInr: number; profitInr: number; ok: boolean; suggestedInr: number }>;
+  }>>([]);
+
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
