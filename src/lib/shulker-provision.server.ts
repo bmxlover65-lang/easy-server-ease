@@ -147,9 +147,11 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
 
     const vpsCfg = (billing["vpsConfig"] ?? {}) as Record<string, any>;
     const tier = (input.tier || (vpsCfg["tier"] as ShulkerTier) || pricing.defaultTier) as ShulkerTier;
-    const vcpu = Math.max(1, Number(plan.specs.vcpu ?? 1));
-    const ramGb = Math.max(1, Number(plan.specs.ramGb ?? 1));
-    const diskGb = Math.max(10, Number(plan.specs.storageGb ?? 20) + Number(vpsCfg["extraSpaceGb"] ?? 0));
+    // Catalog plans use both camelCase and snake_case spec keys — read either.
+    const sp = plan.specs as Record<string, any>;
+    const vcpu = Math.max(1, Number(sp["vcpu"] ?? sp["cpu"] ?? 1));
+    const ramGb = Math.max(1, Number(sp["ramGb"] ?? sp["ram_gb"] ?? 1));
+    const diskGb = Math.max(10, Number(sp["storageGb"] ?? sp["storage_gb"] ?? 20) + Number(vpsCfg["extraSpaceGb"] ?? 0));
     const hostname = String(input.hostname || vpsCfg["hostname"] || order.domain || `hh-${order.id.slice(0, 8)}`).trim();
     const rootPassword = input.rootPassword || String(vpsCfg["rootPassword"] || "") || strongPassword(16);
     const osImage = String(input.osImage || vpsCfg["osSlug"] || pricing.defaultOs).trim();

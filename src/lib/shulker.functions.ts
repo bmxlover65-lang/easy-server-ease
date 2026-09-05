@@ -130,7 +130,8 @@ export const shulkerGetPricing = createServerFn({ method: "GET" })
 
     // Live cost + sell price for every VPS plan we list.
     const planCosts = PLANS.filter((p) => p.category === "vps").map((p) => {
-      const vcpu = Number(p.specs.vcpu ?? 1), ramGb = Number(p.specs.ramGb ?? 1), diskGb = Number(p.specs.storageGb ?? 20);
+      const sp = p.specs as Record<string, any>;
+      const vcpu = Number(sp["vcpu"] ?? 1), ramGb = Number(sp["ramGb"] ?? sp["ram_gb"] ?? 1), diskGb = Number(sp["storageGb"] ?? sp["storage_gb"] ?? 20);
       const r = rates[pricing.defaultTier];
       const cost = r ? tierCost(r, vcpu, ramGb, diskGb) : null;
       return {
