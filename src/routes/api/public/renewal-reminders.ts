@@ -13,11 +13,18 @@ export const Route = createFileRoute("/api/public/renewal-reminders")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const key = process.env["RENEWAL_CRON_KEY"];
-        if (!key) return new Response("Cron key not configured", { status: 500 });
-        if (request.headers.get("x-cron-key") !== key) {
-          return new Response("Unauthorized", { status: 401 });
+        const provided = request.headers.get("x-cron-key") ?? "";
+        const envKey = process.env["RENEWAL_CRON_KEY"] ?? "";
+        let allowed = Boolean(envKey) && provided === envKey;
+        if (!allowed) {
+          // Second accepted key: the one the scheduled database job uses.
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data } = await supabaseAdmin
+            .from("integration_settings").select("value").eq("key", "renewal_cron").maybeSingle();
+          const dbKey = String(((data?.value ?? {}) as any).key ?? "");
+          allowed = Boolean(dbKey) && provided === dbKey;
         }
+        if (!allowed) return new Response("Unauthorized", { status: 401 });
         const { runRenewalReminders } = await import("@/lib/renewals.server");
         try {
           const res = await runRenewalReminders();
