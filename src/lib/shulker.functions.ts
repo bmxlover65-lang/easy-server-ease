@@ -2,12 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import {
-  shulkerCall, shulkerData, getShulkerConfig, readShulkerConfig, pickField,
+  shulkerCall, shulkerData, getShulkerConfig, readShulkerConfig,
   assertShulkerAdmin, type ShulkerConfig,
 } from "./shulker.server";
 import { PLANS } from "./plans";
-import type { ProvisionStep } from "./whm.functions";
-import { strongPassword, notifyTelegram } from "./whm.server";
+import { strongPassword } from "./whm.server";
 
 // ───────────────────────── Configuration ─────────────────────────
 
