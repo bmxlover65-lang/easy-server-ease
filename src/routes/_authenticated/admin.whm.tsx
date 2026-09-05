@@ -313,6 +313,8 @@ function ResellerPricingSettings() {
       setP(r.pricing as PricingState);
       setRates(r.rates as any);
       setPlans(r.planCosts as any);
+      setTierIds((r as any).tierIds ?? Object.keys(r.rates ?? {}));
+
       if (r.ratesError) setErr(r.ratesError);
     } catch (e) { setErr(e instanceof Error ? e.message : "Could not load reseller pricing"); }
   };
