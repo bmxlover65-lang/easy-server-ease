@@ -18,8 +18,10 @@ export interface TemplateEntry {
  *   // then add to TEMPLATES: 'welcome': welcomeTemplate
  */
 import { template as vpsCredentialsTemplate } from './vps-credentials'
+import { template as renewalReminderTemplate } from './renewal-reminder'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'vps-credentials': vpsCredentialsTemplate,
+  'renewal-reminder': renewalReminderTemplate,
 }
 

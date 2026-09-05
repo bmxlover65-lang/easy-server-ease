@@ -27,6 +27,7 @@ import { Route as AuthenticatedPlanRulesRouteImport } from './routes/_authentica
 import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticated/insights'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as ApiPublicRenewalRemindersRouteImport } from './routes/api/public/renewal-reminders'
 import { Route as ApiPublicHyperpayWebhookRouteImport } from './routes/api/public/hyperpay-webhook'
 import { Route as AuthenticatedServicesOrderIdRouteImport } from './routes/_authenticated/services.$orderId'
 import { Route as AuthenticatedPayOrderIdRouteImport } from './routes/_authenticated/pay.$orderId'
@@ -132,6 +133,12 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicRenewalRemindersRoute =
+  ApiPublicRenewalRemindersRouteImport.update({
+    id: '/api/public/renewal-reminders',
+    path: '/api/public/renewal-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHyperpayWebhookRoute =
   ApiPublicHyperpayWebhookRouteImport.update({
     id: '/api/public/hyperpay-webhook',
@@ -238,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
   '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
+  '/api/public/renewal-reminders': typeof ApiPublicRenewalRemindersRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/customers/$userId': typeof AuthenticatedAdminCustomersUserIdRoute
   '/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
@@ -271,6 +279,7 @@ export interface FileRoutesByTo {
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
   '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
+  '/api/public/renewal-reminders': typeof ApiPublicRenewalRemindersRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/customers/$userId': typeof AuthenticatedAdminCustomersUserIdRoute
   '/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
@@ -306,6 +315,7 @@ export interface FileRoutesById {
   '/_authenticated/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
   '/_authenticated/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
+  '/api/public/renewal-reminders': typeof ApiPublicRenewalRemindersRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/customers/$userId': typeof AuthenticatedAdminCustomersUserIdRoute
   '/_authenticated/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
@@ -341,6 +351,7 @@ export interface FileRouteTypes {
     | '/pay/$orderId'
     | '/services/$orderId'
     | '/api/public/hyperpay-webhook'
+    | '/api/public/renewal-reminders'
     | '/admin/'
     | '/admin/customers/$userId'
     | '/orders/$orderId/receipt'
@@ -374,6 +385,7 @@ export interface FileRouteTypes {
     | '/pay/$orderId'
     | '/services/$orderId'
     | '/api/public/hyperpay-webhook'
+    | '/api/public/renewal-reminders'
     | '/admin'
     | '/admin/customers/$userId'
     | '/orders/$orderId/receipt'
@@ -408,6 +420,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pay/$orderId'
     | '/_authenticated/services/$orderId'
     | '/api/public/hyperpay-webhook'
+    | '/api/public/renewal-reminders'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/customers/$userId'
     | '/_authenticated/orders/$orderId/receipt'
@@ -430,6 +443,7 @@ export interface RootRouteChildren {
   CheckoutPlanIdRoute: typeof CheckoutPlanIdRoute
   VerifyOrderIdRoute: typeof VerifyOrderIdRoute
   ApiPublicHyperpayWebhookRoute: typeof ApiPublicHyperpayWebhookRoute
+  ApiPublicRenewalRemindersRoute: typeof ApiPublicRenewalRemindersRoute
   ApiPublicVerifyOrderIdRoute: typeof ApiPublicVerifyOrderIdRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
@@ -561,6 +575,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/renewal-reminders': {
+      id: '/api/public/renewal-reminders'
+      path: '/api/public/renewal-reminders'
+      fullPath: '/api/public/renewal-reminders'
+      preLoaderRoute: typeof ApiPublicRenewalRemindersRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/hyperpay-webhook': {
       id: '/api/public/hyperpay-webhook'
@@ -745,6 +766,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutPlanIdRoute: CheckoutPlanIdRoute,
   VerifyOrderIdRoute: VerifyOrderIdRoute,
   ApiPublicHyperpayWebhookRoute: ApiPublicHyperpayWebhookRoute,
+  ApiPublicRenewalRemindersRoute: ApiPublicRenewalRemindersRoute,
   ApiPublicVerifyOrderIdRoute: ApiPublicVerifyOrderIdRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
