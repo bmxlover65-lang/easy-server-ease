@@ -340,19 +340,34 @@ function ResellerPricingSettings() {
         <KeyRound className="size-4" /> Reseller rates, margin & fees
       </div>
       <p className="mt-1 text-xs text-emerald-900/70">
-        Live per-core / per-GB rates come from the reseller API. Your margin, GST and gateway fee are added on top of that cost.
+        Live per-core / per-GB rates come from the reseller API. Every plan is ordered exactly at its own spec, and the
+        suggested price is simply <b>reseller cost + your minimum profit</b> (rounded up to ₹10). Anything above that is extra profit.
       </p>
 
       {err && <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{err}</div>}
       {msg && <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{msg}</div>}
 
-      {rate && (
-        <div className="mt-4 grid gap-2 rounded-xl border border-emerald-200 bg-white p-4 text-xs sm:grid-cols-3">
-          <Row k="Per CPU core" v={`₹${rate.cpu_price_core}/mo`} />
-          <Row k="Per GB RAM" v={`₹${rate.ram_price_gb}/mo`} />
-          <Row k="Per GB disk" v={`₹${rate.disk_price_gb}/mo`} />
+      {tierIds.length > 0 && (
+        <div className="mt-4 overflow-x-auto rounded-xl border border-emerald-200 bg-white">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-emerald-50 text-[10px] uppercase tracking-wide text-emerald-800">
+              <tr><th className="p-2">Tier</th><th className="p-2">Per CPU core</th><th className="p-2">Per GB RAM</th><th className="p-2">Per GB disk</th></tr>
+            </thead>
+            <tbody>
+              {tierIds.map((t) => (
+                <tr key={t} className={`border-t border-emerald-100 ${t === p.defaultTier ? "bg-emerald-50/60 font-semibold" : ""}`}>
+                  <td className="p-2 uppercase">{t}{t === p.defaultTier ? " · default" : ""}</td>
+                  <td className="p-2 font-mono">₹{rates[t]?.cpu_price_core}/mo</td>
+                  <td className="p-2 font-mono">₹{rates[t]?.ram_price_gb}/mo</td>
+                  <td className="p-2 font-mono">₹{rates[t]?.disk_price_gb}/mo</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
+
+
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <F label="Profit margin (₹ / order)">
