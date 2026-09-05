@@ -6,6 +6,7 @@ import { adminApproveOrder, adminRejectOrder, adminListUsers, adminUpdateCredent
 import { AdminShell, ShellButton } from "@/components/admin-shell";
 import { getPlan, inr } from "@/lib/plans";
 import { WhmHealthBadge, WhmOrderTools } from "@/components/admin-whm";
+import { ShulkerHealthBadge, ShulkerOrderTools } from "@/components/admin-shulker";
 import {
   CheckCircle2, XCircle, Loader2, ShieldCheck, Server, User, LogOut, RefreshCw,
   Wrench, Users as UsersIcon, ChevronDown, ChevronUp, Key, Globe, Cpu, Copy,
@@ -147,6 +148,7 @@ function AdminConsole() {
       actions={
         <>
           <WhmHealthBadge />
+          <ShulkerHealthBadge />
           <ShellButton onClick={load}>
             <RefreshCw className="size-4" aria-hidden="true" /> Refresh
           </ShellButton>
@@ -310,6 +312,17 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
           domain={o.domain}
           isActive={isActive}
           isCpanel={/cpanel/i.test(existingCred?.control_panel ?? "cPanel")}
+          onDone={onReload}
+        />
+      )}
+
+      {(canProvision || isActive) && isVps && (
+        <ShulkerOrderTools
+          orderId={o.id}
+          hostname={(o.billing as any)?.vpsConfig?.hostname ?? o.domain ?? null}
+          os={(o.billing as any)?.vpsConfig?.os ?? null}
+          isActive={isActive}
+          hasService={Boolean((o.billing as any)?.shulker?.serviceId)}
           onDone={onReload}
         />
       )}
