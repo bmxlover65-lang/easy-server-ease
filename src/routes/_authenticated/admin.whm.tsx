@@ -283,6 +283,130 @@ function ShulkerSettings() {
   );
 }
 
+type PricingState = {
+  marginInr: number; gstInr: number; gatewayInr: number;
+  defaultTier: "eco" | "std" | "perf" | "pwr"; defaultRegion: string; defaultOs: string;
+  autoProvisionOnApprove: boolean;
+};
+
+function ResellerPricingSettings() {
+  const getPricing = useServerFn(shulkerGetPricing);
+  const savePricing = useServerFn(shulkerSavePricing);
+
+  const [p, setP] = useState<PricingState | null>(null);
+  const [rates, setRates] = useState<Record<string, { ram_price_gb: number; cpu_price_core: number; disk_price_gb: number }>>({});
+  const [plans, setPlans] = useState<Array<{ id: string; name: string; vcpu: number; ramGb: number; diskGb: number; priceInr: number; costInr: number | null; profitInr: number | null; suggestedInr: number | null }>>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = async () => {
+    try {
+      const r = await getPricing({});
+      setP(r.pricing as PricingState);
+      setRates(r.rates as any);
+      setPlans(r.planCosts as any);
+      if (r.ratesError) setErr(r.ratesError);
+    } catch (e) { setErr(e instanceof Error ? e.message : "Could not load reseller pricing"); }
+  };
+  useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+
+  async function onSave() {
+    if (!p) return;
+    setBusy(true); setErr(null); setMsg(null);
+    try {
+      await savePricing({ data: p });
+      setMsg("Reseller rates saved. New approvals use these settings.");
+      await load();
+    } catch (e) { setErr(e instanceof Error ? e.message : "Save failed"); }
+    finally { setBusy(false); }
+  }
+
+  if (!p) return null;
+  const rate = rates[p.defaultTier];
+
+  return (
+    <div className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5">
+      <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-emerald-800">
+        <KeyRound className="size-4" /> Reseller rates, margin & fees
+      </div>
+      <p className="mt-1 text-xs text-emerald-900/70">
+        Live per-core / per-GB rates come from the reseller API. Your margin, GST and gateway fee are added on top of that cost.
+      </p>
+
+      {err && <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{err}</div>}
+      {msg && <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{msg}</div>}
+
+      {rate && (
+        <div className="mt-4 grid gap-2 rounded-xl border border-emerald-200 bg-white p-4 text-xs sm:grid-cols-3">
+          <Row k="Per CPU core" v={`₹${rate.cpu_price_core}/mo`} />
+          <Row k="Per GB RAM" v={`₹${rate.ram_price_gb}/mo`} />
+          <Row k="Per GB disk" v={`₹${rate.disk_price_gb}/mo`} />
+        </div>
+      )}
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <F label="Profit margin (₹ / order)">
+          <input type="number" className={inp} value={p.marginInr} onChange={(e) => setP({ ...p, marginInr: Number(e.target.value) })} />
+        </F>
+        <F label="GST charged (₹)">
+          <input type="number" className={inp} value={p.gstInr} onChange={(e) => setP({ ...p, gstInr: Number(e.target.value) })} />
+        </F>
+        <F label="Gateway fee (₹)">
+          <input type="number" className={inp} value={p.gatewayInr} onChange={(e) => setP({ ...p, gatewayInr: Number(e.target.value) })} />
+        </F>
+        <F label="Default tier">
+          <select className={inp} value={p.defaultTier} onChange={(e) => setP({ ...p, defaultTier: e.target.value as PricingState["defaultTier"] })}>
+            <option value="eco">Eco</option><option value="std">Standard</option>
+            <option value="perf">Performance</option><option value="pwr">Power</option>
+          </select>
+        </F>
+        <F label="Default region">
+          <input className={inp} value={p.defaultRegion} onChange={(e) => setP({ ...p, defaultRegion: e.target.value })} />
+        </F>
+        <F label="Default OS image">
+          <input className={inp} value={p.defaultOs} onChange={(e) => setP({ ...p, defaultOs: e.target.value })} />
+        </F>
+      </div>
+
+      <label className="mt-4 flex items-center gap-2 text-sm font-semibold text-emerald-900">
+        <input type="checkbox" checked={p.autoProvisionOnApprove}
+          onChange={(e) => setP({ ...p, autoProvisionOnApprove: e.target.checked })} />
+        Build the VPS automatically when I approve a paid VPS order
+      </label>
+
+      <button onClick={onSave} disabled={busy}
+        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">
+        {busy ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save reseller settings
+      </button>
+
+      {plans.length > 0 && (
+        <div className="mt-5 overflow-x-auto rounded-xl border border-emerald-200 bg-white">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-emerald-50 text-[10px] uppercase tracking-wide text-emerald-800">
+              <tr><th className="p-2">Plan</th><th className="p-2">Specs</th><th className="p-2">Our cost</th><th className="p-2">Selling</th><th className="p-2">Profit</th><th className="p-2">Suggested</th></tr>
+            </thead>
+            <tbody>
+              {plans.map((r) => (
+                <tr key={r.id} className="border-t border-emerald-100">
+                  <td className="p-2 font-semibold">{r.name}</td>
+                  <td className="p-2 text-ink-mute">{r.vcpu}C · {r.ramGb}G · {r.diskGb}GB</td>
+                  <td className="p-2 font-mono">{r.costInr === null ? "—" : `₹${r.costInr}`}</td>
+                  <td className="p-2 font-mono">₹{r.priceInr}</td>
+                  <td className={`p-2 font-mono font-bold ${r.profitInr !== null && r.profitInr < p.marginInr ? "text-rose-600" : "text-emerald-700"}`}>
+                    {r.profitInr === null ? "—" : `₹${r.profitInr}`}
+                  </td>
+                  <td className="p-2 font-mono">{r.suggestedInr === null ? "—" : `₹${r.suggestedInr}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Row({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex items-center justify-between gap-3">
