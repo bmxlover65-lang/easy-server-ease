@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { AdminShell } from "@/components/admin-shell";
 import { supabase } from "@/integrations/supabase/client";
 import { whmGetConfig, whmSaveConfig, whmTestConnection } from "@/lib/whm.functions";
+import { shulkerGetConfig, shulkerSaveConfig, shulkerTestConnection } from "@/lib/shulker.functions";
 import {
   ShieldCheck, ArrowLeft, ServerCog, Save, Loader2, PlugZap, CheckCircle2,
   XCircle, KeyRound, Globe2, Hash, User as UserIcon, Info,
@@ -174,7 +175,110 @@ function WhmAdmin() {
           </ul>
         </div>
       </div>
+
+      <ShulkerSettings />
     </Frame>
+  );
+}
+
+type ShulkerTest = { ok: boolean; services: number | null; walletInr: number | null; latencyMs?: number; error: string | null };
+
+function ShulkerSettings() {
+  const getCfg = useServerFn(shulkerGetConfig);
+  const saveCfg = useServerFn(shulkerSaveConfig);
+  const testCfg = useServerFn(shulkerTestConnection);
+
+  const [token, setToken] = useState("");
+  const [tokenMask, setTokenMask] = useState("");
+  const [source, setSource] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"save" | "test" | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [test, setTest] = useState<ShulkerTest | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const c = await getCfg({});
+        setTokenMask(c.tokenMask); setSource(c.source);
+      } catch (e) { setErr(e instanceof Error ? e.message : "Could not load Shulker settings"); }
+    })();
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, []);
+
+  async function onSave() {
+    setBusy("save"); setErr(null); setMsg(null);
+    try {
+      await saveCfg({ data: { token: token || undefined } });
+      setToken("");
+      const c = await getCfg({});
+      setTokenMask(c.tokenMask); setSource(c.source);
+      setMsg("Shulker token saved. Run a test to confirm it answers.");
+    } catch (e) { setErr(e instanceof Error ? e.message : "Save failed"); }
+    finally { setBusy(null); }
+  }
+
+  async function onTest() {
+    setBusy("test"); setErr(null); setMsg(null); setTest(null);
+    try { setTest((await testCfg({ data: { token: token || undefined } })) as ShulkerTest); }
+    catch (e) { setErr(e instanceof Error ? e.message : "Test failed"); }
+    finally { setBusy(null); }
+  }
+
+  return (
+    <div className="mt-8 rounded-2xl border border-violet-200 bg-violet-50/40 p-5">
+      <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-violet-800">
+        <KeyRound className="size-4" /> Shulker VPS reseller
+        {source && (
+          <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700">
+            loaded from {source === "database" ? "this panel" : "project secrets"}
+          </span>
+        )}
+      </div>
+      <p className="mt-1 text-xs text-violet-900/70">
+        Powers one-click VPS creation on shulker.in (billed from your Purple Wallet). The token is in your Shulker Reseller Dashboard.
+      </p>
+
+      {err && <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{err}</div>}
+      {msg && <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{msg}</div>}
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+        <input
+          value={token}
+          onChange={(e) => setToken(e.target.value.trim())}
+          type="password"
+          placeholder={tokenMask ? `Saved: ${tokenMask} — leave blank to keep it` : "Paste the reseller token"}
+          className={inp}
+          autoComplete="off"
+        />
+        <button onClick={onSave} disabled={busy !== null || (!token && !tokenMask)}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800 disabled:opacity-50">
+          {busy === "save" ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save token
+        </button>
+        <button onClick={onTest} disabled={busy !== null || (!token && !tokenMask)}
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-violet-300 bg-white px-4 py-2.5 text-sm font-bold text-violet-700 hover:bg-violet-50 disabled:opacity-50">
+          {busy === "test" ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4" />} Test
+        </button>
+      </div>
+
+      {test && (
+        <div className={`mt-4 rounded-xl border p-4 ${test.ok ? "border-emerald-200 bg-emerald-50" : "border-rose-200 bg-rose-50"}`}>
+          <div className={`flex items-center gap-2 text-sm font-extrabold ${test.ok ? "text-emerald-800" : "text-rose-800"}`}>
+            {test.ok ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}
+            {test.ok ? "Shulker reachable" : "Could not reach Shulker"}
+          </div>
+          {test.ok ? (
+            <dl className="mt-3 space-y-1.5 text-xs text-emerald-900">
+              <Row k="Services on account" v={test.services === null ? "—" : String(test.services)} />
+              <Row k="Purple Wallet balance" v={test.walletInr === null ? "—" : `₹${test.walletInr.toLocaleString("en-IN")}`} />
+              <Row k="Round-trip" v={test.latencyMs ? `${test.latencyMs} ms` : "—"} />
+            </dl>
+          ) : (
+            <p className="mt-2 break-words text-xs text-rose-800">{test.error}</p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
