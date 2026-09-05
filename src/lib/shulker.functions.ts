@@ -59,7 +59,164 @@ export const shulkerSaveConfig = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-__MID__
+/** Admin-only: live connection test — services, regions and tier rates. */
+export const shulkerTestConnection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ token: z.string().max(300).optional().or(z.literal("")), baseUrl: z.string().max(300).optional().or(z.literal("")) })
+      .optional().default({}).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertShulkerAdmin(context);
+    const saved = await getShulkerConfig();
+    const token = data.token?.trim() || saved?.token;
+    if (!token) {
+      return { ok: false as const, services: null as number | null, regions: [] as string[], walletInr: null as number | null, latencyMs: 0, error: "Shulker reseller token is not set yet." };
+    }
+    const cfg: ShulkerConfig = {
+      token,
+      baseUrl: data.baseUrl?.trim() || saved?.baseUrl || "https://shulker.in/api/reseller-v1/",
+      source: "database",
+    };
+
+    const started = Date.now();
+    try {
+      const d = shulkerData<any>(await shulkerCall("list_services", {}, cfg));
+      const list = Array.isArray(d) ? d : Array.isArray(d?.services) ? d.services : [];
+      let regions: string[] = [];
+      try {
+        const r = shulkerData<any>(await shulkerCall("list_regions", {}, cfg));
+        regions = (r?.regions ?? []).filter((x: any) => x?.has_stock !== false).map((x: any) => String(x.location));
+      } catch { /* optional */ }
+      return {
+        ok: true as const,
+        services: list.length,
+        regions,
+        walletInr: null as number | null,
+        latencyMs: Date.now() - started,
+        error: null as string | null,
+      };
+    } catch (err) {
+      return { ok: false as const, services: null, regions: [] as string[], walletInr: null, latencyMs: Date.now() - started, error: (err as Error).message };
+    }
+  });
+
+/** Admin-only: is Shulker wired up, and can we reach it? */
+export const shulkerHealth = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertShulkerAdmin(context);
+    const cfg = await getShulkerConfig();
+    if (!cfg) return { configured: false, reachable: false, error: "Shulker reseller token not set" };
+    try {
+      await shulkerCall("list_services", {}, cfg);
+      return { configured: true, reachable: true, error: null as string | null };
+    } catch (err) {
+      return { configured: true, reachable: false, error: (err as Error).message };
+    }
+  });
+
+// ───────────────────────── Reseller rates, margin & fees ─────────────────────────
+
+/** Admin-only: current margin / GST / gateway settings + live per-core rates from Shulker. */
+export const shulkerGetPricing = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertShulkerAdmin(context);
+    const { getResellerPricing, fetchTierRates, tierCost, DEFAULT_PRICING } = await import("./shulker-provision.server");
+    const pricing = await getResellerPricing();
+    let rates: Record<string, { ram_price_gb: number; cpu_price_core: number; disk_price_gb: number }> = {};
+    let ratesError: string | null = null;
+    try { rates = await fetchTierRates(); } catch (e) { ratesError = (e as Error).message; }
+
+    // Live cost + sell price for every VPS plan we list.
+    const planCosts = PLANS.filter((p) => p.category === "vps").map((p) => {
+      const vcpu = Number(p.specs.vcpu ?? 1), ramGb = Number(p.specs.ramGb ?? 1), diskGb = Number(p.specs.storageGb ?? 20);
+      const r = rates[pricing.defaultTier];
+      const cost = r ? tierCost(r, vcpu, ramGb, diskGb) : null;
+      return {
+        id: p.id, name: p.name, vcpu, ramGb, diskGb,
+        priceInr: p.priceInr,
+        costInr: cost,
+        profitInr: cost === null ? null : Math.round(p.priceInr - cost),
+        suggestedInr: cost === null ? null : Math.ceil((cost + pricing.marginInr) / 10) * 10,
+      };
+    });
+
+    return { pricing, defaults: DEFAULT_PRICING, rates, ratesError, planCosts };
+  });
+
+/** Admin-only: save the reseller margin, GST and gateway fee. */
+export const shulkerSavePricing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      marginInr: z.number().min(0).max(100000),
+      gstInr: z.number().min(0).max(100000),
+      gatewayInr: z.number().min(0).max(100000),
+      defaultTier: z.enum(["eco", "std", "perf", "pwr"]),
+      defaultRegion: z.string().max(60),
+      defaultOs: z.string().max(60),
+      autoProvisionOnApprove: z.boolean(),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertShulkerAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("integration_settings").upsert({
+      key: "reseller_pricing",
+      value: data as unknown as Record<string, unknown>,
+      updated_at: new Date().toISOString(),
+      updated_by: context.userId,
+    });
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("audit_log").insert({
+      order_id: null, actor_id: context.userId, actor_email: (context as any).claims?.email ?? null,
+      action: "reseller_pricing_saved", category: "admin", details: data as any,
+    });
+    return { ok: true };
+  });
+
+// ───────────────────────── Provisioning ─────────────────────────
+
+export const SHULKER_TIERS = [
+  { id: "eco", label: "Eco (VPS-Eco)" },
+  { id: "std", label: "Standard (VPS-Std)" },
+  { id: "perf", label: "Performance (VPS-Perf)" },
+  { id: "pwr", label: "Power (VPS-Pwr)" },
+] as const;
+
+const ProvisionSchema = z.object({
+  orderId: z.string().uuid(),
+  tier: z.enum(["eco", "std", "perf", "pwr"]).default("eco"),
+  region: z.string().max(60).optional().or(z.literal("")),
+  osImage: z.string().max(120).optional().or(z.literal("")),
+  hostname: z.string().max(200).optional().or(z.literal("")),
+  rootPassword: z.string().min(8).max(128).optional(),
+});
+
+/** Admin-only: one-click VPS creation on Shulker, then activate the order. */
+export const shulkerProvisionOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => ProvisionSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { assertCapability } = await import("@/lib/admin-roles");
+    await assertCapability(supabase, userId, "operations");
+
+    const { provisionOrderOnShulker } = await import("./shulker-provision.server");
+    return provisionOrderOnShulker({
+      orderId: data.orderId,
+      actorId: userId,
+      actorEmail: (context as any).claims?.email ?? null,
+      tier: data.tier,
+      region: data.region || undefined,
+      osImage: data.osImage || undefined,
+      hostname: data.hostname || undefined,
+      rootPassword: data.rootPassword,
+    });
+  });
+
 
 // ───────────────────────── VM lifecycle actions ─────────────────────────
 
