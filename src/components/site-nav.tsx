@@ -210,7 +210,10 @@ export function SiteFooter() {
           <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
             <Link to="/hosting" className="transition-colors hover:text-brand">Hosting</Link>
             <Link to="/vps" className="transition-colors hover:text-brand">VPS</Link>
-            <Link to="/dns-guide" className="transition-colors hover:text-brand">DNS</Link>
+            <Link to="/dns-guide" className="transition-colors hover:text-brand">DNS Guide</Link>
+            <Link to="/plan-finder" className="transition-colors hover:text-brand">Plan Finder</Link>
+            <Link to="/about" className="transition-colors hover:text-brand">About</Link>
+            <Link to="/contact" className="transition-colors hover:text-brand">Contact</Link>
             <Link to="/privacy" className="transition-colors hover:text-brand">Privacy &amp; Usage</Link>
             <Link to="/auth" className="text-ink-mute/60 transition-colors hover:text-brand">Staff / Login</Link>
 
