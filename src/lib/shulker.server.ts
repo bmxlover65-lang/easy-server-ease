@@ -70,7 +70,7 @@ export async function shulkerCall<T = any>(
   let json: any;
   try { json = JSON.parse(text); } catch { throw new Error(`Shulker returned a non-JSON response (HTTP ${res.status}).`); }
 
-  if (json?.success === false) throw new Error(json?.message || "Shulker request failed");
+  if (json?.success === false) throw new Error(json?.message || json?.error || "Shulker request failed");
   if (!res.ok) throw new Error(json?.message || `Shulker HTTP ${res.status}`);
 
   return json as T;
