@@ -34,7 +34,11 @@ export async function getShulkerConfig(): Promise<ShulkerConfig | null> {
   return readShulkerConfig();
 }
 
-/** Single entry point: every call carries the action + reseller_token. */
+/**
+ * Single entry point: every call carries the action + reseller_token.
+ * IMPORTANT: shulker.in only accepts `application/x-www-form-urlencoded`
+ * (a JSON body is answered with "Missing reseller_token parameter").
+ */
 export async function shulkerCall<T = any>(
   action: string,
   params: Record<string, string | number | boolean | undefined> = {},
@@ -43,18 +47,20 @@ export async function shulkerCall<T = any>(
   const c = cfg ?? (await getShulkerConfig());
   if (!c) throw new Error("Shulker reseller is not configured. Save the reseller token in Admin → WHM server.");
 
-  const body: Record<string, unknown> = { action, reseller_token: c.token };
+  const form = new URLSearchParams();
+  form.set("action", action);
+  form.set("reseller_token", c.token);
   for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== null && v !== "") body[k] = v;
+    if (v !== undefined && v !== null && v !== "") form.set(k, String(v));
   }
 
   let res: Response;
   try {
     res = await fetch(c.baseUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(30_000),
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      body: form.toString(),
+      signal: AbortSignal.timeout(60_000),
     });
   } catch (err) {
     throw new Error(`Could not reach Shulker at ${c.baseUrl} — ${(err as Error).message}`);
