@@ -239,7 +239,7 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
         billing: {
           ...billing,
           shulker: {
-            serviceId, tier, region, osImage, osLabel, hostname,
+            serviceId, tier, region, osImage, osLabel, hostname, alias,
             vcpu, ramGb, diskGb,
             costInr, walletAfter,
             marginInr: pricing.marginInr,
