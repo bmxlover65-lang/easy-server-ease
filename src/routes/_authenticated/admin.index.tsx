@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import React, { useEffect, useState, useCallback } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { adminApproveOrder, adminRejectOrder, adminListUsers, adminUpdateCredentials, bootstrapAdmin } from "@/lib/orders.functions";
+import { adminApproveOrder, adminRejectOrder, adminVerifyPayment, adminCancelOrder, adminListUsers, adminUpdateCredentials, bootstrapAdmin } from "@/lib/orders.functions";
 import { AdminShell, ShellButton } from "@/components/admin-shell";
 import { getPlan, inr } from "@/lib/plans";
 import { WhmHealthBadge, WhmOrderTools } from "@/components/admin-whm";
@@ -40,12 +40,14 @@ type UserRow = {
   stats: { total: number; active: number; pending: number; review: number; revenue: number; last: string | null };
 };
 
-type Tab = "review" | "pending" | "active" | "all" | "users";
+type Tab = "review" | "processing" | "pending" | "active" | "cancelled" | "all" | "users";
 
 function AdminConsole() {
   const navigate = useNavigate();
   const approve = useServerFn(adminApproveOrder);
   const reject = useServerFn(adminRejectOrder);
+  const verifyPayment = useServerFn(adminVerifyPayment);
+  const cancelOrder = useServerFn(adminCancelOrder);
   const updateCreds = useServerFn(adminUpdateCredentials);
   const listUsers = useServerFn(adminListUsers);
 
@@ -95,6 +97,26 @@ function AdminConsole() {
     finally { setBusyId(null); }
   }
 
+  async function doVerify(id: string) {
+    setBusyId(id);
+    try {
+      await verifyPayment({ data: { orderId: id } });
+      await load();
+    } catch (e) { alert(e instanceof Error ? e.message : "Failed"); }
+    finally { setBusyId(null); }
+  }
+
+  async function doCancel(id: string) {
+    const reason = prompt("Cancel this order — reason (optional):");
+    if (reason === null) return;
+    setBusyId(id);
+    try {
+      await cancelOrder({ data: { orderId: id, reason } });
+      await load();
+    } catch (e) { alert(e instanceof Error ? e.message : "Failed"); }
+    finally { setBusyId(null); }
+  }
+
   async function doApprove(id: string, credentials?: any) {
     setBusyId(id);
     try {
@@ -121,6 +143,8 @@ function AdminConsole() {
       if (tab === "review") return o.status === "payment_review";
       if (tab === "active") return o.status === "active";
       if (tab === "pending") return o.status === "pending_payment";
+      if (tab === "processing") return o.status === "provisioning";
+      if (tab === "cancelled") return o.status === "cancelled";
       if (tab === "all") return true;
       return false;
     })
@@ -135,6 +159,8 @@ function AdminConsole() {
     review: (orders ?? []).filter((o) => o.status === "payment_review").length,
     active: (orders ?? []).filter((o) => o.status === "active").length,
     pending: (orders ?? []).filter((o) => o.status === "pending_payment").length,
+    processing: (orders ?? []).filter((o) => o.status === "provisioning").length,
+    cancelled: (orders ?? []).filter((o) => o.status === "cancelled").length,
     all: (orders ?? []).length,
     users: users?.length ?? 0,
   };
@@ -168,8 +194,10 @@ function AdminConsole() {
       <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div role="tablist" aria-label="Order buckets" className="flex flex-wrap gap-2">
           <TabPill active={tab === "review"} onClick={() => setTab("review")} label="Verify payment" count={counts.review} accent="amber" />
+          <TabPill active={tab === "processing"} onClick={() => setTab("processing")} label="Processing" count={counts.processing} accent="brand" />
           <TabPill active={tab === "pending"} onClick={() => setTab("pending")} label="Pending pay" count={counts.pending} accent="slate" />
           <TabPill active={tab === "active"} onClick={() => setTab("active")} label="Active" count={counts.active} accent="green" />
+          <TabPill active={tab === "cancelled"} onClick={() => setTab("cancelled")} label="Cancelled" count={counts.cancelled} accent="slate" />
           <TabPill active={tab === "all"} onClick={() => setTab("all")} label="All orders" count={counts.all} accent="brand" />
           <TabPill active={tab === "users"} onClick={() => setTab("users")} label="Customers" count={counts.users} accent="violet" />
         </div>
@@ -209,6 +237,8 @@ function AdminConsole() {
               onApprove={(creds) => doApprove(o.id, creds)}
               onUpdate={(creds) => doUpdateCreds(o.id, creds)}
               onReject={() => doReject(o.id)}
+              onVerify={() => doVerify(o.id)}
+              onCancel={() => doCancel(o.id)}
               onReload={load}
             />
           ))}
@@ -218,15 +248,18 @@ function AdminConsole() {
   );
 }
 
-function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove, onUpdate, onReject, onReload }: {
+function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove, onUpdate, onReject, onVerify, onCancel, onReload }: {
   order: Order; existingCred?: any; expanded: boolean; onToggle: () => void; busy: boolean;
-  onApprove: (c?: any) => void; onUpdate: (c: any) => void; onReject: () => void; onReload: () => void;
+  onApprove: (c?: any) => void; onUpdate: (c: any) => void; onReject: () => void;
+  onVerify: () => void; onCancel: () => void; onReload: () => void;
 }) {
   const plan = getPlan(o.plan_id);
   const p = o.billing?.payment ?? {};
   const isVps = plan?.category === "vps";
   const isActive = o.status === "active";
-  const canProvision = o.status === "payment_review" || o.status === "pending_payment";
+  const canProvision = o.status === "payment_review" || o.status === "pending_payment" || o.status === "provisioning";
+  const canVerify = o.status === "payment_review" || o.status === "pending_payment";
+  const canCancel = o.status !== "active" && o.status !== "cancelled";
 
   const existingPort = (() => {
     const m = /:(\d{2,5})\s*$/.exec(existingCred?.login_url ?? "");
@@ -282,6 +315,18 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
         <div className="text-right">
           <div className="text-xs text-ink-mute">Amount</div>
           <div className="text-xl font-extrabold text-brand-dark">{inr(o.amount_inr)}</div>
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            {canVerify && (
+              <button onClick={onVerify} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+                {busy ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />} Verify payment
+              </button>
+            )}
+            {canCancel && (
+              <button onClick={onCancel} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
+                <XCircle className="size-3.5" /> Cancel order
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -543,7 +588,8 @@ function StatusBadge({ status }: { status: string }) {
     active: { label: "Active", cls: "bg-green-100 text-green-700" },
     payment_review: { label: "Verify Payment", cls: "bg-amber-100 text-amber-800" },
     pending_payment: { label: "Pending", cls: "bg-slate-100 text-slate-700" },
-    provisioning: { label: "Provisioning", cls: "bg-blue-100 text-blue-700" },
+    provisioning: { label: "Processing", cls: "bg-blue-100 text-blue-700" },
+    cancelled: { label: "Cancelled", cls: "bg-red-100 text-red-700" },
   };
   const s = map[status] ?? { label: status, cls: "bg-slate-100 text-slate-700" };
   return <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${s.cls}`}>{s.label}</span>;

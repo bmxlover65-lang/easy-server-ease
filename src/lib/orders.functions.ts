@@ -549,6 +549,100 @@ export const adminRejectOrder = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// Admin verifies the payment only: order moves to "provisioning" (processing),
+// credentials/server are issued later with Approve.
+export const adminVerifyPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ orderId: z.string().uuid(), note: z.string().max(300).optional() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertCapability(supabase, userId, "operations");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order } = await supabaseAdmin.from("orders").select("id, status, billing").eq("id", data.orderId).maybeSingle();
+    if (!order) throw new Error("Order not found");
+    if (order.status === "active") return { ok: true, status: "active" as const };
+
+    const billing = (order.billing ?? {}) as Record<string, unknown>;
+    const payment = (billing.payment ?? {}) as Record<string, unknown>;
+    const { error } = await supabaseAdmin
+      .from("orders")
+      .update({
+        status: "provisioning",
+        billing: {
+          ...billing,
+          payment: {
+            ...payment,
+            status: "verified",
+            verifiedAt: new Date().toISOString(),
+            verifiedBy: userId,
+            verifyNote: data.note ?? "",
+          },
+        },
+      })
+      .eq("id", order.id);
+    if (error) throw new Error(error.message);
+
+    await supabaseAdmin.from("audit_log").insert({
+      order_id: order.id, actor_id: userId, actor_email: (context as any).claims?.email ?? null,
+      action: "payment_verified", category: "payment",
+      details: { previousStatus: order.status, newStatus: "provisioning", note: data.note ?? "" },
+    });
+
+    const b = billing as any;
+    await sendTelegram(
+      `💰 <b>PAYMENT VERIFIED</b>\n` +
+      `🧾 <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `👤 ${b.fullName ?? "—"} (${b.email ?? "—"})\n` +
+      `⚙️ <b>Status:</b> PROCESSING (provisioning)`
+    );
+    return { ok: true, status: "provisioning" as const };
+  });
+
+// Admin cancels/refuses an order outright — it stops showing as a live service.
+export const adminCancelOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ orderId: z.string().uuid(), reason: z.string().max(300).optional() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertCapability(supabase, userId, "operations");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order } = await supabaseAdmin.from("orders").select("id, status, billing").eq("id", data.orderId).maybeSingle();
+    if (!order) throw new Error("Order not found");
+
+    const billing = (order.billing ?? {}) as Record<string, unknown>;
+    const payment = (billing.payment ?? {}) as Record<string, unknown>;
+    const { error } = await supabaseAdmin
+      .from("orders")
+      .update({
+        status: "cancelled",
+        billing: {
+          ...billing,
+          payment: { ...payment, status: "cancelled", cancelledAt: new Date().toISOString(), cancelReason: data.reason ?? "" },
+        },
+      })
+      .eq("id", order.id);
+    if (error) throw new Error(error.message);
+
+    await supabaseAdmin.from("audit_log").insert({
+      order_id: order.id, actor_id: userId, actor_email: (context as any).claims?.email ?? null,
+      action: "order_cancelled", category: "admin",
+      details: { previousStatus: order.status, reason: data.reason ?? "" },
+    });
+
+    const b = billing as any;
+    await sendTelegram(
+      `🚫 <b>ORDER CANCELLED</b>\n` +
+      `🧾 <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `👤 ${b.fullName ?? "—"} (${b.email ?? "—"})\n` +
+      (data.reason ? `📝 Reason: ${data.reason}` : "")
+    );
+    return { ok: true };
+  });
+
+
+
 // Bootstrap the HyperHost admin account. Idempotent — safe to call repeatedly.
 export const bootstrapAdmin = createServerFn({ method: "POST" }).handler(async () => {
   const email = "hyperadmin@gmail.com";
