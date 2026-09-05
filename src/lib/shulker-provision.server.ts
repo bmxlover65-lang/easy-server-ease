@@ -146,9 +146,10 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
     if (plan.category !== "vps") throw new Error("Shulker provisioning is only for VPS orders — use WHM automation for hosting.");
 
     const vpsCfg = (billing["vpsConfig"] ?? {}) as Record<string, any>;
-    const tier = (input.tier || (vpsCfg["tier"] as ShulkerTier) || pricing.defaultTier) as ShulkerTier;
     // Catalog plans use both camelCase and snake_case spec keys — read either.
     const sp = plan.specs as Record<string, any>;
+    // Tier priority: admin override → what the customer configured → the tier the plan is mapped to → global default.
+    const tier = (input.tier || (vpsCfg["tier"] as ShulkerTier) || (sp["tier"] as ShulkerTier) || pricing.defaultTier) as ShulkerTier;
     const vcpu = Math.max(1, Number(sp["vcpu"] ?? sp["cpu"] ?? 1));
     const ramGb = Math.max(1, Number(sp["ramGb"] ?? sp["ram_gb"] ?? 1));
     const diskGb = Math.max(10, Number(sp["storageGb"] ?? sp["storage_gb"] ?? 20) + Number(vpsCfg["extraSpaceGb"] ?? 0));
@@ -156,6 +157,16 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
     const rootPassword = input.rootPassword || String(vpsCfg["rootPassword"] || "") || strongPassword(16);
     const osImage = String(input.osImage || vpsCfg["osSlug"] || pricing.defaultOs).trim();
     const region = String(input.region || vpsCfg["region"] || pricing.defaultRegion).trim();
+
+    // Friendly server alias so the reseller panel never shows a random string.
+    const customerTag = String(billing["fullName"] || billing["email"] || "")
+      .split("@")[0]!.replace(/[^A-Za-z0-9]+/g, " ").trim().split(" ")[0] ?? "";
+    const alias = [
+      "HH",
+      order.id.slice(0, 8).toUpperCase(),
+      customerTag ? customerTag.slice(0, 14) : null,
+      plan.name.replace(/[^A-Za-z0-9]+/g, "-"),
+    ].filter(Boolean).join("-").slice(0, 60);
 
     await track("validate", "Validating VPS parameters", async () => {
       if (ramGb > 96 || vcpu > 32 || diskGb > 1000) throw new Error("Plan exceeds the reseller limits (32 cores / 96 GB RAM / 1000 GB disk).");
@@ -170,10 +181,13 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
         region: region || undefined,
         os: osImage || undefined,
         hostname: hostname || undefined,
+        alias,
+        service_alias: alias,
         root_password: rootPassword,
       }, cfg);
       return shulkerData<any>(res);
     });
+
 
     serviceId = pickField(created, ["service_id", "id"]);
     const vnc = created?.vnc_info ?? {};
@@ -212,7 +226,7 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
         server_ip: ip,
         nameservers: [`${ip}:22`],
         control_panel: "SSH / HyperHost Cloud VPS",
-        notes: `Auto-provisioned (${tier} tier · ${osLabel}). Root SSH access — change the password after first login. Service ID: ${serviceId || "n/a"}`,
+        notes: `Auto-provisioned (${tier} tier · ${osLabel}). Server name: ${alias}. Root SSH access — change the password after first login. Service ID: ${serviceId || "n/a"}`,
       });
       if (error) throw new Error(error.message);
     });
@@ -225,7 +239,7 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
         billing: {
           ...billing,
           shulker: {
-            serviceId, tier, region, osImage, osLabel, hostname,
+            serviceId, tier, region, osImage, osLabel, hostname, alias,
             vcpu, ramGb, diskGb,
             costInr, walletAfter,
             marginInr: pricing.marginInr,

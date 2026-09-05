@@ -295,7 +295,14 @@ function ResellerPricingSettings() {
 
   const [p, setP] = useState<PricingState | null>(null);
   const [rates, setRates] = useState<Record<string, { ram_price_gb: number; cpu_price_core: number; disk_price_gb: number }>>({});
-  const [plans, setPlans] = useState<Array<{ id: string; name: string; vcpu: number; ramGb: number; diskGb: number; priceInr: number; costInr: number | null; profitInr: number | null; suggestedInr: number | null }>>([]);
+  const [tierIds, setTierIds] = useState<string[]>([]);
+  const [plans, setPlans] = useState<Array<{
+    id: string; name: string; vcpu: number; ramGb: number; diskGb: number; priceInr: number;
+    tier: string; costInr: number | null; profitInr: number | null; suggestedInr: number | null;
+    bestTier: string | null;
+    byTier: Array<{ tier: string; costInr: number; profitInr: number; ok: boolean; suggestedInr: number }>;
+  }>>([]);
+
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -306,6 +313,8 @@ function ResellerPricingSettings() {
       setP(r.pricing as PricingState);
       setRates(r.rates as any);
       setPlans(r.planCosts as any);
+      setTierIds((r as any).tierIds ?? Object.keys(r.rates ?? {}));
+
       if (r.ratesError) setErr(r.ratesError);
     } catch (e) { setErr(e instanceof Error ? e.message : "Could not load reseller pricing"); }
   };
@@ -331,19 +340,34 @@ function ResellerPricingSettings() {
         <KeyRound className="size-4" /> Reseller rates, margin & fees
       </div>
       <p className="mt-1 text-xs text-emerald-900/70">
-        Live per-core / per-GB rates come from the reseller API. Your margin, GST and gateway fee are added on top of that cost.
+        Live per-core / per-GB rates come from the reseller API. Every plan is ordered exactly at its own spec, and the
+        suggested price is simply <b>reseller cost + your minimum profit</b> (rounded up to ₹10). Anything above that is extra profit.
       </p>
 
       {err && <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{err}</div>}
       {msg && <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{msg}</div>}
 
-      {rate && (
-        <div className="mt-4 grid gap-2 rounded-xl border border-emerald-200 bg-white p-4 text-xs sm:grid-cols-3">
-          <Row k="Per CPU core" v={`₹${rate.cpu_price_core}/mo`} />
-          <Row k="Per GB RAM" v={`₹${rate.ram_price_gb}/mo`} />
-          <Row k="Per GB disk" v={`₹${rate.disk_price_gb}/mo`} />
+      {tierIds.length > 0 && (
+        <div className="mt-4 overflow-x-auto rounded-xl border border-emerald-200 bg-white">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-emerald-50 text-[10px] uppercase tracking-wide text-emerald-800">
+              <tr><th className="p-2">Tier</th><th className="p-2">Per CPU core</th><th className="p-2">Per GB RAM</th><th className="p-2">Per GB disk</th></tr>
+            </thead>
+            <tbody>
+              {tierIds.map((t) => (
+                <tr key={t} className={`border-t border-emerald-100 ${t === p.defaultTier ? "bg-emerald-50/60 font-semibold" : ""}`}>
+                  <td className="p-2 uppercase">{t}{t === p.defaultTier ? " · default" : ""}</td>
+                  <td className="p-2 font-mono">₹{rates[t]?.cpu_price_core}/mo</td>
+                  <td className="p-2 font-mono">₹{rates[t]?.ram_price_gb}/mo</td>
+                  <td className="p-2 font-mono">₹{rates[t]?.disk_price_gb}/mo</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
+
+
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <F label="Profit margin (₹ / order)">
@@ -381,28 +405,58 @@ function ResellerPricingSettings() {
       </button>
 
       {plans.length > 0 && (
-        <div className="mt-5 overflow-x-auto rounded-xl border border-emerald-200 bg-white">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-emerald-50 text-[10px] uppercase tracking-wide text-emerald-800">
-              <tr><th className="p-2">Plan</th><th className="p-2">Specs</th><th className="p-2">Our cost</th><th className="p-2">Selling</th><th className="p-2">Profit</th><th className="p-2">Suggested</th></tr>
-            </thead>
-            <tbody>
-              {plans.map((r) => (
-                <tr key={r.id} className="border-t border-emerald-100">
-                  <td className="p-2 font-semibold">{r.name}</td>
-                  <td className="p-2 text-ink-mute">{r.vcpu}C · {r.ramGb}G · {r.diskGb}GB</td>
-                  <td className="p-2 font-mono">{r.costInr === null ? "—" : `₹${r.costInr}`}</td>
-                  <td className="p-2 font-mono">₹{r.priceInr}</td>
-                  <td className={`p-2 font-mono font-bold ${r.profitInr !== null && r.profitInr < p.marginInr ? "text-rose-600" : "text-emerald-700"}`}>
-                    {r.profitInr === null ? "—" : `₹${r.profitInr}`}
-                  </td>
-                  <td className="p-2 font-mono">{r.suggestedInr === null ? "—" : `₹${r.suggestedInr}`}</td>
+        <>
+          <div className="mt-6 text-[11px] font-bold uppercase tracking-widest text-emerald-800">
+            Plan economics — profit on every tier
+          </div>
+          <p className="mt-1 text-xs text-emerald-900/70">
+            Green = profit is ₹{p.marginInr} or more on that tier, red = below your minimum. “Build on” is the strongest tier
+            you can still deliver at today’s selling price while keeping the minimum profit.
+          </p>
+          <div className="mt-3 overflow-x-auto rounded-xl border border-emerald-200 bg-white">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-emerald-50 text-[10px] uppercase tracking-wide text-emerald-800">
+                <tr>
+                  <th className="p-2">Plan</th>
+                  <th className="p-2">Specs</th>
+                  <th className="p-2">Selling</th>
+                  {tierIds.map((t) => <th key={t} className="p-2">{t} cost / profit</th>)}
+                  <th className="p-2">Build on</th>
+                  <th className="p-2">Suggested ({p.defaultTier})</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {plans.map((r) => (
+                  <tr key={r.id} className="border-t border-emerald-100 align-top">
+                    <td className="p-2 font-semibold">{r.name}</td>
+                    <td className="p-2 text-ink-mute">{r.vcpu}C · {r.ramGb}G · {r.diskGb}GB</td>
+                    <td className="p-2 font-mono">₹{r.priceInr}</td>
+                    {tierIds.map((t) => {
+                      const b = r.byTier.find((x) => x.tier === t);
+                      return (
+                        <td key={t} className="p-2 font-mono">
+                          {!b ? "—" : (
+                            <>
+                              <span className="text-ink-mute">₹{Math.round(b.costInr)}</span>{" "}
+                              <span className={b.ok ? "font-bold text-emerald-700" : "font-bold text-rose-600"}>
+                                {b.profitInr >= 0 ? "+" : "−"}₹{Math.abs(b.profitInr)}
+                              </span>
+                              {!b.ok && <div className="text-[10px] text-rose-600">need ₹{b.suggestedInr}</div>}
+                            </>
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td className="p-2 font-mono uppercase">{r.bestTier ?? <span className="text-rose-600">raise price</span>}</td>
+                    <td className="p-2 font-mono">{r.suggestedInr === null ? "—" : `₹${r.suggestedInr}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
+
     </div>
   );
 }

@@ -24,6 +24,8 @@ export type Plan = {
     network?: string;
     /** Wholesale/base cost per month — used to show profit margin in admin. */
     costInr?: number;
+    /** Reseller hardware tier this plan is built on (eco / std / perf / pwr). */
+    tier?: "eco" | "std" | "perf" | "pwr";
   };
 
 

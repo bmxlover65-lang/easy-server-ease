@@ -128,22 +128,50 @@ export const shulkerGetPricing = createServerFn({ method: "GET" })
     let ratesError: string | null = null;
     try { rates = await fetchTierRates(); } catch (e) { ratesError = (e as Error).message; }
 
-    // Live cost + sell price for every VPS plan we list.
+    // Live cost + profit for every VPS plan, on EVERY tier the reseller offers.
+    // Rule: profit must never be below the configured minimum margin (₹500 by default).
+    const tierIds = Object.keys(rates);
     const planCosts = PLANS.filter((p) => p.category === "vps").map((p) => {
       const sp = p.specs as Record<string, any>;
-      const vcpu = Number(sp["vcpu"] ?? 1), ramGb = Number(sp["ramGb"] ?? sp["ram_gb"] ?? 1), diskGb = Number(sp["storageGb"] ?? sp["storage_gb"] ?? 20);
-      const r = rates[pricing.defaultTier];
-      const cost = r ? tierCost(r, vcpu, ramGb, diskGb) : null;
+      const vcpu = Number(sp["vcpu"] ?? sp["cpu"] ?? 1);
+      const ramGb = Number(sp["ramGb"] ?? sp["ram_gb"] ?? 1);
+      const diskGb = Number(sp["storageGb"] ?? sp["storage_gb"] ?? 20);
+      const planTier = String(sp["tier"] ?? pricing.defaultTier);
+
+      const byTier = tierIds.map((t) => {
+        const cost = tierCost(rates[t]!, vcpu, ramGb, diskGb);
+        const profit = Math.round(p.priceInr - cost);
+        return {
+          tier: t,
+          costInr: cost,
+          profitInr: profit,
+          ok: profit >= pricing.marginInr,
+          // Cheapest price that still keeps the minimum margin, rounded up to ₹10.
+          suggestedInr: Math.ceil((cost + pricing.marginInr) / 10) * 10,
+        };
+      });
+
+      // Best tier we can actually build this plan on while keeping the margin
+      // at the current selling price — richest hardware first.
+      const order = ["pwr", "perf", "std", "eco"];
+      const best = order.map((t) => byTier.find((b) => b.tier === t)).find((b) => b?.ok)?.tier ?? null;
+
+      const active = byTier.find((b) => b.tier === planTier) ?? byTier.find((b) => b.tier === pricing.defaultTier) ?? null;
+
       return {
         id: p.id, name: p.name, vcpu, ramGb, diskGb,
         priceInr: p.priceInr,
-        costInr: cost,
-        profitInr: cost === null ? null : Math.round(p.priceInr - cost),
-        suggestedInr: cost === null ? null : Math.ceil((cost + pricing.marginInr) / 10) * 10,
+        tier: planTier,
+        costInr: active?.costInr ?? null,
+        profitInr: active?.profitInr ?? null,
+        suggestedInr: active?.suggestedInr ?? null,
+        byTier,
+        bestTier: best,
       };
     });
 
-    return { pricing, defaults: DEFAULT_PRICING, rates, ratesError, planCosts };
+    return { pricing, defaults: DEFAULT_PRICING, rates, ratesError, planCosts, tierIds };
+
   });
 
 /** Admin-only: save the reseller margin, GST and gateway fee. */
