@@ -164,7 +164,7 @@ export const shulkerSavePricing = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("integration_settings").upsert({
       key: "reseller_pricing",
-      value: data as unknown as Record<string, unknown>,
+      value: data as any,
       updated_at: new Date().toISOString(),
       updated_by: context.userId,
     });
