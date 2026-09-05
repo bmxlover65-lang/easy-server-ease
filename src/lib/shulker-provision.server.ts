@@ -1,0 +1,297 @@
+// Server-only core for Shulker VPS provisioning + reseller pricing.
+// Verified live action names (form-encoded API):
+//   list_services · list_regions · list_tiers · create_instance · info
+//   start · stop · reboot · suspend · resume · change_root_password
+
+import { shulkerCall, shulkerData, getShulkerConfig, pickField } from "./shulker.server";
+import { PLANS } from "./plans";
+import { strongPassword, notifyTelegram } from "./whm.server";
+
+export type ShulkerTier = "eco" | "std" | "perf" | "pwr";
+
+export type TierPrices = { ram_price_gb: number; cpu_price_core: number; disk_price_gb: number };
+
+export type ResellerPricing = {
+  /** Profit we keep on every VPS order, in ₹ / month. */
+  marginInr: number;
+  /** GST charged to the customer at checkout, in ₹. */
+  gstInr: number;
+  /** Payment-gateway fee charged to the customer, in ₹. */
+  gatewayInr: number;
+  /** Default Shulker tier used when an order does not specify one. */
+  defaultTier: ShulkerTier;
+  /** Default region for new servers. */
+  defaultRegion: string;
+  /** Default OS image slug. */
+  defaultOs: string;
+  /** Create the VPS automatically the moment an admin approves the order. */
+  autoProvisionOnApprove: boolean;
+};
+
+export const DEFAULT_PRICING: ResellerPricing = {
+  marginInr: 500,
+  gstInr: 15,
+  gatewayInr: 10,
+  defaultTier: "eco",
+  defaultRegion: "India",
+  defaultOs: "ubuntu-2404",
+  autoProvisionOnApprove: true,
+};
+
+export async function getResellerPricing(): Promise<ResellerPricing> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("integration_settings").select("value").eq("key", "reseller_pricing").maybeSingle();
+    const v = (data?.value ?? {}) as Partial<ResellerPricing>;
+    return { ...DEFAULT_PRICING, ...v };
+  } catch {
+    return DEFAULT_PRICING;
+  }
+}
+
+/** Live per-core / per-GB rates straight from the reseller API. */
+export async function fetchTierRates(): Promise<Record<string, TierPrices>> {
+  const res = shulkerData<any>(await shulkerCall("list_tiers"));
+  const tiers = res?.tiers ?? res ?? {};
+  const out: Record<string, TierPrices> = {};
+  for (const [k, v] of Object.entries<any>(tiers)) {
+    if (v?.prices) out[k] = v.prices as TierPrices;
+  }
+  return out;
+}
+
+export function tierCost(prices: TierPrices, vcpu: number, ramGb: number, diskGb: number) {
+  return Math.round(
+    (prices.cpu_price_core * vcpu + prices.ram_price_gb * ramGb + prices.disk_price_gb * diskGb) * 100,
+  ) / 100;
+}
+
+export type ProvisionInput = {
+  orderId: string;
+  actorId: string;
+  actorEmail?: string | null;
+  tier?: ShulkerTier;
+  region?: string;
+  osImage?: string;
+  hostname?: string;
+  rootPassword?: string;
+};
+
+export type ProvisionStepLite = { key: string; label: string; status: "ok" | "failed"; detail?: string; ms?: number };
+
+export type ProvisionResult = {
+  ok: boolean;
+  steps: ProvisionStepLite[];
+  serviceId: string;
+  ip: string;
+  username: string;
+  password: string;
+  costInr: number | null;
+  walletAfter: number | null;
+  failedStep: string | null;
+  error: string | null;
+};
+
+/**
+ * Creates the VPS on Shulker, stores the credentials, activates the order,
+ * notifies Telegram and emails the customer. Never throws — returns a timeline.
+ */
+export async function provisionOrderOnShulker(input: ProvisionInput): Promise<ProvisionResult> {
+  const steps: ProvisionStepLite[] = [];
+  const track = async <T,>(key: string, label: string, fn: () => Promise<T>): Promise<T> => {
+    const t0 = Date.now();
+    try {
+      const out = await fn();
+      steps.push({ key, label, status: "ok", ms: Date.now() - t0 });
+      return out;
+    } catch (err) {
+      steps.push({ key, label, status: "failed", detail: (err as Error).message, ms: Date.now() - t0 });
+      throw err;
+    }
+  };
+
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  let serviceId = "";
+  let costInr: number | null = null;
+  let walletAfter: number | null = null;
+
+  try {
+    const pricing = await getResellerPricing();
+
+    const cfg = await track("config", "Reading Shulker connection", async () => {
+      const c = await getShulkerConfig();
+      if (!c) throw new Error("Shulker is not configured. Save the reseller token in Admin → WHM server.");
+      return c;
+    });
+
+    await track("reach", "Contacting shulker.in", async () => {
+      await shulkerCall("list_services", {}, cfg);
+    });
+
+    const order = await track("order", "Loading order & billing details", async () => {
+      const { data: o } = await supabaseAdmin
+        .from("orders").select("id, user_id, plan_id, status, billing, domain").eq("id", input.orderId).maybeSingle();
+      if (!o) throw new Error("Order not found");
+      return o;
+    });
+
+    const billing = (order.billing ?? {}) as Record<string, any>;
+    if (billing["shulker"]?.serviceId) {
+      throw new Error(`A Shulker VPS (service #${billing["shulker"].serviceId}) is already attached to this order.`);
+    }
+
+    const plan = PLANS.find((p) => p.id === order.plan_id);
+    if (!plan) throw new Error("Plan unavailable");
+    if (plan.category !== "vps") throw new Error("Shulker provisioning is only for VPS orders — use WHM automation for hosting.");
+
+    const vpsCfg = (billing["vpsConfig"] ?? {}) as Record<string, any>;
+    const tier = (input.tier || (vpsCfg["tier"] as ShulkerTier) || pricing.defaultTier) as ShulkerTier;
+    const vcpu = Math.max(1, Number(plan.specs.vcpu ?? 1));
+    const ramGb = Math.max(1, Number(plan.specs.ramGb ?? 1));
+    const diskGb = Math.max(10, Number(plan.specs.storageGb ?? 20) + Number(vpsCfg["extraSpaceGb"] ?? 0));
+    const hostname = String(input.hostname || vpsCfg["hostname"] || order.domain || `hh-${order.id.slice(0, 8)}`).trim();
+    const rootPassword = input.rootPassword || String(vpsCfg["rootPassword"] || "") || strongPassword(16);
+    const osImage = String(input.osImage || vpsCfg["osSlug"] || pricing.defaultOs).trim();
+    const region = String(input.region || vpsCfg["region"] || pricing.defaultRegion).trim();
+
+    await track("validate", "Validating VPS parameters", async () => {
+      if (ramGb > 96 || vcpu > 32 || diskGb > 1000) throw new Error("Plan exceeds the reseller limits (32 cores / 96 GB RAM / 1000 GB disk).");
+    });
+
+    const created = await track("create", `Creating VPS (${tier} · ${vcpu}C / ${ramGb}G / ${diskGb}GB)`, async () => {
+      const res = await shulkerCall<any>("create_instance", {
+        tier,
+        cpu_cores: vcpu,
+        ram_gb: ramGb,
+        disk_gb: diskGb,
+        region: region || undefined,
+        os: osImage || undefined,
+        hostname: hostname || undefined,
+        root_password: rootPassword,
+      }, cfg);
+      return shulkerData<any>(res);
+    });
+
+    serviceId = pickField(created, ["service_id", "id"]);
+    const vnc = created?.vnc_info ?? {};
+    let ip = pickField({ ...created, ...vnc }, ["ip", "ipv4", "primary_ip", "main_ip"]);
+    let returnedPassword = pickField({ ...created, ...vnc }, ["root_password", "password"]);
+    costInr = Number(created?.total_cost ?? NaN);
+    walletAfter = Number(created?.wallet_balance_after ?? NaN);
+    if (!Number.isFinite(costInr)) costInr = null;
+    if (!Number.isFinite(walletAfter)) walletAfter = null;
+
+    if (serviceId && (!ip || !returnedPassword)) {
+      await track("details", "Fetching assigned IP & login details", async () => {
+        const info = shulkerData<any>(await shulkerCall("info", { service_id: serviceId }, cfg));
+        if (!ip) ip = pickField(info, ["ip", "ipv4", "primary_ip", "main_ip"]);
+        if (!returnedPassword) returnedPassword = pickField(info, ["root_password", "password"]);
+      });
+    }
+
+    // Boot it so the customer receives a running server.
+    await track("boot", "Powering on the server", async () => {
+      await shulkerCall("start", { service_id: serviceId }, cfg);
+    }).catch(() => undefined);
+
+    if (!ip) ip = "Pending — check Shulker panel";
+    const password = returnedPassword || rootPassword;
+    const osLabel = String(vnc?.os_label || osImage);
+
+    await track("credentials", "Saving customer credentials", async () => {
+      await supabaseAdmin.from("credentials").delete().eq("order_id", order.id);
+      const { error } = await supabaseAdmin.from("credentials").insert({
+        order_id: order.id,
+        user_id: order.user_id,
+        login_url: `ssh://root@${ip}:22`,
+        username: "root",
+        password,
+        server_ip: ip,
+        nameservers: [`${ip}:22`],
+        control_panel: "SSH / HyperHost Cloud VPS",
+        notes: `Auto-provisioned (${tier} tier · ${osLabel}). Root SSH access — change the password after first login. Service ID: ${serviceId || "n/a"}`,
+      });
+      if (error) throw new Error(error.message);
+    });
+
+    await track("activate", "Activating the order", async () => {
+      const payment = (billing["payment"] ?? {}) as Record<string, unknown>;
+      const { error } = await supabaseAdmin.from("orders").update({
+        status: "active",
+        activated_at: new Date().toISOString(),
+        billing: {
+          ...billing,
+          shulker: {
+            serviceId, tier, region, osImage, osLabel, hostname,
+            vcpu, ramGb, diskGb,
+            costInr, walletAfter,
+            marginInr: pricing.marginInr,
+            provisionedAt: new Date().toISOString(),
+          },
+          payment: { ...payment, status: "verified", verifiedAt: new Date().toISOString(), verifiedBy: input.actorId },
+        },
+      }).eq("id", order.id);
+      if (error) throw new Error(error.message);
+    });
+
+    await track("notify", "Logging & notifying", async () => {
+      await supabaseAdmin.from("audit_log").insert({
+        order_id: order.id, actor_id: input.actorId, actor_email: input.actorEmail ?? null,
+        action: "shulker_vps_created", category: "credentials",
+        details: { serviceId, tier, vcpu, ramGb, diskGb, hostname, ip, costInr, walletAfter, message: "VPS auto-created via reseller API" },
+      });
+      await notifyTelegram(
+        `⚡ <b>VPS AUTO-PROVISIONED</b>\n` +
+        `🧾 Order <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+        `📦 ${plan.name} · tier ${tier}\n` +
+        `🖥 ${vcpu} vCPU · ${ramGb} GB · ${diskGb} GB\n` +
+        `🌐 IP <code>${ip}</code>\n🔑 root / <code>${password}</code>\n` +
+        `🆔 Service <code>${serviceId || "n/a"}</code>\n` +
+        `💸 Cost ₹${costInr ?? "—"} · Wallet left ₹${walletAfter ?? "—"}\n✅ Status: ACTIVE`,
+      );
+    });
+
+    const customerEmail: string | undefined = billing["email"];
+    if (customerEmail) {
+      try {
+        const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+        await sendTemplateEmail("vps-credentials", customerEmail, {
+          idempotencyKey: `vps-credentials-${order.id}`,
+          templateData: {
+            customerName: billing["fullName"] ?? undefined,
+            planName: plan.name,
+            orderId: order.id.slice(0, 8).toUpperCase(),
+            hostname,
+            os: osLabel,
+            location: region || plan.specs.location || undefined,
+            serverIp: ip,
+            sshPort: "22",
+            username: "root",
+            password,
+            panel: "SSH / HyperHost Cloud VPS",
+            loginUrl: `ssh://root@${ip}:22`,
+            notes: "Root SSH access. Change the password immediately after first login.",
+          },
+        });
+      } catch (e) {
+        console.error("VPS credential email failed", e);
+      }
+    }
+
+    return { ok: true, steps, serviceId, ip, username: "root", password, costInr, walletAfter, failedStep: null, error: null };
+  } catch (err) {
+    const failed = steps.find((s) => s.status === "failed");
+    try {
+      await supabaseAdmin.from("audit_log").insert({
+        order_id: input.orderId, actor_id: input.actorId, actor_email: input.actorEmail ?? null,
+        action: "shulker_provision_failed", category: "system",
+        details: { failedStep: failed?.key ?? "unknown", reason: (err as Error).message, serviceId },
+      });
+    } catch { /* best effort */ }
+    return {
+      ok: false, steps, serviceId, ip: "", username: "", password: "", costInr, walletAfter,
+      failedStep: failed?.key ?? "unknown", error: (err as Error).message,
+    };
+  }
+}
