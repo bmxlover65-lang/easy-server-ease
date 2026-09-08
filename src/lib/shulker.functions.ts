@@ -316,3 +316,69 @@ export const shulkerVmAction = createServerFn({ method: "POST" })
     });
     return { ok: true, password: null as string | null };
   });
+
+/**
+ * Admin-only: refresh the public IP for an order's VPS.
+ * Tries the provider's attach_ip action, then reads `info`, and finally accepts a
+ * manually supplied IP (used when the IP was attached from the Shulker panel).
+ */
+export const shulkerSyncIp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      orderId: z.string().uuid(),
+      manualIp: z.string().max(64).optional().or(z.literal("")),
+      tryAttach: z.boolean().optional(),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { assertCapability } = await import("@/lib/admin-roles");
+    await assertCapability(supabase, userId, "operations");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order } = await supabaseAdmin.from("orders").select("id, billing").eq("id", data.orderId).maybeSingle();
+    const billing = (order?.billing ?? {}) as any;
+    const serviceId: string | undefined = billing?.shulker?.serviceId;
+    if (!serviceId) throw new Error("This order has no Shulker service attached yet.");
+
+    const isPrivate = (v: string) => /^(10\.|172\.(1[6-9]|2\d|3[0-1])\.|192\.168\.)/.test(v);
+    let ip = (data.manualIp || "").trim();
+    let note: string | null = null;
+
+    if (!ip && data.tryAttach !== false) {
+      try {
+        await shulkerCall("attach_ip", { service_id: serviceId });
+        await new Promise((r) => setTimeout(r, 4000));
+      } catch (e: any) {
+        note = e?.message ? String(e.message).slice(0, 200) : "attach_ip not available";
+      }
+    }
+
+    if (!ip) {
+      const info = shulkerData<any>(await shulkerCall("info", { service_id: serviceId }));
+      const list: any[] = Array.isArray(info?.ips) ? info.ips : [];
+      const pub = list.map((x) => String(x?.ip || "")).find((v) => v && !isPrivate(v));
+      ip = pub || String(info?.ip || "");
+    }
+
+    if (!ip) throw new Error("No IP available yet for this VPS.");
+
+    await supabaseAdmin.from("credentials").update({
+      server_ip: ip,
+      login_url: `ssh://root@${ip}:22`,
+      nameservers: [`${ip}:22`],
+    }).eq("order_id", data.orderId);
+
+    await supabaseAdmin.from("orders").update({
+      billing: { ...billing, shulker: { ...(billing.shulker ?? {}), ip, ipUpdatedAt: new Date().toISOString() } },
+    }).eq("id", data.orderId);
+
+    await supabaseAdmin.from("audit_log").insert({
+      order_id: data.orderId, actor_id: userId, actor_email: (context as any).claims?.email ?? null,
+      action: "shulker_ip_synced", category: "admin",
+      details: { serviceId, ip, note, manual: Boolean(data.manualIp) },
+    });
+
+    return { ok: true, ip, isPublic: !isPrivate(ip), note };
+  });
