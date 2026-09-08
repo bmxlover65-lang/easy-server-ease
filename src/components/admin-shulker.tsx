@@ -7,8 +7,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  shulkerHealth, shulkerProvisionOrder, shulkerAdoptOrder, shulkerVmAction, SHULKER_TIERS,
+  shulkerHealth, shulkerProvisionOrder, shulkerAdoptOrder, shulkerVmAction, shulkerSyncIp, SHULKER_TIERS,
 } from "@/lib/shulker.functions";
+
 
 type Step = { key: string; label: string; status: "ok" | "failed" | "skipped" | "pending"; detail?: string | null; ms?: number };
 
@@ -57,6 +58,8 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
   const provision = useServerFn(shulkerProvisionOrder);
   const adopt = useServerFn(shulkerAdoptOrder);
   const vmAction = useServerFn(shulkerVmAction);
+  const syncIp = useServerFn(shulkerSyncIp);
+
 
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -70,6 +73,21 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [adoptId, setAdoptId] = useState("");
+  const [manualIp, setManualIp] = useState("");
+
+  async function doSyncIp() {
+    setBusy("ip"); setError(null);
+    try {
+      const r = await syncIp({ data: { orderId, manualIp: manualIp || undefined } });
+      if (r.isPublic) toast.success(`Public IP updated — ${r.ip}`);
+      else toast.warning(`Still an internal IP (${r.ip}). Attach a public IP from the Shulker panel, then sync again.`);
+      onDone();
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "IP sync failed";
+      setError(m); toast.error(m);
+    } finally { setBusy(null); }
+  }
+
 
   async function doAdopt() {
     setBusy("adopt"); setError(null); setFailure(null); setResult(null);
@@ -196,6 +214,26 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
                   </button>
                 </div>
               </div>
+
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-white p-3">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">Public IP</span>
+                <input
+                  value={manualIp}
+                  onChange={(e) => setManualIp(e.target.value)}
+                  placeholder="Paste IP from Shulker panel (optional)"
+                  className="w-60 rounded-lg border border-hairline bg-white px-3 py-2 font-mono text-xs outline-none focus:border-brand"
+                />
+                <button
+                  onClick={doSyncIp}
+                  disabled={busy === "ip"}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-white px-4 py-2 text-sm font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50"
+                >
+                  {busy === "ip" ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
+                  Attach / sync IP
+                </button>
+                <span className="text-[11px] text-ink-mute">Tries the provider attach, then reads the live IP and updates the customer's credentials.</span>
+              </div>
+
 
               {steps && (
                 <div className="rounded-xl border border-hairline bg-white p-4">
