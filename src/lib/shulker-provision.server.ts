@@ -323,91 +323,15 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
       }).catch(() => undefined);
     }
 
-    if (!ip) ip = "Pending — check Shulker panel";
     const password = returnedPassword || rootPassword;
     const osLabel = String(vnc?.os_label || osImage);
 
-    await track("credentials", "Saving customer credentials", async () => {
-      await supabaseAdmin.from("credentials").delete().eq("order_id", order.id);
-      const { error } = await supabaseAdmin.from("credentials").insert({
-        order_id: order.id,
-        user_id: order.user_id,
-        login_url: `ssh://root@${ip}:22`,
-        username: "root",
-        password,
-        server_ip: ip,
-        nameservers: [`${ip}:22`],
-        control_panel: "SSH / HyperHost Cloud VPS",
-        notes: `Auto-provisioned (${tier} tier · ${osLabel}). Server name: ${alias}. Root SSH access — change the password after first login. Service ID: ${serviceId || "n/a"}`,
-      });
-      if (error) throw new Error(error.message);
+    const fin = await finalizeOrderActivation({
+      order, billing, plan, pricing, input, track,
+      serviceId, tier, region, osLabel, hostname, alias,
+      vcpu, ramGb, diskGb, ip, password, costInr, walletAfter,
     });
-
-    await track("activate", "Activating the order", async () => {
-      const payment = (billing["payment"] ?? {}) as Record<string, unknown>;
-      const { error } = await supabaseAdmin.from("orders").update({
-        status: "active",
-        activated_at: new Date().toISOString(),
-        billing: {
-          ...billing,
-          shulker: {
-            serviceId, tier, region, osImage, osLabel, hostname, alias,
-            vcpu, ramGb, diskGb,
-            costInr, walletAfter,
-            marginInr: pricing.marginInr,
-            provisionedAt: new Date().toISOString(),
-          },
-          payment: { ...payment, status: "verified", verifiedAt: new Date().toISOString(), verifiedBy: input.actorId },
-        },
-      }).eq("id", order.id);
-      if (error) throw new Error(error.message);
-    });
-
-    await track("notify", "Logging & notifying", async () => {
-      await supabaseAdmin.from("audit_log").insert({
-        order_id: order.id, actor_id: input.actorId, actor_email: input.actorEmail ?? null,
-        action: "shulker_vps_created", category: "credentials",
-        details: { serviceId, tier, vcpu, ramGb, diskGb, hostname, ip, costInr, walletAfter, message: "VPS auto-created via reseller API" },
-      });
-      await notifyTelegram(
-        `⚡ <b>VPS AUTO-PROVISIONED</b>\n` +
-        `🧾 Order <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
-        `📦 ${plan.name} · tier ${tier}\n` +
-        `🖥 ${vcpu} vCPU · ${ramGb} GB · ${diskGb} GB\n` +
-        `🌐 IP <code>${ip}</code>\n🔑 root / <code>${password}</code>\n` +
-        `🆔 Service <code>${serviceId || "n/a"}</code>\n` +
-        `💸 Cost ₹${costInr ?? "—"} · Wallet left ₹${walletAfter ?? "—"}\n✅ Status: ACTIVE`,
-      );
-    });
-
-    const customerEmail: string | undefined = billing["email"];
-    if (customerEmail) {
-      try {
-        const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-        await sendTemplateEmail("vps-credentials", customerEmail, {
-          idempotencyKey: `vps-credentials-${order.id}`,
-          templateData: {
-            customerName: billing["fullName"] ?? undefined,
-            planName: plan.name,
-            orderId: order.id.slice(0, 8).toUpperCase(),
-            hostname,
-            os: osLabel,
-            location: region || plan.specs.location || undefined,
-            serverIp: ip,
-            sshPort: "22",
-            username: "root",
-            password,
-            panel: "SSH / HyperHost Cloud VPS",
-            loginUrl: `ssh://root@${ip}:22`,
-            notes: "Root SSH access. Change the password immediately after first login.",
-          },
-        });
-      } catch (e) {
-        console.error("VPS credential email failed", e);
-      }
-    }
-
-    return { ok: true, steps, serviceId, ip, username: "root", password, costInr, walletAfter, failedStep: null, error: null };
+    return { ok: true, steps, serviceId, ip: fin.ip, username: "root", password, costInr, walletAfter, failedStep: null, error: null };
   } catch (err) {
     const failed = steps.find((s) => s.status === "failed");
     try {
