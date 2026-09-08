@@ -12,6 +12,48 @@ export type ShulkerTier = "eco" | "std" | "perf" | "pwr";
 /** Every VPS is named under our own domain, never a random provider string. */
 export const VPS_DOMAIN = "hyperhostbe.com";
 
+/** All service records currently on the reseller account. */
+async function listServices(cfg?: ShulkerConfig | null): Promise<any[]> {
+  const d = shulkerData<any>(await shulkerCall("list_services", {}, cfg));
+  return Array.isArray(d) ? d : Array.isArray(d?.services) ? d.services : [];
+}
+
+async function listServiceIds(cfg?: ShulkerConfig | null): Promise<string[]> {
+  return (await listServices(cfg)).map((s) => pickField(s, ["service_id", "id"])).filter(Boolean);
+}
+
+/**
+ * After a gateway error, find the VPS that Shulker may have created anyway —
+ * either a brand-new service id, or one carrying our alias/hostname.
+ */
+async function findNewService(
+  cfg: ShulkerConfig | null | undefined,
+  before: Set<string>,
+  alias: string,
+  hostname: string,
+): Promise<any | null> {
+  try {
+    const list = await listServices(cfg);
+    const match =
+      list.find((s) => {
+        const id = pickField(s, ["service_id", "id"]);
+        return id && !before.has(id);
+      }) ??
+      list.find((s) => [pickField(s, ["alias", "service_alias", "name"]), pickField(s, ["hostname"])].some((v) => v && (v === alias || v === hostname)));
+    if (!match) return null;
+    const id = pickField(match, ["service_id", "id"]);
+    if (!id) return null;
+    try {
+      return shulkerData<any>(await shulkerCall("info", { service_id: id }, cfg));
+    } catch {
+      return match;
+    }
+  } catch {
+    return null;
+  }
+}
+
+
 /**
  * Public IPv4 for a service. The provider's flat `ip` field can be the private
  * NAT address (10.x), so the primary entry in `ips[]` wins.
