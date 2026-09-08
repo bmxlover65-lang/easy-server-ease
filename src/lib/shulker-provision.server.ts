@@ -3,7 +3,7 @@
 //   list_services · list_regions · list_tiers · create_instance · info
 //   start · stop · reboot · suspend · resume · change_root_password
 
-import { shulkerCall, shulkerData, getShulkerConfig, pickField } from "./shulker.server";
+import { shulkerCall, shulkerData, getShulkerConfig, pickField, ShulkerError, type ShulkerConfig } from "./shulker.server";
 import { PLANS } from "./plans";
 import { strongPassword, notifyTelegram } from "./whm.server";
 
@@ -11,6 +11,48 @@ export type ShulkerTier = "eco" | "std" | "perf" | "pwr";
 
 /** Every VPS is named under our own domain, never a random provider string. */
 export const VPS_DOMAIN = "hyperhostbe.com";
+
+/** All service records currently on the reseller account. */
+async function listServices(cfg?: ShulkerConfig | null): Promise<any[]> {
+  const d = shulkerData<any>(await shulkerCall("list_services", {}, cfg));
+  return Array.isArray(d) ? d : Array.isArray(d?.services) ? d.services : [];
+}
+
+async function listServiceIds(cfg?: ShulkerConfig | null): Promise<string[]> {
+  return (await listServices(cfg)).map((s) => pickField(s, ["service_id", "id"])).filter(Boolean);
+}
+
+/**
+ * After a gateway error, find the VPS that Shulker may have created anyway —
+ * either a brand-new service id, or one carrying our alias/hostname.
+ */
+async function findNewService(
+  cfg: ShulkerConfig | null | undefined,
+  before: Set<string>,
+  alias: string,
+  hostname: string,
+): Promise<any | null> {
+  try {
+    const list = await listServices(cfg);
+    const match =
+      list.find((s) => {
+        const id = pickField(s, ["service_id", "id"]);
+        return id && !before.has(id);
+      }) ??
+      list.find((s) => [pickField(s, ["alias", "service_alias", "name"]), pickField(s, ["hostname"])].some((v) => v && (v === alias || v === hostname)));
+    if (!match) return null;
+    const id = pickField(match, ["service_id", "id"]);
+    if (!id) return null;
+    try {
+      return shulkerData<any>(await shulkerCall("info", { service_id: id }, cfg));
+    } catch {
+      return match;
+    }
+  } catch {
+    return null;
+  }
+}
+
 
 /**
  * Public IPv4 for a service. The provider's flat `ip` field can be the private
@@ -194,7 +236,7 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
     });
 
     const created = await track("create", `Creating VPS (${tier} · ${vcpu}C / ${ramGb}G / ${diskGb}GB)`, async () => {
-      const res = await shulkerCall<any>("create_instance", {
+      const payload = {
         tier,
         cpu_cores: vcpu,
         ram_gb: ramGb,
@@ -205,9 +247,38 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
         alias,
         service_alias: alias,
         root_password: rootPassword,
-      }, cfg);
-      return shulkerData<any>(res);
+      };
+
+      // Snapshot existing services so a gateway timeout can be reconciled
+      // instead of accidentally creating (and paying for) a second VPS.
+      let before = new Set<string>();
+      try { before = new Set(await listServiceIds(cfg)); } catch { /* best effort */ }
+
+      const attempt = async () => shulkerData<any>(await shulkerCall<any>("create_instance", payload, cfg));
+
+      try {
+        return await attempt();
+      } catch (err) {
+        const e = err as ShulkerError;
+        if (!e?.transient) throw err;
+
+        // Shulker's gateway hiccuped — the VPS may still have been created.
+        await new Promise((r) => setTimeout(r, 8000));
+        const adopted = await findNewService(cfg, before, alias, hostname);
+        if (adopted) return adopted;
+
+        // Nothing was created: safe to try once more.
+        try {
+          return await attempt();
+        } catch (err2) {
+          await new Promise((r) => setTimeout(r, 8000));
+          const late = await findNewService(cfg, before, alias, hostname);
+          if (late) return late;
+          throw err2;
+        }
+      }
     });
+
 
 
     serviceId = pickField(created, ["service_id", "id"]);
