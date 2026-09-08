@@ -70,6 +70,21 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [adoptId, setAdoptId] = useState("");
+  const [manualIp, setManualIp] = useState("");
+
+  async function doSyncIp() {
+    setBusy("ip"); setError(null);
+    try {
+      const r = await syncIp({ data: { orderId, manualIp: manualIp || undefined } });
+      if (r.isPublic) toast.success(`Public IP updated — ${r.ip}`);
+      else toast.warning(`Still an internal IP (${r.ip}). Attach a public IP from the Shulker panel, then sync again.`);
+      onDone();
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "IP sync failed";
+      setError(m); toast.error(m);
+    } finally { setBusy(null); }
+  }
+
 
   async function doAdopt() {
     setBusy("adopt"); setError(null); setFailure(null); setResult(null);
