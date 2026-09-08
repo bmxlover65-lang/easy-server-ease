@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  shulkerHealth, shulkerProvisionOrder, shulkerVmAction, SHULKER_TIERS,
+  shulkerHealth, shulkerProvisionOrder, shulkerAdoptOrder, shulkerVmAction, SHULKER_TIERS,
 } from "@/lib/shulker.functions";
 
 type Step = { key: string; label: string; status: "ok" | "failed" | "skipped" | "pending"; detail?: string | null; ms?: number };
@@ -150,14 +150,30 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] text-violet-900/80">Creates the VPS on Shulker (billed from your Purple Wallet), saves root credentials, activates the order and emails the customer.</p>
-                <button
-                  onClick={doProvision}
-                  disabled={busy === "provision"}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-700 disabled:opacity-50"
-                >
-                  {busy === "provision" ? <Loader2 className="size-4 animate-spin" /> : <Zap className="size-4" />}
-                  {attempt > 0 && failure ? "Retry provisioning" : "Create VPS & activate"}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={adoptId}
+                    onChange={(e) => setAdoptId(e.target.value)}
+                    placeholder="Existing service ID (optional)"
+                    className="w-44 rounded-lg border border-hairline bg-white px-3 py-2 font-mono text-xs outline-none focus:border-brand"
+                  />
+                  <button
+                    onClick={doAdopt}
+                    disabled={busy === "adopt"}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-white px-4 py-2 text-sm font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50"
+                  >
+                    {busy === "adopt" ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
+                    Link existing VPS
+                  </button>
+                  <button
+                    onClick={doProvision}
+                    disabled={busy === "provision"}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-700 disabled:opacity-50"
+                  >
+                    {busy === "provision" ? <Loader2 className="size-4 animate-spin" /> : <Zap className="size-4" />}
+                    {attempt > 0 && failure ? "Retry provisioning" : "Create VPS & activate"}
+                  </button>
+                </div>
               </div>
 
               {steps && (
