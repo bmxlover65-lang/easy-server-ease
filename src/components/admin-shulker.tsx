@@ -57,6 +57,8 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
   const provision = useServerFn(shulkerProvisionOrder);
   const adopt = useServerFn(shulkerAdoptOrder);
   const vmAction = useServerFn(shulkerVmAction);
+  const syncIp = useServerFn(shulkerSyncIp);
+
 
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
