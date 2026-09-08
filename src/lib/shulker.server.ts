@@ -34,18 +34,36 @@ export async function getShulkerConfig(): Promise<ShulkerConfig | null> {
   return readShulkerConfig();
 }
 
+/** Error carrying whether a retry is sensible (gateway/network hiccup). */
+export class ShulkerError extends Error {
+  transient: boolean;
+  status: number | null;
+  constructor(message: string, opts: { transient?: boolean; status?: number | null } = {}) {
+    super(message);
+    this.name = "ShulkerError";
+    this.transient = opts.transient ?? false;
+    this.status = opts.status ?? null;
+  }
+}
+
+const READ_ONLY_ACTIONS = new Set(["list_services", "list_regions", "list_tiers", "info"]);
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 /**
  * Single entry point: every call carries the action + reseller_token.
  * IMPORTANT: shulker.in only accepts `application/x-www-form-urlencoded`
  * (a JSON body is answered with "Missing reseller_token parameter").
+ * Read-only actions auto-retry on gateway errors (502/503/504) and network blips.
  */
 export async function shulkerCall<T = any>(
   action: string,
   params: Record<string, string | number | boolean | undefined> = {},
   cfg?: ShulkerConfig | null,
+  opts: { retries?: number } = {},
 ): Promise<T> {
   const c = cfg ?? (await getShulkerConfig());
-  if (!c) throw new Error("Shulker reseller is not configured. Save the reseller token in Admin → WHM server.");
+  if (!c) throw new ShulkerError("Shulker reseller is not configured. Save the reseller token in Admin → WHM server.");
 
   const form = new URLSearchParams();
   form.set("action", action);
@@ -54,27 +72,54 @@ export async function shulkerCall<T = any>(
     if (v !== undefined && v !== null && v !== "") form.set(k, String(v));
   }
 
+  const retries = opts.retries ?? (READ_ONLY_ACTIONS.has(action) ? 3 : 0);
+  let lastErr: ShulkerError | null = null;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (attempt > 0) await sleep(1500 * attempt);
+    try {
+      return await shulkerOnce<T>(action, form, c);
+    } catch (err) {
+      lastErr = err instanceof ShulkerError ? err : new ShulkerError((err as Error).message);
+      if (!lastErr.transient) throw lastErr;
+    }
+  }
+  throw lastErr ?? new ShulkerError("Shulker request failed");
+}
+
+async function shulkerOnce<T>(action: string, form: URLSearchParams, c: ShulkerConfig): Promise<T> {
   let res: Response;
   try {
     res = await fetch(c.baseUrl, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: form.toString(),
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(120_000),
     });
   } catch (err) {
-    throw new Error(`Could not reach Shulker at ${c.baseUrl} — ${(err as Error).message}`);
+    throw new ShulkerError(`Could not reach Shulker at ${c.baseUrl} — ${(err as Error).message}`, { transient: true });
   }
 
   const text = await res.text();
   let json: any;
-  try { json = JSON.parse(text); } catch { throw new Error(`Shulker returned a non-JSON response (HTTP ${res.status}).`); }
+  try {
+    json = JSON.parse(text);
+  } catch {
+    const transient = res.status >= 500;
+    throw new ShulkerError(
+      transient
+        ? `Shulker's own servers are busy right now (HTTP ${res.status}) while running “${action}”.`
+        : `Shulker returned a non-JSON response (HTTP ${res.status}).`,
+      { transient, status: res.status },
+    );
+  }
 
-  if (json?.success === false) throw new Error(json?.message || json?.error || "Shulker request failed");
-  if (!res.ok) throw new Error(json?.message || `Shulker HTTP ${res.status}`);
+  if (json?.success === false) throw new ShulkerError(json?.message || json?.error || "Shulker request failed", { status: res.status });
+  if (!res.ok) throw new ShulkerError(json?.message || `Shulker HTTP ${res.status}`, { transient: res.status >= 500, status: res.status });
 
   return json as T;
 }
+
 
 /** Unwrap the common `{ success, message, data }` envelope. */
 export function shulkerData<T = any>(res: any): T {
