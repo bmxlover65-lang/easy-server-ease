@@ -7,8 +7,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  shulkerHealth, shulkerProvisionOrder, shulkerAdoptOrder, shulkerVmAction, SHULKER_TIERS,
+  shulkerHealth, shulkerProvisionOrder, shulkerAdoptOrder, shulkerVmAction, shulkerSyncIp, SHULKER_TIERS,
 } from "@/lib/shulker.functions";
+
 
 type Step = { key: string; label: string; status: "ok" | "failed" | "skipped" | "pending"; detail?: string | null; ms?: number };
 
