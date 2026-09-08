@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Zap, Loader2, Rocket, RefreshCw, ShieldAlert, PauseCircle, PlayCircle,
-  KeyRound, CheckCircle2, Wifi, WifiOff, XCircle, CircleDashed, Settings2, RotateCw, Power, Square,
+  KeyRound, CheckCircle2, Wifi, WifiOff, XCircle, CircleDashed, Settings2, RotateCw, Power, Square, Link2,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
