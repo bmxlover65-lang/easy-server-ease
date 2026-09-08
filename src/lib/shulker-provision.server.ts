@@ -3,7 +3,7 @@
 //   list_services · list_regions · list_tiers · create_instance · info
 //   start · stop · reboot · suspend · resume · change_root_password
 
-import { shulkerCall, shulkerData, getShulkerConfig, pickField } from "./shulker.server";
+import { shulkerCall, shulkerData, getShulkerConfig, pickField, ShulkerError, type ShulkerConfig } from "./shulker.server";
 import { PLANS } from "./plans";
 import { strongPassword, notifyTelegram } from "./whm.server";
 
