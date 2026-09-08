@@ -55,6 +55,7 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
   orderId: string; hostname: string | null; os: string | null; isActive: boolean; hasService: boolean; onDone: () => void;
 }) {
   const provision = useServerFn(shulkerProvisionOrder);
+  const adopt = useServerFn(shulkerAdoptOrder);
   const vmAction = useServerFn(shulkerVmAction);
 
   const [open, setOpen] = useState(false);
@@ -68,6 +69,26 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
   const [failure, setFailure] = useState<{ step: string; reason: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [adoptId, setAdoptId] = useState("");
+
+  async function doAdopt() {
+    setBusy("adopt"); setError(null); setFailure(null); setResult(null);
+    try {
+      const r = await adopt({ data: { orderId, serviceId: adoptId || undefined } });
+      if (r.ok) {
+        setResult({ ip: r.ip, password: r.password, serviceId: r.serviceId });
+        toast.success(`Existing VPS linked — ${r.ip}`);
+        onDone();
+      } else {
+        setFailure({ step: r.failedStep ?? "unknown", reason: r.error ?? "Unknown error" });
+        toast.error(r.error ?? "Linking failed");
+      }
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "Linking failed";
+      setFailure({ step: "unknown", reason: m });
+      toast.error(m);
+    } finally { setBusy(null); }
+  }
 
   async function run(label: string, fn: () => Promise<void>) {
     setBusy(label); setError(null);
