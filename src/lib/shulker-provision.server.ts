@@ -303,6 +303,17 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
       await shulkerCall("start", { service_id: serviceId }, cfg);
     }).catch(() => undefined);
 
+    // If the VM came up behind NAT only, try to attach a public IP (if the reseller API allows it).
+    if (serviceId && (!ip || /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(ip))) {
+      await track("attachip", "Requesting a public IP", async () => {
+        await shulkerCall("attach_ip", { service_id: serviceId }, cfg);
+        await new Promise((r) => setTimeout(r, 4000));
+        const info = shulkerData<any>(await shulkerCall("info", { service_id: serviceId }, cfg));
+        const pub = publicIp(info);
+        if (pub && !/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(pub)) ip = pub;
+      }).catch(() => undefined);
+    }
+
     // Guarantee a working root login: if the provider did not hand one back,
     // force our own password onto the box so the customer always gets real access.
     if (!returnedPassword && serviceId) {
@@ -312,91 +323,15 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
       }).catch(() => undefined);
     }
 
-    if (!ip) ip = "Pending — check Shulker panel";
     const password = returnedPassword || rootPassword;
     const osLabel = String(vnc?.os_label || osImage);
 
-    await track("credentials", "Saving customer credentials", async () => {
-      await supabaseAdmin.from("credentials").delete().eq("order_id", order.id);
-      const { error } = await supabaseAdmin.from("credentials").insert({
-        order_id: order.id,
-        user_id: order.user_id,
-        login_url: `ssh://root@${ip}:22`,
-        username: "root",
-        password,
-        server_ip: ip,
-        nameservers: [`${ip}:22`],
-        control_panel: "SSH / HyperHost Cloud VPS",
-        notes: `Auto-provisioned (${tier} tier · ${osLabel}). Server name: ${alias}. Root SSH access — change the password after first login. Service ID: ${serviceId || "n/a"}`,
-      });
-      if (error) throw new Error(error.message);
+    const fin = await finalizeOrderActivation({
+      order, billing, plan, pricing, input, track,
+      serviceId, tier, region, osLabel, hostname, alias,
+      vcpu, ramGb, diskGb, ip, password, costInr, walletAfter,
     });
-
-    await track("activate", "Activating the order", async () => {
-      const payment = (billing["payment"] ?? {}) as Record<string, unknown>;
-      const { error } = await supabaseAdmin.from("orders").update({
-        status: "active",
-        activated_at: new Date().toISOString(),
-        billing: {
-          ...billing,
-          shulker: {
-            serviceId, tier, region, osImage, osLabel, hostname, alias,
-            vcpu, ramGb, diskGb,
-            costInr, walletAfter,
-            marginInr: pricing.marginInr,
-            provisionedAt: new Date().toISOString(),
-          },
-          payment: { ...payment, status: "verified", verifiedAt: new Date().toISOString(), verifiedBy: input.actorId },
-        },
-      }).eq("id", order.id);
-      if (error) throw new Error(error.message);
-    });
-
-    await track("notify", "Logging & notifying", async () => {
-      await supabaseAdmin.from("audit_log").insert({
-        order_id: order.id, actor_id: input.actorId, actor_email: input.actorEmail ?? null,
-        action: "shulker_vps_created", category: "credentials",
-        details: { serviceId, tier, vcpu, ramGb, diskGb, hostname, ip, costInr, walletAfter, message: "VPS auto-created via reseller API" },
-      });
-      await notifyTelegram(
-        `⚡ <b>VPS AUTO-PROVISIONED</b>\n` +
-        `🧾 Order <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
-        `📦 ${plan.name} · tier ${tier}\n` +
-        `🖥 ${vcpu} vCPU · ${ramGb} GB · ${diskGb} GB\n` +
-        `🌐 IP <code>${ip}</code>\n🔑 root / <code>${password}</code>\n` +
-        `🆔 Service <code>${serviceId || "n/a"}</code>\n` +
-        `💸 Cost ₹${costInr ?? "—"} · Wallet left ₹${walletAfter ?? "—"}\n✅ Status: ACTIVE`,
-      );
-    });
-
-    const customerEmail: string | undefined = billing["email"];
-    if (customerEmail) {
-      try {
-        const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-        await sendTemplateEmail("vps-credentials", customerEmail, {
-          idempotencyKey: `vps-credentials-${order.id}`,
-          templateData: {
-            customerName: billing["fullName"] ?? undefined,
-            planName: plan.name,
-            orderId: order.id.slice(0, 8).toUpperCase(),
-            hostname,
-            os: osLabel,
-            location: region || plan.specs.location || undefined,
-            serverIp: ip,
-            sshPort: "22",
-            username: "root",
-            password,
-            panel: "SSH / HyperHost Cloud VPS",
-            loginUrl: `ssh://root@${ip}:22`,
-            notes: "Root SSH access. Change the password immediately after first login.",
-          },
-        });
-      } catch (e) {
-        console.error("VPS credential email failed", e);
-      }
-    }
-
-    return { ok: true, steps, serviceId, ip, username: "root", password, costInr, walletAfter, failedStep: null, error: null };
+    return { ok: true, steps, serviceId, ip: fin.ip, username: "root", password, costInr, walletAfter, failedStep: null, error: null };
   } catch (err) {
     const failed = steps.find((s) => s.status === "failed");
     try {
@@ -410,5 +345,217 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
       ok: false, steps, serviceId, ip: "", username: "", password: "", costInr, walletAfter,
       failedStep: failed?.key ?? "unknown", error: (err as Error).message,
     };
+  }
+}
+
+type TrackFn = <T>(key: string, label: string, fn: () => Promise<T>) => Promise<T>;
+
+/** Shared tail: save credentials, activate the order, audit + Telegram + customer email. */
+async function finalizeOrderActivation(args: {
+  order: any; billing: Record<string, any>; plan: any; pricing: ResellerPricing;
+  input: ProvisionInput; track: TrackFn;
+  serviceId: string; tier: string; region: string; osLabel: string; hostname: string; alias: string;
+  vcpu: number; ramGb: number; diskGb: number; ip: string; password: string;
+  costInr: number | null; walletAfter: number | null;
+}): Promise<{ ip: string }> {
+  const { order, billing, plan, pricing, input, track, serviceId, tier, region, osLabel, hostname, alias, vcpu, ramGb, diskGb, password, costInr, walletAfter } = args;
+  const ip = args.ip || "Pending — check Shulker panel";
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+  await track("credentials", "Saving customer credentials", async () => {
+    await supabaseAdmin.from("credentials").delete().eq("order_id", order.id);
+    const { error } = await supabaseAdmin.from("credentials").insert({
+      order_id: order.id,
+      user_id: order.user_id,
+      login_url: `ssh://root@${ip}:22`,
+      username: "root",
+      password,
+      server_ip: ip,
+      nameservers: [`${ip}:22`],
+      control_panel: "SSH / HyperHost Cloud VPS",
+      notes: `Auto-provisioned (${tier} tier · ${osLabel}). Server name: ${alias}. Root SSH access — change the password after first login. Service ID: ${serviceId || "n/a"}`,
+    });
+    if (error) throw new Error(error.message);
+  });
+
+  await track("activate", "Activating the order", async () => {
+    const payment = (billing["payment"] ?? {}) as Record<string, unknown>;
+    const { error } = await supabaseAdmin.from("orders").update({
+      status: "active",
+      activated_at: new Date().toISOString(),
+      billing: {
+        ...billing,
+        shulker: {
+          serviceId, tier, region, osImage: osLabel, osLabel, hostname, alias,
+          vcpu, ramGb, diskGb,
+          costInr, walletAfter,
+          marginInr: pricing.marginInr,
+          provisionedAt: new Date().toISOString(),
+        },
+        payment: { ...payment, status: "verified", verifiedAt: new Date().toISOString(), verifiedBy: input.actorId },
+      },
+    }).eq("id", order.id);
+    if (error) throw new Error(error.message);
+  });
+
+  await track("notify", "Logging & notifying", async () => {
+    await supabaseAdmin.from("audit_log").insert({
+      order_id: order.id, actor_id: input.actorId, actor_email: input.actorEmail ?? null,
+      action: "shulker_vps_created", category: "credentials",
+      details: { serviceId, tier, vcpu, ramGb, diskGb, hostname, ip, costInr, walletAfter, message: "VPS auto-created via reseller API" },
+    });
+    await notifyTelegram(
+      `⚡ <b>VPS AUTO-PROVISIONED</b>\n` +
+      `🧾 Order <code>#${order.id.slice(0, 8).toUpperCase()}</code>\n` +
+      `📦 ${plan.name} · tier ${tier}\n` +
+      `🖥 ${vcpu} vCPU · ${ramGb} GB · ${diskGb} GB\n` +
+      `🌐 IP <code>${ip}</code>\n🔑 root / <code>${password}</code>\n` +
+      `🆔 Service <code>${serviceId || "n/a"}</code>\n` +
+      `💸 Cost ₹${costInr ?? "—"} · Wallet left ₹${walletAfter ?? "—"}\n✅ Status: ACTIVE`,
+    );
+  });
+
+  const customerEmail: string | undefined = billing["email"];
+  if (customerEmail) {
+    try {
+      const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+      await sendTemplateEmail("vps-credentials", customerEmail, {
+        idempotencyKey: `vps-credentials-${order.id}`,
+        templateData: {
+          customerName: billing["fullName"] ?? undefined,
+          planName: plan.name,
+          orderId: order.id.slice(0, 8).toUpperCase(),
+          hostname,
+          os: osLabel,
+          location: region || plan.specs.location || undefined,
+          serverIp: ip,
+          sshPort: "22",
+          username: "root",
+          password,
+          panel: "SSH / HyperHost Cloud VPS",
+          loginUrl: `ssh://root@${ip}:22`,
+          notes: "Root SSH access. Change the password immediately after first login.",
+        },
+      });
+    } catch (e) {
+      console.error("VPS credential email failed", e);
+    }
+  }
+  return { ip };
+}
+
+/**
+ * Adopt a VPS that already exists on the reseller account (e.g. Shulker created
+ * it but its gateway returned 502, so the order never learned the service id).
+ * Finds it by explicit serviceId or by matching plan specs, resets the root
+ * password so we hold real credentials, then finalizes the order.
+ */
+export async function adoptExistingShulkerService(input: ProvisionInput & { serviceId?: string }): Promise<ProvisionResult> {
+  const steps: ProvisionStepLite[] = [];
+  const track: TrackFn = async (key, label, fn) => {
+    const t0 = Date.now();
+    try {
+      const out = await fn();
+      steps.push({ key, label, status: "ok", ms: Date.now() - t0 });
+      return out;
+    } catch (err) {
+      steps.push({ key, label, status: "failed", detail: (err as Error).message, ms: Date.now() - t0 });
+      throw err;
+    }
+  };
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  let serviceId = "";
+  try {
+    const pricing = await getResellerPricing();
+    const cfg = await track("config", "Reading Shulker connection", async () => {
+      const c = await getShulkerConfig();
+      if (!c) throw new Error("Shulker is not configured.");
+      return c;
+    });
+
+    const order = await track("order", "Loading order", async () => {
+      const { data: o } = await supabaseAdmin
+        .from("orders").select("id, user_id, plan_id, status, billing, domain").eq("id", input.orderId).maybeSingle();
+      if (!o) throw new Error("Order not found");
+      if ((o.billing as any)?.shulker?.serviceId) throw new Error("Order already has a Shulker service attached.");
+      return o;
+    });
+
+    const plan = PLANS.find((p) => p.id === order.plan_id);
+    if (!plan) throw new Error("Plan unavailable");
+    const sp = plan.specs as Record<string, any>;
+    const billing = (order.billing ?? {}) as Record<string, any>;
+    const vpsCfg = (billing["vpsConfig"] ?? {}) as Record<string, any>;
+    const tier = (input.tier || (vpsCfg["tier"] as string) || (sp["tier"] as string) || pricing.defaultTier);
+    const vcpu = Math.max(1, Number(sp["vcpu"] ?? sp["cpu"] ?? 1));
+    const ramGb = Math.max(1, Number(sp["ramGb"] ?? sp["ram_gb"] ?? 1));
+    const diskGb = Math.max(10, Number(sp["storageGb"] ?? sp["storage_gb"] ?? 20) + Number(vpsCfg["extraSpaceGb"] ?? 0));
+    const region = String(input.region || vpsCfg["region"] || pricing.defaultRegion).trim();
+    const osLabel = String(input.osImage || vpsCfg["os"] || pricing.defaultOs).trim();
+    const alias = `vps-${order.id.slice(0, 8).toLowerCase()}.${VPS_DOMAIN}`;
+    const hostname = String(input.hostname || vpsCfg["hostname"] || alias).trim();
+
+    const found = await track("find", "Locating the existing VPS on Shulker", async () => {
+      if (input.serviceId) {
+        return shulkerData<any>(await shulkerCall("info", { service_id: input.serviceId }, cfg));
+      }
+      const list = await listServices(cfg);
+      const norm = (s: any) => ({
+        id: pickField(s, ["service_id", "id"]),
+        cpu: Number(pickField(s, ["cpu_cores", "vcpu", "cores", "cpu"]) ?? NaN),
+        ram: Number(pickField(s, ["ram_gb", "ram"]) ?? NaN),
+        disk: Number(pickField(s, ["disk_gb", "disk"]) ?? NaN),
+        tier: String(pickField(s, ["tier", "plan_tier"]) ?? "").toLowerCase(),
+      });
+      const match = list.map(norm).find((s) =>
+        s.id && s.cpu === vcpu && s.ram === ramGb && s.disk === diskGb &&
+        (!s.tier || s.tier === String(tier).toLowerCase()));
+      if (!match?.id) throw new Error(`No unattached Shulker service matches ${vcpu}C/${ramGb}G/${diskGb}GB (${tier}). Create it or pass a service id.`);
+      return shulkerData<any>(await shulkerCall("info", { service_id: match.id }, cfg));
+    });
+
+    serviceId = pickField(found, ["service_id", "id"]) || input.serviceId || "";
+    if (!serviceId) throw new Error("Shulker did not return a service id for the matched VPS.");
+
+    let ip = publicIp(found);
+    // Public IP behind NAT? Ask Shulker to attach one.
+    if (!ip || /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(ip)) {
+      await track("attachip", "Requesting a public IP", async () => {
+        await shulkerCall("attach_ip", { service_id: serviceId }, cfg);
+        await new Promise((r) => setTimeout(r, 4000));
+        const info = shulkerData<any>(await shulkerCall("info", { service_id: serviceId }, cfg));
+        const pub = publicIp(info);
+        if (pub && !/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(pub)) ip = pub;
+      }).catch(() => undefined);
+    }
+
+    await track("boot", "Powering on the server", async () => {
+      await shulkerCall("start", { service_id: serviceId }, cfg);
+    }).catch(() => undefined);
+
+    // We never saw this VM's root password — force our own so the customer gets real access.
+    const rootPassword = input.rootPassword || String(vpsCfg["rootPassword"] || "") || strongPassword(16);
+    const password = await track("rootpw", "Setting the root password", async () => {
+      const res = shulkerData<any>(await shulkerCall("change_root_password", { service_id: serviceId, root_password: rootPassword }, cfg));
+      return pickField(res, ["root_password", "password"]) || rootPassword;
+    });
+
+    const fin = await finalizeOrderActivation({
+      order, billing, plan, pricing, input, track,
+      serviceId, tier, region, osLabel, hostname, alias,
+      vcpu, ramGb, diskGb, ip, password,
+      costInr: null, walletAfter: null,
+    });
+    return { ok: true, steps, serviceId, ip: fin.ip, username: "root", password, costInr: null, walletAfter: null, failedStep: null, error: null };
+  } catch (err) {
+    const failed = steps.find((s) => s.status === "failed");
+    try {
+      await supabaseAdmin.from("audit_log").insert({
+        order_id: input.orderId, actor_id: input.actorId, actor_email: input.actorEmail ?? null,
+        action: "shulker_adopt_failed", category: "system",
+        details: { failedStep: failed?.key ?? "unknown", reason: (err as Error).message, serviceId },
+      });
+    } catch { /* best effort */ }
+    return { ok: false, steps, serviceId, ip: "", username: "", password: "", costInr: null, walletAfter: null, failedStep: failed?.key ?? "unknown", error: (err as Error).message };
   }
 }

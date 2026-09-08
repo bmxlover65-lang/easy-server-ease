@@ -245,6 +245,29 @@ export const shulkerProvisionOrder = createServerFn({ method: "POST" })
     });
   });
 
+/** Admin-only: adopt a VPS that already exists on the reseller account into this order. */
+export const shulkerAdoptOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      orderId: z.string().uuid(),
+      serviceId: z.string().max(60).optional().or(z.literal("")),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { assertCapability } = await import("@/lib/admin-roles");
+    await assertCapability(supabase, userId, "operations");
+
+    const { adoptExistingShulkerService } = await import("./shulker-provision.server");
+    return adoptExistingShulkerService({
+      orderId: data.orderId,
+      serviceId: data.serviceId || undefined,
+      actorId: userId,
+      actorEmail: (context as any).claims?.email ?? null,
+    });
+  });
+
 
 // ───────────────────────── VM lifecycle actions ─────────────────────────
 
