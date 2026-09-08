@@ -303,6 +303,17 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
       await shulkerCall("start", { service_id: serviceId }, cfg);
     }).catch(() => undefined);
 
+    // If the VM came up behind NAT only, try to attach a public IP (if the reseller API allows it).
+    if (serviceId && (!ip || /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(ip))) {
+      await track("attachip", "Requesting a public IP", async () => {
+        await shulkerCall("attach_ip", { service_id: serviceId }, cfg);
+        await new Promise((r) => setTimeout(r, 4000));
+        const info = shulkerData<any>(await shulkerCall("info", { service_id: serviceId }, cfg));
+        const pub = publicIp(info);
+        if (pub && !/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(pub)) ip = pub;
+      }).catch(() => undefined);
+    }
+
     // Guarantee a working root login: if the provider did not hand one back,
     // force our own password onto the box so the customer always gets real access.
     if (!returnedPassword && serviceId) {
