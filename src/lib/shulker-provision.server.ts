@@ -194,7 +194,7 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
     });
 
     const created = await track("create", `Creating VPS (${tier} · ${vcpu}C / ${ramGb}G / ${diskGb}GB)`, async () => {
-      const res = await shulkerCall<any>("create_instance", {
+      const payload = {
         tier,
         cpu_cores: vcpu,
         ram_gb: ramGb,
@@ -205,9 +205,38 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
         alias,
         service_alias: alias,
         root_password: rootPassword,
-      }, cfg);
-      return shulkerData<any>(res);
+      };
+
+      // Snapshot existing services so a gateway timeout can be reconciled
+      // instead of accidentally creating (and paying for) a second VPS.
+      let before = new Set<string>();
+      try { before = new Set(await listServiceIds(cfg)); } catch { /* best effort */ }
+
+      const attempt = async () => shulkerData<any>(await shulkerCall<any>("create_instance", payload, cfg));
+
+      try {
+        return await attempt();
+      } catch (err) {
+        const e = err as ShulkerError;
+        if (!e?.transient) throw err;
+
+        // Shulker's gateway hiccuped — the VPS may still have been created.
+        await new Promise((r) => setTimeout(r, 8000));
+        const adopted = await findNewService(cfg, before, alias, hostname);
+        if (adopted) return adopted;
+
+        // Nothing was created: safe to try once more.
+        try {
+          return await attempt();
+        } catch (err2) {
+          await new Promise((r) => setTimeout(r, 8000));
+          const late = await findNewService(cfg, before, alias, hostname);
+          if (late) return late;
+          throw err2;
+        }
+      }
     });
+
 
 
     serviceId = pickField(created, ["service_id", "id"]);
