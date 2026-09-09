@@ -388,7 +388,7 @@ export const shulkerSyncIp = createServerFn({ method: "POST" })
     if (password) credPatch["password"] = password;
 
     if (cred?.id) {
-      await supabaseAdmin.from("credentials").update(credPatch).eq("order_id", data.orderId);
+      await supabaseAdmin.from("credentials").update(credPatch as any).eq("order_id", data.orderId);
     } else {
       const { data: ord } = await supabaseAdmin.from("orders").select("user_id").eq("id", data.orderId).maybeSingle();
       if (ord?.user_id) {
