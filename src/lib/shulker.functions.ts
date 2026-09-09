@@ -364,11 +364,40 @@ export const shulkerSyncIp = createServerFn({ method: "POST" })
 
     if (!ip) throw new Error("No IP available yet for this VPS.");
 
-    await supabaseAdmin.from("credentials").update({
+    // Make sure we hold a working root login for this VPS.
+    const { data: cred } = await supabaseAdmin
+      .from("credentials").select("id, password").eq("order_id", data.orderId).maybeSingle();
+
+    let password = cred?.password ?? "";
+    if (!password) {
+      password = strongPassword(16);
+      try {
+        await shulkerCall("change_root_password", { service_id: serviceId, root_password: password });
+      } catch (e: any) {
+        password = "";
+        note = [note, e?.message ? String(e.message).slice(0, 200) : "password reset unavailable"].filter(Boolean).join(" · ");
+      }
+    }
+
+    const credPatch: Record<string, any> = {
       server_ip: ip,
       login_url: `ssh://root@${ip}:22`,
       nameservers: [`${ip}:22`],
-    }).eq("order_id", data.orderId);
+      username: "root",
+    };
+    if (password) credPatch["password"] = password;
+
+    if (cred?.id) {
+      await supabaseAdmin.from("credentials").update(credPatch as any).eq("order_id", data.orderId);
+    } else {
+      const { data: ord } = await supabaseAdmin.from("orders").select("user_id").eq("id", data.orderId).maybeSingle();
+      if (ord?.user_id) {
+        await supabaseAdmin.from("credentials").insert({
+          order_id: data.orderId, user_id: ord.user_id, control_panel: "Shulker VPS",
+          notes: `Shulker service ${serviceId}`, ...credPatch,
+        } as any);
+      }
+    }
 
     await supabaseAdmin.from("orders").update({
       billing: { ...billing, shulker: { ...(billing.shulker ?? {}), ip, ipUpdatedAt: new Date().toISOString() } },
@@ -377,8 +406,12 @@ export const shulkerSyncIp = createServerFn({ method: "POST" })
     await supabaseAdmin.from("audit_log").insert({
       order_id: data.orderId, actor_id: userId, actor_email: (context as any).claims?.email ?? null,
       action: "shulker_ip_synced", category: "admin",
-      details: { serviceId, ip, note, manual: Boolean(data.manualIp) },
+      details: { serviceId, ip, note, manual: Boolean(data.manualIp), passwordSet: Boolean(password) },
     });
 
-    return { ok: true, ip, isPublic: !isPrivate(ip), note };
+    return {
+      ok: true, ip, isPublic: !isPrivate(ip), note,
+      serviceId, username: "root", password,
+      sshCommand: `ssh root@${ip} -p 22`,
+    };
   });

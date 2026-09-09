@@ -79,6 +79,7 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
     setBusy("ip"); setError(null);
     try {
       const r = await syncIp({ data: { orderId, manualIp: manualIp || undefined } });
+      setResult({ ip: r.ip, password: r.password || "(kept existing password)", serviceId: r.serviceId });
       if (r.isPublic) toast.success(`Public IP updated — ${r.ip}`);
       else toast.warning(`Still an internal IP (${r.ip}). Attach a public IP from the Shulker panel, then sync again.`);
       onDone();
@@ -316,9 +317,11 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
 
           {result && (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
-              <div className="flex items-center gap-1.5 font-bold"><CheckCircle2 className="size-4" /> VPS created</div>
+              <div className="flex items-center gap-1.5 font-bold"><CheckCircle2 className="size-4" /> Server login details</div>
               <div className="mt-1 font-mono">ip: {result.ip}</div>
+              <div className="font-mono">username: root</div>
               <div className="font-mono">root password: {result.password}</div>
+              <div className="font-mono">ssh: ssh root@{result.ip} -p 22</div>
               <div className="font-mono">service: {result.serviceId || "—"}</div>
             </div>
           )}
