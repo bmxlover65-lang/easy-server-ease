@@ -79,6 +79,7 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
     setBusy("ip"); setError(null);
     try {
       const r = await syncIp({ data: { orderId, manualIp: manualIp || undefined } });
+      setResult({ ip: r.ip, password: r.password || "(kept existing password)", serviceId: r.serviceId });
       if (r.isPublic) toast.success(`Public IP updated — ${r.ip}`);
       else toast.warning(`Still an internal IP (${r.ip}). Attach a public IP from the Shulker panel, then sync again.`);
       onDone();
