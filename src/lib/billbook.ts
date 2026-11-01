@@ -161,6 +161,24 @@ export function downloadBookPdf(books: MonthBook[], name: string) {
     doc.text(`Gateway fees: ${pdfInr(m.gateway)}`, 160, y);
     doc.text(`Revenue: ${pdfInr(m.total)}`, 330, y);
     doc.text(`Net: ${pdfInr(m.net)}`, 470, y);
+    if (m.expenses.length) {
+      y += 30;
+      if (y > H - 120) { doc.addPage(); header(); y = 90; }
+      doc.setFontSize(11); doc.text("Business expenses", 40, y); y += 18;
+      doc.setFontSize(8.5);
+      ["Date", "Category", "Paid to", "Note", "Amount"].forEach((h, j) => doc.text(h, [40, 120, 230, 340, 500][j]!, y));
+      y += 6; doc.line(40, y, W - 40, y); y += 14;
+      doc.setFont("helvetica", "normal");
+      for (const x of m.expenses) {
+        if (y > H - 80) { doc.addPage(); header(); y = 90; }
+        doc.text(x.date, 40, y); doc.text(x.category.slice(0, 18), 120, y); doc.text(x.party.slice(0, 18), 230, y);
+        doc.text(x.note.slice(0, 26), 340, y); doc.text(String(x.amount), 500, y); y += 16;
+      }
+      doc.line(40, y - 8, W - 40, y - 8); y += 8;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+      doc.text(`Expenses: ${pdfInr(m.expenseTotal)}`, 40, y);
+      doc.text(`Profit (net - expenses): ${pdfInr(m.profit)}`, 300, y);
+    }
     doc.setFont("helvetica", "normal"); doc.setFontSize(8);
     doc.text("Amounts in INR. Generated from HyperHost admin records for income tax / accounting purposes.", 40, H - 30);
   });
@@ -169,14 +187,14 @@ export function downloadBookPdf(books: MonthBook[], name: string) {
     let y = 90;
     doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("Yearly summary", 40, y); y += 24;
     doc.setFontSize(9);
-    ["Month", "Invoices", "Revenue", "Gateway", "Net income"].forEach((h, j) => doc.text(h, [40, 200, 280, 360, 450][j]!, y));
+    ["Month", "Invoices", "Revenue", "Expenses", "Profit"].forEach((h, j) => doc.text(h, [40, 200, 280, 360, 450][j]!, y));
     y += 16; doc.setFont("helvetica", "normal");
     for (const m of books) {
       doc.text(m.label, 40, y); doc.text(String(m.lines.length), 200, y); doc.text(pdfInr(m.total), 280, y);
-      doc.text(pdfInr(m.gateway), 360, y); doc.text(pdfInr(m.net), 450, y); y += 16;
+      doc.text(pdfInr(m.expenseTotal), 360, y); doc.text(pdfInr(m.profit), 450, y); y += 16;
     }
     doc.setFont("helvetica", "bold");
-    doc.text(`Total revenue: ${pdfInr(books.reduce((s, m) => s + m.total, 0))}   Net: ${pdfInr(books.reduce((s, m) => s + m.net, 0))}`, 40, y + 10);
+    doc.text(`Total revenue: ${pdfInr(books.reduce((s, m) => s + m.total, 0))}   Expenses: ${pdfInr(books.reduce((s, m) => s + m.expenseTotal, 0))}   Profit: ${pdfInr(books.reduce((s, m) => s + m.profit, 0))}`, 40, y + 10);
   }
   doc.save(`${name}.pdf`);
 }
