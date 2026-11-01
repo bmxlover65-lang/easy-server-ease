@@ -27,7 +27,17 @@ export type BillLine = {
   net: number;
 };
 
-export type MonthBook = { key: string; label: string; lines: BillLine[]; total: number; gateway: number; net: number };
+export type LedgerEntry = {
+  id: string; kind: "income" | "expense"; entry_date: string; amount_inr: number;
+  category: string; party: string | null; payment_mode: string | null; note: string | null;
+};
+
+export type ExpenseLine = { id: string; date: string; category: string; party: string; amount: number; note: string };
+
+export type MonthBook = {
+  key: string; label: string; lines: BillLine[]; expenses: ExpenseLine[];
+  total: number; gateway: number; net: number; expenseTotal: number; profit: number;
+};
 
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 const monthLabel = (k: string) => {
@@ -36,8 +46,9 @@ const monthLabel = (k: string) => {
 };
 
 /** Groups paid (active) orders into monthly bill books, newest month first. */
-export function buildMonthlyBooks(orders: BillOrder[]): MonthBook[] {
+export function buildMonthlyBooks(orders: BillOrder[], ledger: LedgerEntry[] = []): MonthBook[] {
   const map = new Map<string, BillLine[]>();
+  const expMap = new Map<string, ExpenseLine[]>();
   const paid = orders.filter((o) => o.status === "active").sort((a, b) =>
     (a.activated_at ?? a.created_at).localeCompare(b.activated_at ?? b.created_at));
   const seq = new Map<string, number>();
@@ -60,12 +71,39 @@ export function buildMonthlyBooks(orders: BillOrder[]): MonthBook[] {
     };
     map.set(k, [...(map.get(k) ?? []), line]);
   }
-  return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([key, lines]) => ({
-    key, label: monthLabel(key), lines,
-    total: lines.reduce((s, l) => s + l.total, 0),
-    gateway: lines.reduce((s, l) => s + l.gateway, 0),
-    net: lines.reduce((s, l) => s + l.net, 0),
-  }));
+  // Offline (cash / direct UPI) income entered by admin counts as real bills too.
+  const offline = ledger.filter((e) => e.kind === "income").sort((a, b) => a.entry_date.localeCompare(b.entry_date));
+  for (const e of offline) {
+    const k = e.entry_date.slice(0, 7);
+    const n = (seq.get(k) ?? 0) + 1;
+    seq.set(k, n);
+    const total = Number(e.amount_inr);
+    const [y, m, dd] = e.entry_date.split("-");
+    map.set(k, [...(map.get(k) ?? []), {
+      invoiceNo: `HH/${k.replace("-", "")}/${String(n).padStart(3, "0")}`,
+      date: `${Number(dd)}/${Number(m)}/${y}`,
+      customer: e.party || "Offline customer",
+      email: "",
+      plan: `${e.category}${e.payment_mode ? ` (${e.payment_mode})` : ""}`,
+      total, gateway: 0, net: total,
+    }]);
+  }
+  for (const e of ledger.filter((x) => x.kind === "expense")) {
+    const k = e.entry_date.slice(0, 7);
+    expMap.set(k, [...(expMap.get(k) ?? []), { id: e.id, date: e.entry_date, category: e.category, party: e.party ?? "", amount: Number(e.amount_inr), note: e.note ?? "" }]);
+    if (!map.has(k)) map.set(k, []);
+  }
+  return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([key, lines]) => {
+    const expenses = expMap.get(key) ?? [];
+    const net = lines.reduce((s, l) => s + l.net, 0);
+    const expenseTotal = expenses.reduce((s, x) => s + x.amount, 0);
+    return {
+      key, label: monthLabel(key), lines, expenses,
+      total: lines.reduce((s, l) => s + l.total, 0),
+      gateway: lines.reduce((s, l) => s + l.gateway, 0),
+      net, expenseTotal, profit: net - expenseTotal,
+    };
+  });
 }
 
 export function downloadBookCsv(books: MonthBook[], name: string) {
@@ -73,6 +111,8 @@ export function downloadBookCsv(books: MonthBook[], name: string) {
   for (const m of books) {
     for (const l of m.lines) rows.push([m.label, l.invoiceNo, l.date, l.customer, l.email, l.plan, String(l.total), String(l.gateway), String(l.net)]);
     rows.push([m.label, "MONTH TOTAL", "", "", "", "", String(m.total), String(m.gateway), String(m.net)]);
+    for (const x of m.expenses) rows.push([m.label, "EXPENSE", x.date, x.party, "", `${x.category}${x.note ? ` - ${x.note}` : ""}`, String(-x.amount), "0", String(-x.amount)]);
+    if (m.expenses.length) rows.push([m.label, "MONTH PROFIT", "", "", "", "", "", "", String(m.profit)]);
   }
   const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a");
