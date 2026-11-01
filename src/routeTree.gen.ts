@@ -9,80 +9,49 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as VpsRouteImport } from './routes/vps'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as PlanFinderRouteImport } from './routes/plan-finder'
-import { Route as HostingRouteImport } from './routes/hosting'
-import { Route as DnsGuideRouteImport } from './routes/dns-guide'
-import { Route as ContactRouteImport } from './routes/contact'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AboutRouteImport } from './routes/about'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as VerifyOrderIdRouteImport } from './routes/verify.$orderId'
-import { Route as CheckoutPlanIdRouteImport } from './routes/checkout.$planId'
-import { Route as ApiChatRouteImport } from './routes/api/chat'
-import { Route as AuthenticatedWaTemplatesRouteImport } from './routes/_authenticated/wa-templates'
-import { Route as AuthenticatedServicesRouteImport } from './routes/_authenticated/services'
-import { Route as AuthenticatedPlanRulesRouteImport } from './routes/_authenticated/plan-rules'
-import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticated/insights'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DnsGuideRouteImport } from './routes/dns-guide'
+import { Route as HostingRouteImport } from './routes/hosting'
+import { Route as PlanFinderRouteImport } from './routes/plan-finder'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as VpsRouteImport } from './routes/vps'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticated/insights'
+import { Route as AuthenticatedPlanRulesRouteImport } from './routes/_authenticated/plan-rules'
+import { Route as AuthenticatedServicesRouteImport } from './routes/_authenticated/services'
+import { Route as AuthenticatedWaTemplatesRouteImport } from './routes/_authenticated/wa-templates'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as CheckoutPlanIdRouteImport } from './routes/checkout.$planId'
+import { Route as VerifyOrderIdRouteImport } from './routes/verify.$orderId'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
-import { Route as ApiPublicRenewalRemindersRouteImport } from './routes/api/public/renewal-reminders'
-import { Route as ApiPublicHyperpayWebhookRouteImport } from './routes/api/public/hyperpay-webhook'
-import { Route as AuthenticatedServicesOrderIdRouteImport } from './routes/_authenticated/services.$orderId'
-import { Route as AuthenticatedPayOrderIdRouteImport } from './routes/_authenticated/pay.$orderId'
-import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
-import { Route as AuthenticatedAdminWhmRouteImport } from './routes/_authenticated/admin.whm'
-import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
-import { Route as AuthenticatedAdminPromosRouteImport } from './routes/_authenticated/admin.promos'
-import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
+import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
+import { Route as AuthenticatedAdminPromosRouteImport } from './routes/_authenticated/admin.promos'
+import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
+import { Route as AuthenticatedAdminWhmRouteImport } from './routes/_authenticated/admin.whm'
+import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
+import { Route as AuthenticatedPayOrderIdRouteImport } from './routes/_authenticated/pay.$orderId'
+import { Route as AuthenticatedServicesOrderIdRouteImport } from './routes/_authenticated/services.$orderId'
+import { Route as ApiPublicHyperpayWebhookRouteImport } from './routes/api/public/hyperpay-webhook'
+import { Route as ApiPublicRenewalRemindersRouteImport } from './routes/api/public/renewal-reminders'
 import { Route as AuthenticatedAdminCustomersIndexRouteImport } from './routes/_authenticated/admin.customers.index'
-import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
-import { Route as ApiPublicVerifyOrderIdRouteImport } from './routes/api/public/verify.$orderId'
-import { Route as AuthenticatedOrdersOrderIdReceiptRouteImport } from './routes/_authenticated/orders.$orderId.receipt'
 import { Route as AuthenticatedAdminCustomersUserIdRouteImport } from './routes/_authenticated/admin.customers.$userId'
+import { Route as AuthenticatedOrdersOrderIdReceiptRouteImport } from './routes/_authenticated/orders.$orderId.receipt'
+import { Route as ApiPublicVerifyOrderIdRouteImport } from './routes/api/public/verify.$orderId'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
-const VpsRoute = VpsRouteImport.update({
-  id: '/vps',
-  path: '/vps',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PlanFinderRoute = PlanFinderRouteImport.update({
-  id: '/plan-finder',
-  path: '/plan-finder',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HostingRoute = HostingRouteImport.update({
-  id: '/hosting',
-  path: '/hosting',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DnsGuideRoute = DnsGuideRouteImport.update({
-  id: '/dns-guide',
-  path: '/dns-guide',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContactRoute = ContactRouteImport.update({
-  id: '/contact',
-  path: '/contact',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutRoute = AboutRouteImport.update({
@@ -90,44 +59,49 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
-const VerifyOrderIdRoute = VerifyOrderIdRouteImport.update({
-  id: '/verify/$orderId',
-  path: '/verify/$orderId',
+const DnsGuideRoute = DnsGuideRouteImport.update({
+  id: '/dns-guide',
+  path: '/dns-guide',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CheckoutPlanIdRoute = CheckoutPlanIdRouteImport.update({
-  id: '/checkout/$planId',
-  path: '/checkout/$planId',
+const HostingRoute = HostingRouteImport.update({
+  id: '/hosting',
+  path: '/hosting',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiChatRoute = ApiChatRouteImport.update({
-  id: '/api/chat',
-  path: '/api/chat',
+const PlanFinderRoute = PlanFinderRouteImport.update({
+  id: '/plan-finder',
+  path: '/plan-finder',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedWaTemplatesRoute =
-  AuthenticatedWaTemplatesRouteImport.update({
-    id: '/wa-templates',
-    path: '/wa-templates',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedServicesRoute = AuthenticatedServicesRouteImport.update({
-  id: '/services',
-  path: '/services',
-  getParentRoute: () => AuthenticatedRouteRoute,
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedPlanRulesRoute = AuthenticatedPlanRulesRouteImport.update({
-  id: '/plan-rules',
-  path: '/plan-rules',
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VpsRoute = VpsRouteImport.update({
+  id: '/vps',
+  path: '/vps',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedInsightsRoute = AuthenticatedInsightsRouteImport.update({
@@ -135,37 +109,67 @@ const AuthenticatedInsightsRoute = AuthenticatedInsightsRouteImport.update({
   path: '/insights',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
+const AuthenticatedPlanRulesRoute = AuthenticatedPlanRulesRouteImport.update({
+  id: '/plan-rules',
+  path: '/plan-rules',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedServicesRoute = AuthenticatedServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedWaTemplatesRoute =
+  AuthenticatedWaTemplatesRouteImport.update({
+    id: '/wa-templates',
+    path: '/wa-templates',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutPlanIdRoute = CheckoutPlanIdRouteImport.update({
+  id: '/checkout/$planId',
+  path: '/checkout/$planId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyOrderIdRoute = VerifyOrderIdRouteImport.update({
+  id: '/verify/$orderId',
+  path: '/verify/$orderId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ApiPublicRenewalRemindersRoute =
-  ApiPublicRenewalRemindersRouteImport.update({
-    id: '/api/public/renewal-reminders',
-    path: '/api/public/renewal-reminders',
-    getParentRoute: () => rootRouteImport,
+const AuthenticatedAdminAuditRoute = AuthenticatedAdminAuditRouteImport.update({
+  id: '/admin/audit',
+  path: '/admin/audit',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
+  id: '/admin/plans',
+  path: '/admin/plans',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminPromosRoute =
+  AuthenticatedAdminPromosRouteImport.update({
+    id: '/admin/promos',
+    path: '/admin/promos',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const ApiPublicHyperpayWebhookRoute =
-  ApiPublicHyperpayWebhookRouteImport.update({
-    id: '/api/public/hyperpay-webhook',
-    path: '/api/public/hyperpay-webhook',
-    getParentRoute: () => rootRouteImport,
+const AuthenticatedAdminSettingsRoute =
+  AuthenticatedAdminSettingsRouteImport.update({
+    id: '/admin/settings',
+    path: '/admin/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedServicesOrderIdRoute =
-  AuthenticatedServicesOrderIdRouteImport.update({
-    id: '/$orderId',
-    path: '/$orderId',
-    getParentRoute: () => AuthenticatedServicesRoute,
-  } as any)
-const AuthenticatedPayOrderIdRoute = AuthenticatedPayOrderIdRouteImport.update({
-  id: '/pay/$orderId',
-  path: '/pay/$orderId',
+const AuthenticatedAdminWhmRoute = AuthenticatedAdminWhmRouteImport.update({
+  id: '/admin/whm',
+  path: '/admin/whm',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedOrdersOrderIdRoute =
@@ -174,61 +178,57 @@ const AuthenticatedOrdersOrderIdRoute =
     path: '/orders/$orderId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedAdminWhmRoute = AuthenticatedAdminWhmRouteImport.update({
-  id: '/admin/whm',
-  path: '/admin/whm',
+const AuthenticatedPayOrderIdRoute = AuthenticatedPayOrderIdRouteImport.update({
+  id: '/pay/$orderId',
+  path: '/pay/$orderId',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAdminSettingsRoute =
-  AuthenticatedAdminSettingsRouteImport.update({
-    id: '/admin/settings',
-    path: '/admin/settings',
-    getParentRoute: () => AuthenticatedRouteRoute,
+const AuthenticatedServicesOrderIdRoute =
+  AuthenticatedServicesOrderIdRouteImport.update({
+    id: '/$orderId',
+    path: '/$orderId',
+    getParentRoute: () => AuthenticatedServicesRoute,
   } as any)
-const AuthenticatedAdminPromosRoute =
-  AuthenticatedAdminPromosRouteImport.update({
-    id: '/admin/promos',
-    path: '/admin/promos',
-    getParentRoute: () => AuthenticatedRouteRoute,
+const ApiPublicHyperpayWebhookRoute =
+  ApiPublicHyperpayWebhookRouteImport.update({
+    id: '/api/public/hyperpay-webhook',
+    path: '/api/public/hyperpay-webhook',
+    getParentRoute: () => rootRouteImport,
   } as any)
-const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
-  id: '/admin/plans',
-  path: '/admin/plans',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAdminAuditRoute = AuthenticatedAdminAuditRouteImport.update({
-  id: '/admin/audit',
-  path: '/admin/audit',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+const ApiPublicRenewalRemindersRoute =
+  ApiPublicRenewalRemindersRouteImport.update({
+    id: '/api/public/renewal-reminders',
+    path: '/api/public/renewal-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedAdminCustomersIndexRoute =
   AuthenticatedAdminCustomersIndexRouteImport.update({
     id: '/admin/customers/',
     path: '/admin/customers/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const LovableEmailTransactionalPreviewRoute =
-  LovableEmailTransactionalPreviewRouteImport.update({
-    id: '/lovable/email/transactional/preview',
-    path: '/lovable/email/transactional/preview',
-    getParentRoute: () => rootRouteImport,
+const AuthenticatedAdminCustomersUserIdRoute =
+  AuthenticatedAdminCustomersUserIdRouteImport.update({
+    id: '/admin/customers/$userId',
+    path: '/admin/customers/$userId',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const ApiPublicVerifyOrderIdRoute = ApiPublicVerifyOrderIdRouteImport.update({
-  id: '/api/public/verify/$orderId',
-  path: '/api/public/verify/$orderId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedOrdersOrderIdReceiptRoute =
   AuthenticatedOrdersOrderIdReceiptRouteImport.update({
     id: '/receipt',
     path: '/receipt',
     getParentRoute: () => AuthenticatedOrdersOrderIdRoute,
   } as any)
-const AuthenticatedAdminCustomersUserIdRoute =
-  AuthenticatedAdminCustomersUserIdRouteImport.update({
-    id: '/admin/customers/$userId',
-    path: '/admin/customers/$userId',
-    getParentRoute: () => AuthenticatedRouteRoute,
+const ApiPublicVerifyOrderIdRoute = ApiPublicVerifyOrderIdRouteImport.update({
+  id: '/api/public/verify/$orderId',
+  path: '/api/public/verify/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -476,67 +476,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/vps': {
-      id: '/vps'
-      path: '/vps'
-      fullPath: '/vps'
-      preLoaderRoute: typeof VpsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/plan-finder': {
-      id: '/plan-finder'
-      path: '/plan-finder'
-      fullPath: '/plan-finder'
-      preLoaderRoute: typeof PlanFinderRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hosting': {
-      id: '/hosting'
-      path: '/hosting'
-      fullPath: '/hosting'
-      preLoaderRoute: typeof HostingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dns-guide': {
-      id: '/dns-guide'
-      path: '/dns-guide'
-      fullPath: '/dns-guide'
-      preLoaderRoute: typeof DnsGuideRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/contact': {
-      id: '/contact'
-      path: '/contact'
-      fullPath: '/contact'
-      preLoaderRoute: typeof ContactRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -546,53 +490,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/verify/$orderId': {
-      id: '/verify/$orderId'
-      path: '/verify/$orderId'
-      fullPath: '/verify/$orderId'
-      preLoaderRoute: typeof VerifyOrderIdRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/checkout/$planId': {
-      id: '/checkout/$planId'
-      path: '/checkout/$planId'
-      fullPath: '/checkout/$planId'
-      preLoaderRoute: typeof CheckoutPlanIdRouteImport
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/chat': {
-      id: '/api/chat'
-      path: '/api/chat'
-      fullPath: '/api/chat'
-      preLoaderRoute: typeof ApiChatRouteImport
+    '/dns-guide': {
+      id: '/dns-guide'
+      path: '/dns-guide'
+      fullPath: '/dns-guide'
+      preLoaderRoute: typeof DnsGuideRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/wa-templates': {
-      id: '/_authenticated/wa-templates'
-      path: '/wa-templates'
-      fullPath: '/wa-templates'
-      preLoaderRoute: typeof AuthenticatedWaTemplatesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/hosting': {
+      id: '/hosting'
+      path: '/hosting'
+      fullPath: '/hosting'
+      preLoaderRoute: typeof HostingRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/services': {
-      id: '/_authenticated/services'
-      path: '/services'
-      fullPath: '/services'
-      preLoaderRoute: typeof AuthenticatedServicesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/plan-finder': {
+      id: '/plan-finder'
+      path: '/plan-finder'
+      fullPath: '/plan-finder'
+      preLoaderRoute: typeof PlanFinderRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/plan-rules': {
-      id: '/_authenticated/plan-rules'
-      path: '/plan-rules'
-      fullPath: '/plan-rules'
-      preLoaderRoute: typeof AuthenticatedPlanRulesRouteImport
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vps': {
+      id: '/vps'
+      path: '/vps'
+      fullPath: '/vps'
+      preLoaderRoute: typeof VpsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/insights': {
@@ -602,81 +567,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInsightsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/dashboard': {
-      id: '/_authenticated/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+    '/_authenticated/plan-rules': {
+      id: '/_authenticated/plan-rules'
+      path: '/plan-rules'
+      fullPath: '/plan-rules'
+      preLoaderRoute: typeof AuthenticatedPlanRulesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/services': {
+      id: '/_authenticated/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof AuthenticatedServicesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/wa-templates': {
+      id: '/_authenticated/wa-templates'
+      path: '/wa-templates'
+      fullPath: '/wa-templates'
+      preLoaderRoute: typeof AuthenticatedWaTemplatesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout/$planId': {
+      id: '/checkout/$planId'
+      path: '/checkout/$planId'
+      fullPath: '/checkout/$planId'
+      preLoaderRoute: typeof CheckoutPlanIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify/$orderId': {
+      id: '/verify/$orderId'
+      path: '/verify/$orderId'
+      fullPath: '/verify/$orderId'
+      preLoaderRoute: typeof VerifyOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
       id: '/_authenticated/admin/'
       path: '/admin'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/api/public/renewal-reminders': {
-      id: '/api/public/renewal-reminders'
-      path: '/api/public/renewal-reminders'
-      fullPath: '/api/public/renewal-reminders'
-      preLoaderRoute: typeof ApiPublicRenewalRemindersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hyperpay-webhook': {
-      id: '/api/public/hyperpay-webhook'
-      path: '/api/public/hyperpay-webhook'
-      fullPath: '/api/public/hyperpay-webhook'
-      preLoaderRoute: typeof ApiPublicHyperpayWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/services/$orderId': {
-      id: '/_authenticated/services/$orderId'
-      path: '/$orderId'
-      fullPath: '/services/$orderId'
-      preLoaderRoute: typeof AuthenticatedServicesOrderIdRouteImport
-      parentRoute: typeof AuthenticatedServicesRoute
-    }
-    '/_authenticated/pay/$orderId': {
-      id: '/_authenticated/pay/$orderId'
-      path: '/pay/$orderId'
-      fullPath: '/pay/$orderId'
-      preLoaderRoute: typeof AuthenticatedPayOrderIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/orders/$orderId': {
-      id: '/_authenticated/orders/$orderId'
-      path: '/orders/$orderId'
-      fullPath: '/orders/$orderId'
-      preLoaderRoute: typeof AuthenticatedOrdersOrderIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/admin/whm': {
-      id: '/_authenticated/admin/whm'
-      path: '/admin/whm'
-      fullPath: '/admin/whm'
-      preLoaderRoute: typeof AuthenticatedAdminWhmRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/admin/settings': {
-      id: '/_authenticated/admin/settings'
-      path: '/admin/settings'
-      fullPath: '/admin/settings'
-      preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/admin/promos': {
-      id: '/_authenticated/admin/promos'
-      path: '/admin/promos'
-      fullPath: '/admin/promos'
-      preLoaderRoute: typeof AuthenticatedAdminPromosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/admin/plans': {
-      id: '/_authenticated/admin/plans'
-      path: '/admin/plans'
-      fullPath: '/admin/plans'
-      preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/audit': {
@@ -686,6 +623,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAuditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/plans': {
+      id: '/_authenticated/admin/plans'
+      path: '/admin/plans'
+      fullPath: '/admin/plans'
+      preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/promos': {
+      id: '/_authenticated/admin/promos'
+      path: '/admin/promos'
+      fullPath: '/admin/promos'
+      preLoaderRoute: typeof AuthenticatedAdminPromosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/settings': {
+      id: '/_authenticated/admin/settings'
+      path: '/admin/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/whm': {
+      id: '/_authenticated/admin/whm'
+      path: '/admin/whm'
+      fullPath: '/admin/whm'
+      preLoaderRoute: typeof AuthenticatedAdminWhmRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/orders/$orderId': {
+      id: '/_authenticated/orders/$orderId'
+      path: '/orders/$orderId'
+      fullPath: '/orders/$orderId'
+      preLoaderRoute: typeof AuthenticatedOrdersOrderIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pay/$orderId': {
+      id: '/_authenticated/pay/$orderId'
+      path: '/pay/$orderId'
+      fullPath: '/pay/$orderId'
+      preLoaderRoute: typeof AuthenticatedPayOrderIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/services/$orderId': {
+      id: '/_authenticated/services/$orderId'
+      path: '/$orderId'
+      fullPath: '/services/$orderId'
+      preLoaderRoute: typeof AuthenticatedServicesOrderIdRouteImport
+      parentRoute: typeof AuthenticatedServicesRoute
+    }
+    '/api/public/hyperpay-webhook': {
+      id: '/api/public/hyperpay-webhook'
+      path: '/api/public/hyperpay-webhook'
+      fullPath: '/api/public/hyperpay-webhook'
+      preLoaderRoute: typeof ApiPublicHyperpayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/renewal-reminders': {
+      id: '/api/public/renewal-reminders'
+      path: '/api/public/renewal-reminders'
+      fullPath: '/api/public/renewal-reminders'
+      preLoaderRoute: typeof ApiPublicRenewalRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/customers/': {
       id: '/_authenticated/admin/customers/'
       path: '/admin/customers'
@@ -693,19 +693,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCustomersIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/lovable/email/transactional/preview': {
-      id: '/lovable/email/transactional/preview'
-      path: '/lovable/email/transactional/preview'
-      fullPath: '/lovable/email/transactional/preview'
-      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/verify/$orderId': {
-      id: '/api/public/verify/$orderId'
-      path: '/api/public/verify/$orderId'
-      fullPath: '/api/public/verify/$orderId'
-      preLoaderRoute: typeof ApiPublicVerifyOrderIdRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/admin/customers/$userId': {
+      id: '/_authenticated/admin/customers/$userId'
+      path: '/admin/customers/$userId'
+      fullPath: '/admin/customers/$userId'
+      preLoaderRoute: typeof AuthenticatedAdminCustomersUserIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/orders/$orderId/receipt': {
       id: '/_authenticated/orders/$orderId/receipt'
@@ -714,12 +707,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrdersOrderIdReceiptRouteImport
       parentRoute: typeof AuthenticatedOrdersOrderIdRoute
     }
-    '/_authenticated/admin/customers/$userId': {
-      id: '/_authenticated/admin/customers/$userId'
-      path: '/admin/customers/$userId'
-      fullPath: '/admin/customers/$userId'
-      preLoaderRoute: typeof AuthenticatedAdminCustomersUserIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/api/public/verify/$orderId': {
+      id: '/api/public/verify/$orderId'
+      path: '/api/public/verify/$orderId'
+      fullPath: '/api/public/verify/$orderId'
+      preLoaderRoute: typeof ApiPublicVerifyOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
