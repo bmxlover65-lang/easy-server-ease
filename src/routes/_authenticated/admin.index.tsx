@@ -13,6 +13,7 @@ import {
   KeyRound, TrendingUp, Search, Package, Clock,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AdminBillBook } from "@/components/admin-billbook";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   head: () => ({ meta: [{ title: "Admin Console — HyperHost" }] }),
@@ -165,6 +166,8 @@ function AdminConsole() {
     users: users?.length ?? 0,
   };
   const revenue = (orders ?? []).filter((o) => o.status === "active").reduce((s, o) => s + (o.amount_inr ?? 0), 0);
+  const nowKey = new Date().toISOString().slice(0, 7);
+  const monthRevenue = (orders ?? []).filter((o) => o.status === "active" && (o.activated_at ?? o.created_at).slice(0, 7) === nowKey).reduce((s, o) => s + (o.amount_inr ?? 0), 0);
 
   return (
     <AdminShell
@@ -185,11 +188,13 @@ function AdminConsole() {
       }
     >
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi icon={<TrendingUp className="size-4" />} label="Lifetime revenue" value={inr(revenue)} sub={`${counts.active} active services`} accent="green" />
+        <Kpi icon={<TrendingUp className="size-4" />} label="This month revenue" value={inr(monthRevenue)} sub={`Lifetime ${inr(revenue)} · ${counts.active} active`} accent="green" />
         <Kpi icon={<UsersIcon className="size-4" />} label="Customers" value={String(counts.users)} sub={`${counts.all} orders placed`} accent="violet" />
         <Kpi icon={<Clock className="size-4" />} label="Awaiting action" value={String(counts.review + counts.pending)} sub={`${counts.review} to verify · ${counts.pending} unpaid`} accent="amber" />
         <Kpi icon={<Package className="size-4" />} label="Avg. order value" value={inr(counts.active ? Math.round(revenue / counts.active) : 0)} sub="across active services" accent="brand" />
       </div>
+
+      <AdminBillBook orders={orders ?? []} />
 
       <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div role="tablist" aria-label="Order buckets" className="flex flex-wrap gap-2">
