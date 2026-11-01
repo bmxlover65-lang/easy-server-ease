@@ -126,6 +126,45 @@ export type Database = {
         }
         Relationships: []
       }
+      ledger_entries: {
+        Row: {
+          amount_inr: number
+          category: string
+          created_at: string
+          created_by: string | null
+          entry_date: string
+          id: string
+          kind: string
+          note: string | null
+          party: string | null
+          payment_mode: string | null
+        }
+        Insert: {
+          amount_inr: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          entry_date?: string
+          id?: string
+          kind: string
+          note?: string | null
+          party?: string | null
+          payment_mode?: string | null
+        }
+        Update: {
+          amount_inr?: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          entry_date?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          party?: string | null
+          payment_mode?: string | null
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           activated_at: string | null
