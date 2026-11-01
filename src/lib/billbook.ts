@@ -27,7 +27,17 @@ export type BillLine = {
   net: number;
 };
 
-export type MonthBook = { key: string; label: string; lines: BillLine[]; total: number; gateway: number; net: number };
+export type LedgerEntry = {
+  id: string; kind: "income" | "expense"; entry_date: string; amount_inr: number;
+  category: string; party: string | null; payment_mode: string | null; note: string | null;
+};
+
+export type ExpenseLine = { id: string; date: string; category: string; party: string; amount: number; note: string };
+
+export type MonthBook = {
+  key: string; label: string; lines: BillLine[]; expenses: ExpenseLine[];
+  total: number; gateway: number; net: number; expenseTotal: number; profit: number;
+};
 
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 const monthLabel = (k: string) => {
@@ -36,8 +46,9 @@ const monthLabel = (k: string) => {
 };
 
 /** Groups paid (active) orders into monthly bill books, newest month first. */
-export function buildMonthlyBooks(orders: BillOrder[]): MonthBook[] {
+export function buildMonthlyBooks(orders: BillOrder[], ledger: LedgerEntry[] = []): MonthBook[] {
   const map = new Map<string, BillLine[]>();
+  const expMap = new Map<string, ExpenseLine[]>();
   const paid = orders.filter((o) => o.status === "active").sort((a, b) =>
     (a.activated_at ?? a.created_at).localeCompare(b.activated_at ?? b.created_at));
   const seq = new Map<string, number>();
@@ -60,12 +71,39 @@ export function buildMonthlyBooks(orders: BillOrder[]): MonthBook[] {
     };
     map.set(k, [...(map.get(k) ?? []), line]);
   }
-  return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([key, lines]) => ({
-    key, label: monthLabel(key), lines,
-    total: lines.reduce((s, l) => s + l.total, 0),
-    gateway: lines.reduce((s, l) => s + l.gateway, 0),
-    net: lines.reduce((s, l) => s + l.net, 0),
-  }));
+  // Offline (cash / direct UPI) income entered by admin counts as real bills too.
+  const offline = ledger.filter((e) => e.kind === "income").sort((a, b) => a.entry_date.localeCompare(b.entry_date));
+  for (const e of offline) {
+    const k = e.entry_date.slice(0, 7);
+    const n = (seq.get(k) ?? 0) + 1;
+    seq.set(k, n);
+    const total = Number(e.amount_inr);
+    const [y, m, dd] = e.entry_date.split("-");
+    map.set(k, [...(map.get(k) ?? []), {
+      invoiceNo: `HH/${k.replace("-", "")}/${String(n).padStart(3, "0")}`,
+      date: `${Number(dd)}/${Number(m)}/${y}`,
+      customer: e.party || "Offline customer",
+      email: "",
+      plan: `${e.category}${e.payment_mode ? ` (${e.payment_mode})` : ""}`,
+      total, gateway: 0, net: total,
+    }]);
+  }
+  for (const e of ledger.filter((x) => x.kind === "expense")) {
+    const k = e.entry_date.slice(0, 7);
+    expMap.set(k, [...(expMap.get(k) ?? []), { id: e.id, date: e.entry_date, category: e.category, party: e.party ?? "", amount: Number(e.amount_inr), note: e.note ?? "" }]);
+    if (!map.has(k)) map.set(k, []);
+  }
+  return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([key, lines]) => {
+    const expenses = expMap.get(key) ?? [];
+    const net = lines.reduce((s, l) => s + l.net, 0);
+    const expenseTotal = expenses.reduce((s, x) => s + x.amount, 0);
+    return {
+      key, label: monthLabel(key), lines, expenses,
+      total: lines.reduce((s, l) => s + l.total, 0),
+      gateway: lines.reduce((s, l) => s + l.gateway, 0),
+      net, expenseTotal, profit: net - expenseTotal,
+    };
+  });
 }
 
 export function downloadBookCsv(books: MonthBook[], name: string) {
@@ -73,6 +111,8 @@ export function downloadBookCsv(books: MonthBook[], name: string) {
   for (const m of books) {
     for (const l of m.lines) rows.push([m.label, l.invoiceNo, l.date, l.customer, l.email, l.plan, String(l.total), String(l.gateway), String(l.net)]);
     rows.push([m.label, "MONTH TOTAL", "", "", "", "", String(m.total), String(m.gateway), String(m.net)]);
+    for (const x of m.expenses) rows.push([m.label, "EXPENSE", x.date, x.party, "", `${x.category}${x.note ? ` - ${x.note}` : ""}`, String(-x.amount), "0", String(-x.amount)]);
+    if (m.expenses.length) rows.push([m.label, "MONTH PROFIT", "", "", "", "", "", "", String(m.profit)]);
   }
   const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a");
@@ -121,6 +161,24 @@ export function downloadBookPdf(books: MonthBook[], name: string) {
     doc.text(`Gateway fees: ${pdfInr(m.gateway)}`, 160, y);
     doc.text(`Revenue: ${pdfInr(m.total)}`, 330, y);
     doc.text(`Net: ${pdfInr(m.net)}`, 470, y);
+    if (m.expenses.length) {
+      y += 30;
+      if (y > H - 120) { doc.addPage(); header(); y = 90; }
+      doc.setFontSize(11); doc.text("Business expenses", 40, y); y += 18;
+      doc.setFontSize(8.5);
+      ["Date", "Category", "Paid to", "Note", "Amount"].forEach((h, j) => doc.text(h, [40, 120, 230, 340, 500][j]!, y));
+      y += 6; doc.line(40, y, W - 40, y); y += 14;
+      doc.setFont("helvetica", "normal");
+      for (const x of m.expenses) {
+        if (y > H - 80) { doc.addPage(); header(); y = 90; }
+        doc.text(x.date, 40, y); doc.text(x.category.slice(0, 18), 120, y); doc.text(x.party.slice(0, 18), 230, y);
+        doc.text(x.note.slice(0, 26), 340, y); doc.text(String(x.amount), 500, y); y += 16;
+      }
+      doc.line(40, y - 8, W - 40, y - 8); y += 8;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+      doc.text(`Expenses: ${pdfInr(m.expenseTotal)}`, 40, y);
+      doc.text(`Profit (net - expenses): ${pdfInr(m.profit)}`, 300, y);
+    }
     doc.setFont("helvetica", "normal"); doc.setFontSize(8);
     doc.text("Amounts in INR. Generated from HyperHost admin records for income tax / accounting purposes.", 40, H - 30);
   });
@@ -129,14 +187,14 @@ export function downloadBookPdf(books: MonthBook[], name: string) {
     let y = 90;
     doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("Yearly summary", 40, y); y += 24;
     doc.setFontSize(9);
-    ["Month", "Invoices", "Revenue", "Gateway", "Net income"].forEach((h, j) => doc.text(h, [40, 200, 280, 360, 450][j]!, y));
+    ["Month", "Invoices", "Revenue", "Expenses", "Profit"].forEach((h, j) => doc.text(h, [40, 200, 280, 360, 450][j]!, y));
     y += 16; doc.setFont("helvetica", "normal");
     for (const m of books) {
       doc.text(m.label, 40, y); doc.text(String(m.lines.length), 200, y); doc.text(pdfInr(m.total), 280, y);
-      doc.text(pdfInr(m.gateway), 360, y); doc.text(pdfInr(m.net), 450, y); y += 16;
+      doc.text(pdfInr(m.expenseTotal), 360, y); doc.text(pdfInr(m.profit), 450, y); y += 16;
     }
     doc.setFont("helvetica", "bold");
-    doc.text(`Total revenue: ${pdfInr(books.reduce((s, m) => s + m.total, 0))}   Net: ${pdfInr(books.reduce((s, m) => s + m.net, 0))}`, 40, y + 10);
+    doc.text(`Total revenue: ${pdfInr(books.reduce((s, m) => s + m.total, 0))}   Expenses: ${pdfInr(books.reduce((s, m) => s + m.expenseTotal, 0))}   Profit: ${pdfInr(books.reduce((s, m) => s + m.profit, 0))}`, 40, y + 10);
   }
   doc.save(`${name}.pdf`);
 }
