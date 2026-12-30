@@ -150,35 +150,35 @@ function Dashboard() {
           backgroundImage: "linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)",
           backgroundSize: "40px 40px",
         }} />
-        <div className="relative w-full px-6 py-10 lg:px-10 xl:px-12">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
+        <div className="relative w-full px-4 py-6 sm:px-6 sm:py-10 lg:px-10 xl:px-12">
+          <div className="flex flex-wrap items-end justify-between gap-4 sm:gap-6">
+            <div className="min-w-0 max-sm:w-full">
               <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white/90 backdrop-blur">
                 <Sparkles className="size-3" /> Client Portal
               </div>
-              <h1 className="mt-3 font-display text-4xl font-normal text-white sm:text-5xl">
+              <h1 className="mt-3 font-display text-[1.75rem] leading-tight font-normal break-words text-white min-[400px]:text-4xl sm:text-5xl">
                 {greet}, <span className="italic">{displayName}</span>
               </h1>
               <p className="mt-2 max-w-xl text-sm text-white/70">
                 Manage your services, credentials, invoices and DNS from one console. Everything you deploy with HyperHost lives here.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
               <Link
                 to="/plan-finder"
-                className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-brand-dark shadow-lg transition-all hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 max-sm:min-h-11 max-sm:flex-1 max-sm:justify-center max-sm:whitespace-nowrap text-xs font-bold text-brand-dark shadow-lg transition-all hover:-translate-y-0.5"
               >
                 <Zap className="size-3.5" /> Find a plan
               </Link>
               <Link
                 to="/hosting"
-                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-4 py-2.5 text-xs font-bold text-white backdrop-blur transition-all hover:bg-white/15"
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-4 py-2.5 max-sm:min-h-11 max-sm:flex-1 max-sm:justify-center max-sm:whitespace-nowrap text-xs font-bold text-white backdrop-blur transition-all hover:bg-white/15"
               >
                 <Plus className="size-3.5" /> New order
               </Link>
               <button
                 onClick={signOut}
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/0 px-3 py-2.5 text-xs font-bold text-white/80 transition-all hover:bg-white/10"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/0 px-3 py-2.5 max-sm:min-h-11 max-sm:flex-1 max-sm:justify-center max-sm:whitespace-nowrap text-xs font-bold text-white/80 transition-all hover:bg-white/10"
               >
                 <LogOut className="size-3.5" /> Sign out
               </button>
@@ -186,7 +186,7 @@ function Dashboard() {
           </div>
 
           {/* STAT STRIP */}
-          <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:mt-8 lg:grid-cols-4">
             <HeroStat icon={<Server className="size-4" />} value={active.length} label="Active services" />
             <HeroStat icon={<Globe2 className="size-4" />} value={domains.size} label="Domains" />
             <HeroStat icon={<Receipt className="size-4" />} value={unpaid.length + review.length} label="Unpaid invoices" flash={unpaid.length + review.length > 0} />
@@ -195,18 +195,18 @@ function Dashboard() {
         </div>
       </div>
 
-      <section className="w-full px-6 py-8 lg:px-10 xl:px-12">
-        <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+      <section className="w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-10 xl:px-12">
+        <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-[300px_1fr]">
           {/* SIDEBAR */}
-          <aside className="space-y-5">
-            <div className="rounded-2xl border border-hairline bg-white p-5 shadow-sm">
+          <aside className="min-w-0 space-y-5">
+            <div className="rounded-2xl border border-hairline bg-white p-4 shadow-sm sm:p-5">
               <div className="flex items-start gap-3">
-                <div className="grid size-12 place-items-center rounded-full bg-gradient-to-br from-brand to-brand-dark text-lg font-black text-white shadow-brand">
+                <div className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand to-brand-dark text-lg font-black text-white shadow-brand">
                   {(displayName?.[0] ?? "U").toUpperCase()}
                 </div>
-                <div className="min-w-0">
-                  <div className="truncate font-bold text-brand-dark">{displayName}</div>
-                  <div className="truncate text-xs text-ink-mute">{email}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-bold text-brand-dark max-md:break-words max-md:whitespace-normal">{displayName}</div>
+                  <div className="truncate text-xs text-ink-mute max-md:break-all max-md:whitespace-normal">{email}</div>
                   <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
                     <ShieldCheck className="size-2.5" /> Verified
                   </div>
@@ -239,7 +239,7 @@ function Dashboard() {
             />
 
 
-            <div className="overflow-hidden rounded-2xl border border-hairline bg-gradient-to-br from-emerald-500 to-emerald-600 p-5 text-white shadow-md">
+            <div className="overflow-hidden rounded-2xl border border-hairline bg-gradient-to-br from-emerald-500 to-emerald-600 p-4 text-white shadow-md sm:p-5">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/80">
                 <LifeBuoy className="size-3.5" /> Support
               </div>
@@ -248,7 +248,7 @@ function Dashboard() {
                 href="https://wa.me/919065210128"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-white/95 px-3 py-2.5 text-xs font-bold text-emerald-700 transition-all hover:bg-white"
+                className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-white/95 px-3 py-2.5 max-md:min-h-11 text-xs font-bold text-emerald-700 transition-all hover:bg-white"
               >
                 <MessageCircle className="size-3.5" /> Chat on WhatsApp
               </a>
@@ -256,7 +256,7 @@ function Dashboard() {
           </aside>
 
           {/* MAIN */}
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-5 sm:space-y-6">
             {/* Attention */}
             {(unpaid.length > 0 || review.length > 0) && (
               <div className="overflow-hidden rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-50 to-white shadow-sm">
@@ -270,29 +270,29 @@ function Dashboard() {
                 </div>
                 <div className="divide-y divide-amber-100">
                   {unpaid.map((o) => (
-                    <Link key={o.id} to="/pay/$orderId" params={{ orderId: o.id }} className="flex items-center justify-between px-5 py-3 text-sm hover:bg-amber-50/60">
-                      <div>
+                    <Link key={o.id} to="/pay/$orderId" params={{ orderId: o.id }} className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-amber-50/60 sm:px-5">
+                      <div className="min-w-0">
                         <span className="font-mono font-bold text-brand-dark">#{o.id.slice(0, 8).toUpperCase()}</span>
                         <span className="mx-2 text-ink-mute">·</span>
                         <span className="font-semibold text-ink">{getPlan(o.plan_id)?.name}</span>
                         <span className="mx-2 text-ink-mute">·</span>
                         <span className="text-amber-700">Payment pending</span>
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-amber-600">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-amber-600">
                         Pay now <ArrowUpRight className="size-3" />
                       </span>
                     </Link>
                   ))}
                   {review.map((o) => (
-                    <Link key={o.id} to="/orders/$orderId" params={{ orderId: o.id }} className="flex items-center justify-between px-5 py-3 text-sm hover:bg-blue-50/60">
-                      <div>
+                    <Link key={o.id} to="/orders/$orderId" params={{ orderId: o.id }} className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-blue-50/60 sm:px-5">
+                      <div className="min-w-0">
                         <span className="font-mono font-bold text-brand-dark">#{o.id.slice(0, 8).toUpperCase()}</span>
                         <span className="mx-2 text-ink-mute">·</span>
                         <span className="font-semibold text-ink">{getPlan(o.plan_id)?.name}</span>
                         <span className="mx-2 text-ink-mute">·</span>
                         <span className="text-blue-700">Under review</span>
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-blue-600">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-blue-600">
                         View <ArrowUpRight className="size-3" />
                       </span>
                     </Link>
@@ -304,7 +304,7 @@ function Dashboard() {
             {/* TOOLBAR: search + filter */}
             {orders && orders.length > 0 && (
               <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-hairline bg-white p-3 shadow-sm">
-                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-surface-muted px-3 py-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-surface-muted px-3 py-2 max-sm:basis-full">
                   <Search className="size-4 shrink-0 text-ink-mute" />
                   <input
                     value={query}
@@ -316,13 +316,13 @@ function Dashboard() {
                       }
                     }}
                     placeholder="Search or press Enter to jump — order ID, domain, plan, VPS…"
-                    className="input-base min-w-0 flex-1 bg-transparent text-sm"
+                    className="input-base min-w-0 flex-1 bg-transparent text-sm max-md:text-base"
                   />
                   {query.trim() && (
                     <span className="hidden shrink-0 rounded bg-brand/10 px-1.5 py-0.5 text-[9px] font-bold text-brand sm:inline">⏎ jump</span>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5 overflow-x-auto">
+                <div className="flex items-center gap-1.5 overflow-x-auto max-sm:w-full">
                   <Filter className="size-3.5 shrink-0 text-ink-mute" />
                   {([
                     { k: "all", l: "All" },
@@ -333,7 +333,7 @@ function Dashboard() {
                     <button
                       key={f.k}
                       onClick={() => setFilter(f.k)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-colors max-md:py-2 ${
                         filter === f.k
                           ? "bg-brand-dark text-white"
                           : "bg-surface-muted text-ink-soft hover:bg-brand/10 hover:text-brand"
@@ -344,7 +344,7 @@ function Dashboard() {
                   ))}
                   <button
                     onClick={() => setQuery((q) => q === "vps" ? "" : "vps")}
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${query === "vps" ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700 hover:bg-violet-100"}`}
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-colors max-md:py-2 ${query === "vps" ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700 hover:bg-violet-100"}`}
                     title="Filter VPS only"
                   >
                     <Cpu className="mr-0.5 inline size-3" /> VPS
@@ -355,16 +355,16 @@ function Dashboard() {
 
             {/* ACTIVE SERVICES */}
             <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
-              <div className="flex items-center justify-between border-b border-hairline bg-gradient-to-r from-surface-muted to-white px-5 py-4">
-                <div>
+              <div className="flex items-center justify-between gap-3 border-b border-hairline bg-gradient-to-r from-surface-muted to-white px-4 py-4 sm:px-5">
+                <div className="min-w-0">
                   <h2 className="text-sm font-bold uppercase tracking-widest text-brand-dark">Your Services</h2>
                   <p className="mt-0.5 text-xs text-ink-mute">All active hosting & VPS accounts</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <Link to="/services" className="hidden items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand sm:inline-flex">
                     <Server className="size-3" /> Client Panel
                   </Link>
-                  <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-brand">
+                  <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-1.5 max-md:min-h-10 max-md:px-4 text-xs font-bold text-white transition-all hover:bg-brand">
                     <Plus className="size-3" /> New
                   </Link>
                 </div>
@@ -386,7 +386,7 @@ function Dashboard() {
               )}
 
               {orders && active.length === 0 && (
-                <div className="p-12 text-center">
+                <div className="px-5 py-8 text-center sm:p-12">
                   <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-brand/5 text-brand">
                     <Server className="size-7" />
                   </div>
@@ -394,7 +394,7 @@ function Dashboard() {
                   <p className="mt-1 text-sm text-ink-mute">Deploy your first hosting or VPS plan in 60 seconds.</p>
                   <Link
                     to="/plan-finder"
-                    className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-5 py-2.5 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-brand hover:shadow-brand"
+                    className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-5 py-2.5 max-md:min-h-11 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-brand hover:shadow-brand"
                   >
                     <Zap className="size-3.5" /> Find your plan
                   </Link>
@@ -429,14 +429,14 @@ function Dashboard() {
                   const renew = period.end;
                   const expired = period.isExpired;
                   return (
-                    <div key={o.id} className="group px-5 py-4 transition-colors hover:bg-brand/[0.03]">
-                      <div className="flex flex-wrap items-center gap-4">
+                    <div key={o.id} className="group px-4 py-4 transition-colors hover:bg-brand/[0.03] sm:px-5">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                         <div className={`grid size-12 shrink-0 place-items-center rounded-xl text-white shadow-sm ${expired ? "bg-gradient-to-br from-zinc-400 to-zinc-500" : isVps ? "bg-gradient-to-br from-violet-500 to-purple-600" : "bg-gradient-to-br from-sky-500 to-blue-600"}`}>
                           {isVps ? <Cpu className="size-5" /> : <HardDrive className="size-5" />}
                         </div>
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-4rem)]">
                           <div className="flex flex-wrap items-center gap-2">
-                            <div className="truncate font-bold text-brand-dark">{plan?.name ?? o.plan_id}</div>
+                            <div className="min-w-0 truncate font-bold text-brand-dark">{plan?.name ?? o.plan_id}</div>
                             <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${isVps ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
                               {plan?.category}
                             </span>
@@ -455,16 +455,16 @@ function Dashboard() {
                               </span>
                             )}
                           </div>
-                          <div className="mt-1 truncate text-xs text-ink-mute">
+                          <div className="mt-1 truncate text-xs text-ink-mute max-sm:whitespace-normal max-sm:break-words">
                             {o.domain ? <span className="font-mono">{o.domain}</span> : "No domain set"} · Since {start.toLocaleDateString()} · {expired ? `Ended ${renew.toLocaleDateString()}` : `Renews ${renew.toLocaleDateString()}`}
                           </div>
                         </div>
 
-                        <div className="text-right">
+                        <div className="text-right max-sm:text-left">
                           <div className="font-mono text-sm font-bold text-brand-dark">{inr(o.amount_inr)}</div>
                           <div className="text-[10px] uppercase text-ink-mute">{o.billing?.cycle ?? "monthly"}</div>
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 max-sm:ml-auto">
                           {!expired && cred?.login_url && (
                             <a
                               href={cred.login_url}
@@ -495,12 +495,12 @@ function Dashboard() {
                           </span>
                         ))}
                         {!expired && cred?.server_ip && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-brand/5 px-2 py-1 font-mono text-[10px] font-bold text-brand">
+                          <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-brand/5 px-2 py-1 font-mono break-all text-[10px] font-bold text-brand">
                             <Globe2 className="size-3" aria-hidden="true" /> {cred.server_ip}
                           </span>
                         )}
                         {!expired && cred?.username && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-1 font-mono text-[10px] font-bold text-ink-soft">
+                          <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-surface-muted px-2 py-1 font-mono break-all text-[10px] font-bold text-ink-soft">
                             <ShieldCheck className="size-3" aria-hidden="true" /> {cred.username}
                           </span>
                         )}
@@ -654,16 +654,16 @@ function AccountSecurity() {
   }
 
   return (
-    <div className="rounded-2xl border border-hairline bg-white p-6 shadow-sm">
+    <div className="rounded-2xl border border-hairline bg-white p-4 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-brand">
             <ShieldCheck className="size-3.5" /> Account security
           </div>
           <h3 className="mt-1 text-lg font-extrabold text-brand-dark">Change your login password</h3>
           <p className="text-xs text-ink-mute">This is your HyperHost dashboard password — not your cPanel or VPS password.</p>
         </div>
-        <button onClick={() => setShow(!show)} className="rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand">
+        <button onClick={() => setShow(!show)} className="rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand max-md:min-h-11 max-md:px-3.5">
           {show ? "Hide characters" : "Show characters"}
         </button>
       </div>
@@ -672,12 +672,12 @@ function AccountSecurity() {
         <label className="block">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-ink-mute">New password</span>
           <input type={show ? "text" : "password"} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password"
-            className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm outline-none focus:border-brand" />
+            className="w-full min-w-0 rounded-lg border border-hairline bg-white px-3 py-2 text-sm outline-none focus:border-brand max-md:py-2.5 max-md:text-base" />
         </label>
         <label className="block">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-ink-mute">Confirm password</span>
           <input type={show ? "text" : "password"} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password"
-            className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm outline-none focus:border-brand" />
+            className="w-full min-w-0 rounded-lg border border-hairline bg-white px-3 py-2 text-sm outline-none focus:border-brand max-md:py-2.5 max-md:text-base" />
         </label>
       </div>
 
@@ -689,10 +689,10 @@ function AccountSecurity() {
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button onClick={save} disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white hover:bg-brand disabled:opacity-50">
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-4 py-2 text-sm font-bold text-white hover:bg-brand disabled:opacity-50 max-md:min-h-11 max-sm:w-full max-sm:justify-center">
           {busy ? "Saving…" : "Update password"}
         </button>
-        <span className="text-[11px] text-ink-mute">Forgot it instead? Sign out and use “Forgot password” on the sign-in page, or ask support to reset it for you.</span>
+        <span className="min-w-0 text-[11px] text-ink-mute max-sm:basis-full">Forgot it instead? Sign out and use “Forgot password” on the sign-in page, or ask support to reset it for you.</span>
       </div>
     </div>
   );
@@ -700,13 +700,13 @@ function AccountSecurity() {
 
 function HeroStat({ icon, value, label, flash, isText }: { icon: React.ReactNode; value: number | string; label: string; flash?: boolean; isText?: boolean }) {
   return (
-    <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur transition-all hover:bg-white/15">
+    <div className="min-w-0 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur transition-all hover:bg-white/15 sm:p-4">
       <div className="flex items-center justify-between">
         <div className="grid size-8 place-items-center rounded-lg bg-white/15 text-white">{icon}</div>
         {flash && <span className="size-2 animate-pulse rounded-full bg-amber-300" />}
       </div>
-      <div className={`mt-3 font-extrabold text-white ${isText ? "text-2xl" : "text-3xl"}`}>{value}</div>
-      <div className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/70">{label}</div>
+      <div className={`mt-3 font-extrabold break-words text-white ${isText ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl"}`}>{value}</div>
+      <div className="mt-1 text-[11px] font-semibold break-words uppercase tracking-wider text-white/70">{label}</div>
     </div>
   );
 }
@@ -729,20 +729,20 @@ function NavCard({ title, items }: { title: string; items: { icon: React.ReactNo
     emerald: "bg-emerald-100 text-emerald-700",
   };
   return (
-    <div className="rounded-2xl border border-hairline bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-hairline bg-white p-4 shadow-sm sm:p-5">
       <h3 className="text-xs font-bold uppercase tracking-widest text-ink-mute">{title}</h3>
       <div className="mt-3 space-y-1">
         {items.map((it) => (
           <Link
             key={it.to}
             to={it.to}
-            className="group flex items-center justify-between rounded-lg px-2 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-brand/5 hover:text-brand"
+            className="group flex items-center justify-between gap-3 rounded-lg px-2 py-2 max-md:min-h-11 text-sm font-semibold text-ink-soft transition-colors hover:bg-brand/5 hover:text-brand"
           >
-            <span className="flex items-center gap-2.5">
-              <span className={`grid size-7 place-items-center rounded-lg ${tintMap[it.tint] ?? "bg-surface-muted text-ink"}`}>{it.icon}</span>
-              {it.label}
+            <span className="flex min-w-0 items-center gap-2.5">
+              <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${tintMap[it.tint] ?? "bg-surface-muted text-ink"}`}>{it.icon}</span>
+              <span className="min-w-0 truncate">{it.label}</span>
             </span>
-            <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+            <ChevronRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
           </Link>
         ))}
       </div>

@@ -24,8 +24,8 @@ function useSessionEmail() {
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link to="/" className="group flex items-center gap-2.5">
-      <span className="relative grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand-dark to-brand shadow-brand transition-transform group-hover:-rotate-6">
+    <Link to="/" className="group flex shrink-0 items-center gap-2.5">
+      <span className="relative grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-dark to-brand shadow-brand transition-transform group-hover:-rotate-6">
         <svg viewBox="0 0 24 24" className="size-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
           <path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z" />
           <path d="M12 22 L12 12" opacity="0.6" />
@@ -53,15 +53,25 @@ export function SiteNav() {
   const { email, signedIn } = useSessionEmail();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (!open && !menu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setOpen(false); setMenu(false); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, menu]);
+
   async function signOut() {
     await supabase.auth.signOut();
     setMenu(false);
+    setOpen(false);
     navigate({ to: "/" });
   }
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-hairline bg-white/85 backdrop-blur-md">
-      <div className="container-page flex items-center justify-between py-3.5 sm:py-4">
+    <nav className={`sticky top-0 border-b border-hairline bg-white/85 backdrop-blur-md ${open ? "z-[70]" : "z-50"}`}>
+      <div className="container-page flex items-center justify-between gap-2 py-3.5 max-md:py-2.5 sm:py-4">
         <Logo />
         <div className="hidden items-center gap-7 md:flex">
           {NAV_LINKS.map((l) => (
@@ -74,7 +84,7 @@ export function SiteNav() {
             </Link>
           ))}
         </div>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <a
             href={WHATSAPP_HREF}
             target="_blank"
@@ -87,8 +97,10 @@ export function SiteNav() {
           {signedIn ? (
             <div className="relative">
               <button
-                onClick={() => setMenu((m) => !m)}
-                className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-2.5 py-1.5 pr-3 text-xs font-bold text-brand-dark shadow-sm transition-all hover:border-brand hover:text-brand sm:text-sm"
+                aria-label="Account menu"
+                aria-expanded={menu}
+                onClick={() => { setOpen(false); setMenu((m) => !m); }}
+                className="inline-flex items-center gap-2 max-md:min-h-11 rounded-full border border-hairline bg-white px-2.5 py-1.5 pr-3 text-xs font-bold text-brand-dark shadow-sm transition-all hover:border-brand hover:text-brand sm:text-sm"
               >
                 <span className="grid size-6 place-items-center rounded-full bg-brand text-[10px] font-black text-white">
                   {(email?.[0] ?? "U").toUpperCase()}
@@ -99,7 +111,7 @@ export function SiteNav() {
               {menu && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setMenu(false)} />
-                  <div className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-hairline bg-white shadow-xl">
+                  <div className="absolute right-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-hairline bg-white shadow-xl">
                     <div className="border-b border-hairline bg-surface-muted px-4 py-3">
                       <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-mute">
                         <UserIcon className="size-3" /> Signed in
@@ -109,13 +121,13 @@ export function SiteNav() {
                     <Link
                       to="/dashboard"
                       onClick={() => setMenu(false)}
-                      className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-ink hover:bg-brand/5 hover:text-brand"
+                      className="flex items-center gap-2 px-4 py-2.5 max-md:min-h-11 text-sm font-semibold text-ink hover:bg-brand/5 hover:text-brand"
                     >
                       <LayoutDashboard className="size-4" /> My Dashboard
                     </Link>
                     <button
                       onClick={signOut}
-                      className="flex w-full items-center gap-2 border-t border-hairline px-4 py-2.5 text-left text-sm font-semibold text-rose-600 hover:bg-rose-50"
+                      className="flex w-full items-center gap-2 border-t border-hairline px-4 py-2.5 max-md:min-h-11 text-left text-sm font-semibold text-rose-600 hover:bg-rose-50"
                     >
                       <LogOut className="size-4" /> Sign out
                     </button>
@@ -130,7 +142,7 @@ export function SiteNav() {
               </Link>
               <Link
                 to="/auth"
-                className="rounded-full bg-brand-dark px-4 py-2 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-brand hover:shadow-brand sm:px-5 sm:py-2.5 sm:text-sm"
+                className="max-md:inline-flex max-md:min-h-11 max-md:items-center rounded-full whitespace-nowrap bg-brand-dark px-4 py-2 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-brand hover:shadow-brand sm:px-5 sm:py-2.5 sm:text-sm"
               >
                 Get Started
               </Link>
@@ -138,17 +150,24 @@ export function SiteNav() {
           )}
 
           <button
-            aria-label="Toggle menu"
-            onClick={() => setOpen((o) => !o)}
-            className="grid size-9 shrink-0 place-items-center rounded-lg border border-hairline text-brand-dark transition-colors hover:border-brand hover:text-brand md:hidden"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => { setMenu(false); setOpen((o) => !o); }}
+            className="grid size-11 shrink-0 place-items-center rounded-lg border border-hairline text-brand-dark transition-colors hover:border-brand hover:text-brand md:hidden"
           >
-            {open ? <X className="size-4" /> : <Menu className="size-4" />}
+            {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>
       </div>
       {open && (
-        <div className="border-t border-hairline bg-white md:hidden">
-          <div className="container-page flex flex-col py-2">
+        <>
+        <div
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+          className="absolute inset-x-0 top-full h-dvh bg-brand-dark/40 md:hidden"
+        />
+        <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-hairline bg-white shadow-xl md:hidden">
+          <div className="container-page flex flex-col pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
             {NAV_LINKS.map((l) => (
               <Link
                 key={l.to}
@@ -186,6 +205,7 @@ export function SiteNav() {
             </div>
           </div>
         </div>
+        </>
       )}
     </nav>
   );
@@ -194,7 +214,7 @@ export function SiteNav() {
 export function SiteFooter() {
   return (
     <footer className="border-t border-hairline bg-white">
-      <div className="container-page py-10 text-sm text-ink-mute">
+      <div className="container-page py-10 text-sm text-ink-mute max-sm:pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
           <Logo />
           <a

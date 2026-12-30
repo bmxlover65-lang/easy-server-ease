@@ -111,7 +111,7 @@ export function HyperBot() {
   return (
     <>
       {open && (
-        <div className="fixed bottom-24 right-4 z-[62] flex h-[32rem] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-hairline bg-white shadow-2xl sm:right-24 sm:bottom-6">
+        <div className="fixed bottom-24 right-4 z-[62] flex h-[32rem] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden max-sm:right-3 max-sm:bottom-[calc(8rem+env(safe-area-inset-bottom))] max-sm:max-h-[calc(100dvh-9.5rem-env(safe-area-inset-bottom))] max-sm:max-w-[calc(100vw-1.5rem)] rounded-2xl border border-hairline bg-white shadow-2xl sm:right-24 sm:bottom-6">
           <div className="flex items-center justify-between gap-2 bg-gradient-to-br from-brand-dark to-brand px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
               <span className="relative grid size-9 place-items-center rounded-full bg-white/15">
@@ -215,7 +215,7 @@ export function HyperBot() {
       <button
         aria-label={open ? "Close HyperBot" : "Open HyperBot"}
         onClick={() => { const nxt = !open; setOpen(nxt); if (nxt) trackEvent("bot_open", "HyperBot opened"); }}
-        className="fixed bottom-4 right-[5.25rem] z-[61] grid size-14 place-items-center rounded-full bg-gradient-to-br from-brand-dark to-brand text-white shadow-[0_12px_30px_-8px_oklch(0.55_0.22_264/0.6)] transition-transform hover:scale-110 active:scale-95 sm:bottom-6 sm:right-24"
+        className="fixed bottom-4 right-[5.25rem] z-[61] grid size-14 max-sm:right-3 max-sm:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] max-sm:size-12 place-items-center rounded-full bg-gradient-to-br from-brand-dark to-brand text-white shadow-[0_12px_30px_-8px_oklch(0.55_0.22_264/0.6)] transition-transform hover:scale-110 active:scale-95 sm:bottom-6 sm:right-24"
       >
         {open ? <X className="size-6" /> : <Bot className="size-6" />}
         {!open && (
