@@ -713,7 +713,7 @@ function HeroStat({ icon, value, label, flash, isText }: { icon: React.ReactNode
 
 function SortBtn({ active, dir, onClick, children }: { active: boolean; dir: "asc" | "desc"; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={`inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase tracking-widest transition ${active ? "text-brand" : "hover:text-brand"}`}>
+    <button onClick={onClick} className={`inline-flex max-md:min-h-11 items-center gap-1 rounded px-1 py-0.5 uppercase tracking-widest transition ${active ? "text-brand" : "hover:text-brand"}`}>
       {children}
       {active ? (dir === "asc" ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />) : null}
     </button>

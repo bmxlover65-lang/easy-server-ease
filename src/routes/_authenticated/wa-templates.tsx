@@ -117,7 +117,7 @@ function WaTemplatesPage() {
             className="mt-2 w-full resize-none rounded-lg border border-hairline bg-surface-muted/40 px-3 py-2 text-sm text-ink outline-none focus:border-brand"
           />
           <div className="mt-2">
-            <a href={waLink(defaultMsg)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:underline">
+            <a href={waLink(defaultMsg)} target="_blank" rel="noreferrer" className="inline-flex max-md:min-h-11 items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:underline">
               <ExternalLink className="size-3" /> Preview WhatsApp link
             </a>
           </div>
@@ -152,7 +152,7 @@ function WaTemplatesPage() {
                   className="mt-2 w-full resize-none rounded-md border border-hairline bg-surface-muted/40 px-2.5 py-1.5 text-[13px] text-ink-soft outline-none focus:border-brand"
                 />
                 <div className="mt-1.5">
-                  <a href={waLink(t.msg)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:underline">
+                  <a href={waLink(t.msg)} target="_blank" rel="noreferrer" className="inline-flex max-md:min-h-11 items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:underline">
                     <ExternalLink className="size-3" /> Preview
                   </a>
                 </div>

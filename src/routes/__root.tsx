@@ -135,7 +135,8 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <div className="mobile-page-viewport"><Outlet /></div>
+      <div className="mobile-support-dock" aria-hidden="true" />
       <WhatsAppFab />
       <HyperBot />
       <Toaster />

@@ -66,7 +66,7 @@ export function WhatsAppFab() {
   return (
     <>
       {open && (
-        <div className="fixed bottom-24 right-4 z-[60] w-[19rem] max-w-[calc(100vw-2rem)] animate-[fade-in_0.2s_ease-out] overflow-hidden max-sm:right-3 max-sm:bottom-[calc(8rem+env(safe-area-inset-bottom))] max-sm:max-h-[calc(100dvh-9.5rem-env(safe-area-inset-bottom))] max-sm:max-w-[calc(100vw-1.5rem)] max-sm:overflow-y-auto rounded-2xl border border-hairline bg-white shadow-2xl sm:right-6">
+        <div className="support-popup fixed bottom-24 right-4 z-[60] w-[19rem] max-w-[calc(100vw-2rem)] animate-[fade-in_0.2s_ease-out] overflow-hidden rounded-2xl border border-hairline bg-white shadow-2xl sm:right-6">
           <div className="flex items-center justify-between gap-2 bg-[#075E54] px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
               <span className="grid size-9 place-items-center rounded-full bg-[#25D366]">
@@ -169,7 +169,7 @@ export function WhatsAppFab() {
       )}
 
       {/* Floating button */}
-      <div className="fixed bottom-4 right-4 z-[59] flex items-end gap-2 max-sm:right-3 max-sm:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:bottom-6 sm:right-6">
+      <div className="support-control support-whatsapp fixed bottom-4 right-4 z-[59] flex items-end gap-2 sm:bottom-6 sm:right-6">
         {nudge && !open && (
           <div className="hidden animate-[fade-in_0.3s_ease-out] items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-[11px] font-semibold text-brand-dark shadow-lg sm:inline-flex">
             <MessageCircle className="size-3.5 text-brand" /> Chat on WhatsApp

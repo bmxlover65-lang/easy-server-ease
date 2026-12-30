@@ -241,7 +241,7 @@ function OrderDetail() {
                     value={showPw ? cred.password : "••••••••••••••"}
                     raw={cred.password}
                     action={
-                      <button onClick={() => setShowPw((s) => !s)} className="rounded p-1 hover:bg-surface-muted">
+                      <button onClick={() => setShowPw((s) => !s)} aria-label={showPw ? "Hide password" : "Show password"} className="max-md:size-10 max-md:shrink-0 rounded p-1 hover:bg-surface-muted">
                         {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                       </button>
                     }
@@ -425,7 +425,7 @@ function DnsRow({ type, name, content, proxy }: { type: string; name: string; co
       <td className="px-3 py-2">
         <button
           onClick={() => { navigator.clipboard.writeText(content); setCopied(true); setTimeout(() => setCopied(false), 1200); }}
-          className="inline-flex items-center gap-1.5 rounded border border-hairline bg-white px-2 py-1 hover:border-brand"
+          className="inline-flex max-md:min-h-10 items-center gap-1.5 rounded border border-hairline bg-white px-2 py-1 hover:border-brand"
         >
           {content} {copied ? <Check className="size-3 text-green-600" /> : <Copy className="size-3 text-ink-mute" />}
         </button>

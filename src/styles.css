@@ -228,3 +228,46 @@
     font-size: 16px;
   }
 }
+
+/* Keep phone support controls in their own strip, outside the scrolling page.
+   Desktop continues to use the existing floating controls and window scroll. */
+@media (max-width: 767px) {
+  .mobile-page-viewport {
+    height: calc(100dvh - 4rem - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overflow-x: clip;
+    overscroll-behavior-y: contain;
+  }
+  .mobile-support-dock {
+    position: fixed;
+    inset: auto 0 0;
+    height: calc(4rem + env(safe-area-inset-bottom));
+    background: var(--card);
+    border-top: 1px solid var(--hairline);
+    z-index: 58;
+  }
+  body:has([aria-modal="true"], nav button[aria-label="Close menu"]) .mobile-page-viewport {
+    overflow-y: hidden;
+  }
+  body:has([aria-modal="true"], nav button[aria-label="Close menu"]) .mobile-support-dock,
+  body:has([aria-modal="true"], nav button[aria-label="Close menu"]) .support-control {
+    visibility: hidden;
+  }
+  .support-whatsapp { right: max(1rem, env(safe-area-inset-right)); bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+  .support-bot { right: calc(max(1rem, env(safe-area-inset-right)) + 4rem); bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+  .support-popup {
+    right: max(0.75rem, env(safe-area-inset-right));
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - 6rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+}
+
+/* RDP checkout: white summary, using the same stored amounts and actions. */
+.rdp-order-summary .text-white\/70,
+.rdp-order-summary .text-white\/80 { color: var(--ink-soft); }
+.rdp-order-summary .border-white\/10,
+.rdp-order-summary .border-white\/15 { border-color: var(--hairline); }
+.rdp-order-summary .bg-black\/10 { background: var(--surface-muted); }
+.rdp-order-summary button.bg-white\/95 { background: var(--brand); color: white; }

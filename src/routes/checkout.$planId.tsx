@@ -240,12 +240,16 @@ function CheckoutPage() {
       if (!validateBilling()) return setError("Please fix the highlighted fields.");
     }
     setStep((s) => Math.min(5, (s + 1)) as Step);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      document.querySelector(".mobile-page-viewport")?.scrollTo({ top: 0, behavior: "smooth" });
+    } else { window.scrollTo({ top: 0, behavior: "smooth" }); }
   }
   function back() {
     setError(null);
     setStep((s) => Math.max(1, (s - 1)) as Step);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      document.querySelector(".mobile-page-viewport")?.scrollTo({ top: 0, behavior: "smooth" });
+    } else { window.scrollTo({ top: 0, behavior: "smooth" }); }
   }
 
   async function placeOrder() {
@@ -307,10 +311,37 @@ function CheckoutPage() {
                   <span className="font-bold text-brand-dark">{plan.name}</span>
                 </div>
 
+                {isWindows && (
+                  <div className="mt-6 space-y-5 rounded-2xl border border-hairline bg-white p-5 sm:p-6">
+                    <div className="border-b border-hairline pb-4">
+                      <p className="text-sm font-bold text-brand">Windows VPS / RDP</p>
+                      <h2 className="mt-2 text-2xl font-extrabold text-brand-dark">{plan.name}</h2>
+                      <span className="mt-3 inline-flex rounded-full bg-brand px-4 py-2 text-xs font-bold text-white">Selected Plan</span>
+                    </div>
+                    <label className="block text-sm font-semibold text-ink-soft">
+                      Operating System
+                      <select value={vps.os} onChange={(e) => setVpsField("os", e.target.value)} className="mt-2 min-h-14 w-full min-w-0 rounded-xl border border-hairline bg-surface-muted/40 px-3 py-3 text-base font-bold text-brand-dark focus-visible:outline-2 focus-visible:outline-brand">
+                        {VPS_OS_OPTIONS.filter((o) => o.startsWith("Windows")).map((o) => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </label>
+                    <label className="block text-sm font-semibold text-ink-soft">
+                      Server Location
+                      <select value={vps.location} onChange={(e) => setVpsField("location", e.target.value)} className="mt-2 min-h-14 w-full min-w-0 rounded-xl border border-hairline bg-surface-muted/40 px-3 py-3 text-base font-bold text-brand-dark focus-visible:outline-2 focus-visible:outline-brand">
+                        {VPS_LOCATIONS.map((l) => <option key={l} value={l}>{l}</option>)}
+                      </select>
+                    </label>
+                    <label className="block text-sm font-semibold text-ink-soft">
+                      Choose your billing cycle
+                      <select value={cycle} onChange={(e) => setCycle(e.target.value as BillingCycle)} className="mt-2 min-h-14 w-full min-w-0 rounded-xl border border-hairline bg-surface-muted/40 px-3 py-3 text-base font-bold text-brand-dark focus-visible:outline-2 focus-visible:outline-brand">
+                        {(Object.keys(CYCLE_META) as BillingCycle[]).map((c) => <option key={c} value={c}>{CYCLE_META[c].label} — ₹{cycleTotal(monthly, c).toLocaleString("en-IN")}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                )}
                 <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
                     <label className="text-sm font-semibold text-ink">Hostname</label>
-                    <div className="mt-1.5 flex gap-2">
+                    <div className="mt-1.5 flex min-w-0 flex-col gap-2 min-[380px]:flex-row">
                       <input
                         value={vps.hostname}
                         onChange={(e) => setVpsField("hostname", e.target.value.replace(/\s+/g, "").toLowerCase())}
@@ -320,7 +351,7 @@ function CheckoutPage() {
                       <button
                         type="button"
                         onClick={() => setVpsField("hostname", suggestHostname())}
-                        className="shrink-0 rounded-lg border border-hairline px-3 text-xs font-bold text-ink-soft transition hover:border-brand hover:text-brand"
+                        className="min-h-11 shrink-0 rounded-lg border border-hairline px-3 text-xs font-bold text-ink-soft transition hover:border-brand hover:text-brand"
                       >
                         Generate
                       </button>
@@ -796,7 +827,7 @@ function CheckoutPage() {
 
           {/* Sticky order summary */}
           <aside className="lg:sticky lg:top-6 lg:self-start">
-            <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-brand-dark text-white shadow-xl">
+            <div className={`overflow-hidden rounded-2xl shadow-xl ${isWindows ? "rdp-order-summary border border-hairline bg-white text-brand-dark" : "bg-gradient-to-br from-brand to-brand-dark text-white"}`}>
               <div className="flex items-center gap-2 px-6 pt-6 text-lg font-bold">
                 <ShoppingCart className="size-5" /> Order Summary
               </div>
