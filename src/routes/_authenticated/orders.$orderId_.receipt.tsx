@@ -184,6 +184,17 @@ function ReceiptPreview() {
             </div>
           </section>
 
+          {b.rdpPricing && (
+            <section className="mt-6 space-y-2 rounded-xl border border-hairline p-4 text-xs">
+              <h2 className="font-bold text-brand-dark">RDP billing breakdown</h2>
+              {[
+                ["Location fee", b.rdpPricing.locationTotal], ["Setup fee (one-time)", b.rdpPricing.setupFee],
+                ["Term list-price adjustment", b.rdpPricing.termPriceAdjustment ?? 0],
+                [`Term discount (${b.rdpPricing.discountPercent}%)`, -b.rdpPricing.termDiscount],
+                ["Recurring total", b.rdpPricing.recurring],
+              ].map(([label, value]) => <div key={String(label)} className="flex justify-between gap-3"><span>{String(label)}</span><strong>{inr(Number(value))}</strong></div>)}
+            </section>
+          )}
           <section className="mt-8 border-t border-hairline pt-6">
             <div className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">Billing Address</div>
             <pre className="mt-2 whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-brand-dark">

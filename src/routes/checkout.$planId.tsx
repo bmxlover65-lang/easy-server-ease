@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { getAvailablePlan, isWindowsVps, isSsdVps } from "@/lib/plans";
+import { rdpPrice, RDP_LOCATIONS, RDP_OS_OPTIONS, RDP_TERMS } from "@/lib/rdp-pricing";
 import { validatePromo } from "@/lib/promo.functions";
 import { createOrder, CYCLE_META, cycleTotal, orderTotal, GST_INR, GATEWAY_FEE_INR, type BillingCycle } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -77,7 +78,7 @@ function CheckoutPage() {
   const [domainChecked, setDomainChecked] = useState(false);
 
   // VPS-only server configuration
-  const [vps, setVps] = useState<VpsConfig>(() => ({ ...DEFAULT_VPS_CONFIG, ...(plan && isWindowsVps(plan) ? { os: "Windows 2022" } : {}) }));
+  const [vps, setVps] = useState<VpsConfig>(() => ({ ...DEFAULT_VPS_CONFIG, ...(plan && isWindowsVps(plan) ? { os: "Windows Server 2022", location: "Europe" } : {}) }));
   const setVpsField = <K extends keyof VpsConfig>(k: K, v: VpsConfig[K]) => setVps((c) => ({ ...c, [k]: v }));
 
   // Step 2: billing cycle
@@ -182,10 +183,12 @@ function CheckoutPage() {
 
   const addonsMonthly = isVps ? vpsAddonsMonthly(vps) : 0;
   const addonLines = isVps ? vpsAddonLines(vps) : [];
-  const subtotal = cycleTotal(plan.priceInr + addonsMonthly, cycle);
-  const discount = promoApplied && promoInfo ? Math.min(promoInfo.discountInr, subtotal) : 0;
+  const rdpPricing = isWindows ? rdpPrice(plan.priceInr, addonsMonthly, vps.location, cycle) : null;
+  const cycleChoices = (Object.keys(CYCLE_META) as BillingCycle[]).filter(c => isWindows || (c !== "biennially" && c !== "triennially"));
+  const subtotal = rdpPricing?.subtotal ?? cycleTotal(plan.priceInr + addonsMonthly, cycle);
+  const discount = promoApplied && promoInfo ? Math.min(promoInfo.discountInr, rdpPricing ? rdpPricing.setupFee : subtotal) : 0;
   const total = orderTotal(subtotal, discount);
-  const monthly = plan.priceInr + addonsMonthly;
+  const monthly = rdpPricing?.monthly ?? (plan.priceInr + addonsMonthly);
 
   async function applyPromo() {
     const code = promoCode.trim();
@@ -321,19 +324,19 @@ function CheckoutPage() {
                     <label className="block text-sm font-semibold text-ink-soft">
                       Operating System
                       <select value={vps.os} onChange={(e) => setVpsField("os", e.target.value)} className="mt-2 min-h-14 w-full min-w-0 rounded-xl border border-hairline bg-surface-muted/40 px-3 py-3 text-base font-bold text-brand-dark focus-visible:outline-2 focus-visible:outline-brand">
-                        {VPS_OS_OPTIONS.filter((o) => o.startsWith("Windows")).map((o) => <option key={o} value={o}>{o}</option>)}
+                        {RDP_OS_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                       </select>
                     </label>
                     <label className="block text-sm font-semibold text-ink-soft">
                       Server Location
                       <select value={vps.location} onChange={(e) => setVpsField("location", e.target.value)} className="mt-2 min-h-14 w-full min-w-0 rounded-xl border border-hairline bg-surface-muted/40 px-3 py-3 text-base font-bold text-brand-dark focus-visible:outline-2 focus-visible:outline-brand">
-                        {VPS_LOCATIONS.map((l) => <option key={l} value={l}>{l}</option>)}
+                        {(isWindows ? RDP_LOCATIONS : VPS_LOCATIONS).map((l) => <option key={l} value={l}>{l}{isWindows ? (l === "USA" ? " (+₹500/month)" : " (Free)") : ""}</option>)}
                       </select>
                     </label>
                     <label className="block text-sm font-semibold text-ink-soft">
                       Choose your billing cycle
                       <select value={cycle} onChange={(e) => setCycle(e.target.value as BillingCycle)} className="mt-2 min-h-14 w-full min-w-0 rounded-xl border border-hairline bg-surface-muted/40 px-3 py-3 text-base font-bold text-brand-dark focus-visible:outline-2 focus-visible:outline-brand">
-                        {(Object.keys(CYCLE_META) as BillingCycle[]).map((c) => <option key={c} value={c}>{CYCLE_META[c].label} — ₹{cycleTotal(monthly, c).toLocaleString("en-IN")}</option>)}
+                        {cycleChoices.map((c) => <option key={c} value={c}>{CYCLE_META[c].months} Months — {RDP_TERMS[c].setup ? `₹${RDP_TERMS[c].setup} setup` : "No setup fee"}{RDP_TERMS[c].discount ? ` — ${RDP_TERMS[c].discount}% discount` : ""}</option>)}
                       </select>
                     </label>
                   </div>
@@ -450,7 +453,7 @@ function CheckoutPage() {
                           onChange={(e) => setVpsField("location", e.target.value)}
                           className="mt-1.5 w-full rounded-lg border border-hairline bg-white px-3 py-2.5 text-sm outline-none focus:border-brand"
                         >
-                          {VPS_LOCATIONS.map((l) => <option key={l} value={l}>{l}</option>)}
+                          {(isWindows ? RDP_LOCATIONS : VPS_LOCATIONS).map((l) => <option key={l} value={l}>{l}{isWindows ? (l === "USA" ? " (+₹500/month)" : " (Free)") : ""}</option>)}
                         </select>
                       </div>
                       <div>
@@ -460,7 +463,7 @@ function CheckoutPage() {
                           onChange={(e) => setVpsField("os", e.target.value)}
                           className="mt-1.5 w-full rounded-lg border border-hairline bg-white px-3 py-2.5 text-sm outline-none focus:border-brand"
                         >
-                          {(isWindows ? VPS_OS_OPTIONS.filter((o) => o.startsWith("Windows")) : VPS_OS_OPTIONS).map((o) => <option key={o} value={o}>{o}</option>)}
+                          {(isWindows ? RDP_OS_OPTIONS : VPS_OS_OPTIONS).map((o) => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                     </div>
@@ -545,9 +548,9 @@ function CheckoutPage() {
 
                 <h3 className="mt-8 text-lg font-bold text-brand-dark">Choose Billing Cycle</h3>
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {(Object.keys(CYCLE_META) as BillingCycle[]).map((c) => {
+                  {cycleChoices.map((c) => {
                     const meta = CYCLE_META[c];
-                    const t = cycleTotal(monthly, c);
+                    const t = isWindows ? rdpPrice(plan.priceInr, addonsMonthly, vps.location, c).subtotal : cycleTotal(monthly, c);
                     const active = cycle === c;
                     return (
                       <button
@@ -565,6 +568,7 @@ function CheckoutPage() {
                           <span className="font-bold text-ink">{meta.label}</span>
                         </div>
                         <div className="mt-2 text-lg font-extrabold text-brand-dark">₹{t.toLocaleString("en-IN")}.00 INR</div>
+                        {isWindows && <div className="mt-1 text-xs font-semibold text-brand">Setup ₹{RDP_TERMS[c].setup} · Term discount {RDP_TERMS[c].discount}%</div>}
                         <div className="mt-1 text-xs text-ink-mute">
                           ₹{monthly.toLocaleString("en-IN")}/mo × {meta.months} {meta.months === 1 ? "month" : "months"}
                         </div>
@@ -840,9 +844,17 @@ function CheckoutPage() {
                   </div>
                   <div className="whitespace-nowrap font-semibold">₹{subtotal.toLocaleString("en-IN")}.00 INR</div>
                 </div>
+                {rdpPricing && (
+                  <div className="space-y-2 border-t border-hairline pt-3">
+                    <div className="flex justify-between gap-3"><span>Location fee ({vps.location})</span><strong>₹{rdpPricing.locationTotal.toLocaleString("en-IN")}</strong></div>
+                    <div className="flex justify-between gap-3"><span>Setup fee (one-time)</span><strong>₹{rdpPricing.setupFee}</strong></div>
+                    {rdpPricing.termPriceAdjustment > 0 && <div className="flex justify-between gap-3"><span>Long-term list-price adjustment</span><strong>₹{rdpPricing.termPriceAdjustment.toLocaleString("en-IN")}</strong></div>}
+                    <div className="flex justify-between gap-3"><span>Term discount ({rdpPricing.discountPercent}%)</span><strong>−₹{rdpPricing.termDiscount.toLocaleString("en-IN")}</strong></div>
+                  </div>
+                )}
                 {addonLines.length > 0 && (
                   <div className="space-y-1 border-t border-white/10 pt-3 text-xs text-white/80">
-                    {addonLines.map((l) => (
+                    {addonLines.filter(l => !isWindows || !l.label.startsWith("Server Location:")).map((l) => (
                       <div key={l.label} className="flex items-start justify-between gap-3">
                         <span>» {l.label}</span>
                         <span className="whitespace-nowrap">₹{l.priceInr.toLocaleString("en-IN")}.00</span>
@@ -870,7 +882,7 @@ function CheckoutPage() {
                 <div className="text-xs uppercase tracking-wide text-white/70">Total Recurring</div>
                 <div className="mt-1 flex items-center justify-between text-sm">
                   <span>{CYCLE_META[cycle].label}</span>
-                  <span className="font-semibold">₹{total.toLocaleString("en-IN")}.00 INR</span>
+                  <span className="font-semibold">₹{(rdpPricing ? rdpPricing.recurring : total).toLocaleString("en-IN")}.00 INR</span>
                 </div>
               </div>
 

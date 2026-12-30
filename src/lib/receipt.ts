@@ -57,6 +57,13 @@ export function buildReceiptText(order: ReceiptOrder, cred: ReceiptCred): string
     `Amount: ${inr(order.amount_inr)} / ${b.cycle ?? "monthly"}`,
     b.payment?.txnRef && `Payment Ref: ${b.payment.txnRef} (${(b.payment.method ?? "").toUpperCase()})`,
     ``,
+    ...(b.rdpPricing ? [
+      `RDP location fee: ${inr(b.rdpPricing.locationTotal)}`,
+      `RDP setup (one-time): ${inr(b.rdpPricing.setupFee)}`,
+      `RDP term list-price adjustment: ${inr(b.rdpPricing.termPriceAdjustment ?? 0)}`,
+      `RDP term discount (${b.rdpPricing.discountPercent}%): -${inr(b.rdpPricing.termDiscount)}`,
+      `RDP recurring total: ${inr(b.rdpPricing.recurring)}`,
+    ] : []),
     `Billing Address:`,
     ...getAddressLines(b),
     ``,
@@ -240,6 +247,16 @@ export function renderReceiptPdf(order: ReceiptOrder, cred: ReceiptCred, meta: R
   }
   y += 10;
 
+  if (b.rdpPricing) {
+    const p = b.rdpPricing;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(51, 65, 85);
+    for (const line of [
+      `RDP location fee: ${pdfInr(p.locationTotal)} | Setup (one-time): ${pdfInr(p.setupFee)}`,
+      `Term list-price adjustment: ${pdfInr(p.termPriceAdjustment ?? 0)} | Discount ${p.discountPercent}%: -${pdfInr(p.termDiscount)}`,
+      `Recurring total: ${pdfInr(p.recurring)}`,
+    ]) { doc.text(line, L, y); y += 14; }
+    y += 8;
+  }
   // ── Service / server block ──
   if (cred?.server_ip || cred?.nameservers?.length) {
     doc.setDrawColor(226, 232, 240); doc.setLineWidth(0.8);

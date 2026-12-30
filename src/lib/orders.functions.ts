@@ -4,10 +4,12 @@ import { z } from "zod";
 import { PLANS, getAvailablePlan, isWindowsVps, validateWindowsVpsOs, hasWindowsVpsCredentials } from "./plans";
 import { vpsAddonsMonthly, vpsAddonLines, DEFAULT_VPS_CONFIG, type VpsConfig } from "./vps-config";
 
+import { rdpPrice, RDP_LOCATIONS, RDP_OS_OPTIONS } from "./rdp-pricing";
+
 import { assertCapability } from "@/lib/admin-roles";
 
 
-export type BillingCycle = "monthly" | "quarterly" | "semiannually" | "annually";
+export type BillingCycle = "monthly" | "quarterly" | "semiannually" | "annually" | "biennially" | "triennially";
 
 // No term discounts — every cycle is billed at the flat monthly rate.
 export const CYCLE_META: Record<BillingCycle, { label: string; months: number; discount: number }> = {
@@ -15,6 +17,8 @@ export const CYCLE_META: Record<BillingCycle, { label: string; months: number; d
   quarterly:    { label: "Quarterly",     months: 3,  discount: 0 },
   semiannually: { label: "Semi-Annually", months: 6,  discount: 0 },
   annually:     { label: "Annually",      months: 12, discount: 0 },
+  biennially:   { label: "24 Months", months: 24, discount: 0 },
+  triennially:  { label: "36 Months", months: 36, discount: 0 },
 };
 
 /** Flat statutory + processing charges applied once per order. */
@@ -35,7 +39,7 @@ export function orderTotal(subtotalInr: number, discountInr = 0) {
 
 const CreateOrderSchema = z.object({
   planId: z.string().min(1),
-  cycle: z.enum(["monthly", "quarterly", "semiannually", "annually"]),
+  cycle: z.enum(["monthly", "quarterly", "semiannually", "annually", "biennially", "triennially"]),
   domainChoice: z.enum(["register", "transfer", "existing"]),
   domain: z.string().min(3).max(200),
   promoCode: z.string().max(60).optional().or(z.literal("")),
@@ -105,7 +109,13 @@ export const createOrder = createServerFn({ method: "POST" })
     if (!validateWindowsVpsOs(plan, vpsConfig?.os)) throw new Error("Choose a Windows operating system for this RDP plan.");
     // Add-ons are priced server-side; the client total is never trusted.
     const addonsMonthly = vpsConfig ? vpsAddonsMonthly(vpsConfig) : 0;
-    const subtotalInr = cycleTotal(plan.priceInr + addonsMonthly, data.cycle);
+    const windows = isWindowsVps(plan);
+    if (!windows && (data.cycle === "biennially" || data.cycle === "triennially")) throw new Error("This billing cycle is only available for Windows RDP.");
+    if (windows && (!vpsConfig || !RDP_LOCATIONS.some(l => l === vpsConfig.location) || !RDP_OS_OPTIONS.some(o => o === vpsConfig.os))) {
+      throw new Error("Choose an available RDP location and Windows version.");
+    }
+    const rdpPricing = windows && vpsConfig ? rdpPrice(plan.priceInr, addonsMonthly, vpsConfig.location, data.cycle) : null;
+    const subtotalInr = rdpPricing?.subtotal ?? cycleTotal(plan.priceInr + addonsMonthly, data.cycle);
 
     // Promo codes are re-validated server-side — the client price is never trusted.
     let discountInr = 0;
@@ -121,7 +131,7 @@ export const createOrder = createServerFn({ method: "POST" })
       if (row) {
         const promo = row as unknown as import("./promo").PromoCode;
         if (!promoRejection(promo, { amountInr: subtotalInr, category: plan.category })) {
-          discountInr = promoDiscount(promo, subtotalInr);
+          discountInr = Math.min(promoDiscount(promo, subtotalInr), rdpPricing ? rdpPricing.setupFee : subtotalInr);
           promoCode = promo.code;
           await supabaseAdmin
             .from("promo_codes")
@@ -168,6 +178,7 @@ export const createOrder = createServerFn({ method: "POST" })
           subtotalInr,
           discountInr,
           addonsMonthlyInr: addonsMonthly,
+          ...(rdpPricing ? { rdpPricing } : {}),
           vpsConfig,
           vpsAddonLines: vpsConfig ? vpsAddonLines(vpsConfig) : null,
           gstInr: GST_INR,
