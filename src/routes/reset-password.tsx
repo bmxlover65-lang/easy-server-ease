@@ -88,7 +88,7 @@ function ResetPasswordPage() {
             </span>
             <span className="text-base font-extrabold tracking-tight">HyperHost</span>
           </Link>
-          <Link to="/auth" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-mute hover:text-ink">
+          <Link to="/auth" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-mute hover:text-ink max-md:min-h-11">
             <ArrowLeft className="size-4" /> Back to sign in
           </Link>
         </div>

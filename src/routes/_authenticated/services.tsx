@@ -123,7 +123,7 @@ function ClientPanel() {
       {/* Header */}
       <div className="border-b border-hairline bg-white">
         <div className="w-full px-4 py-5 sm:px-6 sm:py-6 lg:px-10 xl:px-12">
-          <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs font-semibold text-ink-mute hover:text-brand">
+          <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs font-semibold text-ink-mute hover:text-brand max-md:min-h-11">
             <ArrowLeft className="size-3.5" /> Back to dashboard
           </Link>
           <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
@@ -315,7 +315,7 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
       {/* Header card */}
       <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
         <div className={`h-1 w-full ${isVps ? "bg-gradient-to-r from-violet-500 to-purple-600" : "bg-gradient-to-r from-sky-500 to-blue-600"}`} />
-        <div className="grid gap-4 p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+        <div className="grid grid-cols-1 gap-4 p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
@@ -365,7 +365,7 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
         </div>
 
         {/* Spec strip */}
-        <div className="grid gap-0 border-t border-hairline sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-0 border-t border-hairline sm:grid-cols-4">
           <SpecCell icon={<Cpu className="size-3.5" />} label="vCPU / Websites" value={String(plan?.specs.vcpu ?? plan?.specs.websites ?? "—")} />
           <SpecCell icon={<Gauge className="size-3.5" />} label="RAM / Bandwidth" value={plan?.specs.ramGb ? `${plan.specs.ramGb} GB` : (plan?.specs.bandwidth ?? "—")} />
           <SpecCell icon={<HardDrive className="size-3.5" />} label="Storage" value={plan?.specs.storageGb ? `${plan.specs.storageGb} GB` : "—"} />
@@ -445,7 +445,7 @@ function ServiceDetail({ order, cred }: { order: Order; cred: Cred | null | unde
 
 
       {/* Quick actions — everything a customer normally needs after buying */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ActionTile
           to="/orders/$orderId/receipt"
           params={{ orderId: order.id }}
@@ -520,7 +520,7 @@ function FullDetails({ order, period }: { order: Order; period: ReturnType<typeo
 
   return (
     <div className="border-t border-hairline bg-surface-muted/30">
-      <div className="grid gap-5 p-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 p-6 lg:grid-cols-3">
         <DetailBlock title="Order" icon={<FileText className="size-3.5" />} rows={[
           ["Order ID", `#${order.id.slice(0, 8).toUpperCase()}`],
           ["Plan", plan?.name ?? order.plan_id],
@@ -597,7 +597,7 @@ function AccessCard({ cred, order }: { cred: Cred; order: Order }) {
           <ShieldCheck className="size-3" /> Encrypted
         </div>
       </div>
-      <div className="grid gap-3 p-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 p-5 md:grid-cols-2">
         {isVps && cred.server_ip && <InfoRow label="VPS IP" value={cred.server_ip} mono />}
         {isVps && <InfoRow label="SSH port" value={sshPort} mono />}
         <InfoRow label="Username" value={cred.username} />
@@ -622,7 +622,7 @@ function AccessCard({ cred, order }: { cred: Cred; order: Order }) {
           <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-ink-mute">
             <Globe className="size-3.5" /> Nameservers
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {cred.nameservers.map((ns, i) => (
               <InfoRow key={ns} label={`NS${i + 1}`} value={ns} mono />
             ))}
@@ -742,7 +742,7 @@ function LiveStatus({ order, cred, period }: {
 
   return (
     <div className="space-y-2">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatusTile
           icon={<Activity className="size-4" />}
           label="Server status"
@@ -878,7 +878,7 @@ function PortStatus({ order, cred }: { order: Order; cred: Cred }) {
 
       {err && <div className="px-5 py-3 text-xs text-rose-600">{err}</div>}
 
-      <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
         {(ports ?? Array.from({ length: 6 }, () => null)).map((p, i) => (
           <PortTile key={p?.port ?? i} port={p} loading={busy && !ports} />
         ))}

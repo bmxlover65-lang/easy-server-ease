@@ -167,7 +167,7 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
         <div className="mt-3 space-y-3">
           {!isActive && (
             <>
-              <div className="grid gap-3 md:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
                 <label className="block">
                   <span className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">Tier</span>
                   <select value={tier} onChange={(e) => setTier(e.target.value as typeof tier)} className="mt-1 w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm outline-none focus:border-brand">

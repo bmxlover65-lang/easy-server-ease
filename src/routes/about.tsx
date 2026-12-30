@@ -50,7 +50,7 @@ function AboutPage() {
           </p>
         </header>
 
-        <section className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-label="Why HyperHost">
+        <section className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" aria-label="Why HyperHost">
           {PILLARS.map(({ icon: Icon, title, body }) => (
             <article key={title} className="rounded-2xl border border-hairline bg-white p-6 shadow-sm">
               <Icon className="size-6 text-brand" aria-hidden="true" />

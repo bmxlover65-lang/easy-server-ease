@@ -50,7 +50,7 @@ export function UserAccessPanel({ user }: { user: AdminUserRow }) {
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <div className="rounded-xl border border-hairline bg-white p-4">
         <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-brand">
           <KeyRound className="size-3.5" /> Reset login password

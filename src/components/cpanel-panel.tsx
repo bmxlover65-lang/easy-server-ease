@@ -112,7 +112,7 @@ export function CpanelPanel({ orderId, loginUrl }: { orderId: string; loginUrl: 
       </div>
 
       {loading && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl border border-hairline bg-surface-muted/60" />)}
         </div>
       )}
@@ -138,7 +138,7 @@ export function CpanelPanel({ orderId, loginUrl }: { orderId: string; loginUrl: 
       {account && (
         <>
           {/* Usage meters */}
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Meter icon={<HardDrive className="size-4" />} label="Disk usage"
               value={`${fmtMb(account.diskUsedMb)} / ${fmtMb(account.diskLimitMb)}`} percent={diskPct} tone="sky" />
             <Meter icon={<Gauge className="size-4" />} label="Bandwidth (this month)"
@@ -175,7 +175,7 @@ export function CpanelPanel({ orderId, loginUrl }: { orderId: string; loginUrl: 
             <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink-mute">
               <Server className="size-4 text-brand" /> Account details
             </div>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               <Detail label="cPanel user" value={account.user} mono />
               <Detail label="Primary domain" value={account.domain} mono />
               <Detail label="Hosting package" value={account.plan || "—"} />

@@ -171,7 +171,7 @@ function Testimonials() {
     <section className="section-pad bg-surface">
       <div className="container-page">
         <SectionHeader eyebrow="Customers" title={<>Built for <span className="serif-accent text-brand">developers</span> &amp; teams</>} sub="2,400+ Indian creators run production workloads on HyperHost." />
-        <div className="mt-10 grid gap-5 sm:mt-14 sm:gap-6 md:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:mt-14 sm:gap-6 md:grid-cols-3">
           {quotes.map((t) => (
             <figure key={t.n} className="flex flex-col rounded-2xl border border-hairline bg-white p-6 transition-all hover:-translate-y-1 hover:shadow-xl sm:p-8">
               <div className="flex gap-0.5 text-brand-accent">
@@ -220,7 +220,7 @@ function Hero() {
           </span>
         </div>
 
-        <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
           <div>
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-brand sm:mb-6 sm:text-[11px]">
               <span className="relative flex size-2">
@@ -438,7 +438,7 @@ function PricingSection() {
 
         <BillingToggle value={billing} onChange={setBilling} />
 
-        <div className="mt-10 grid gap-5 sm:mt-12 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:mt-12 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
           {list.map((p) => <PlanCard key={p.id} plan={p} billing={billing} />)}
         </div>
       </div>
@@ -533,7 +533,7 @@ function VpsSection() {
         <div className="absolute left-1/2 top-0 h-96 w-[600px] -translate-x-1/2 rounded-full bg-brand/30 blur-3xl" />
       </div>
       <div className="container-page relative">
-        <div className="grid gap-6 md:grid-cols-2 md:items-end">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-end">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-accent">Premium VPS</div>
             <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
@@ -564,7 +564,7 @@ function VpsSection() {
           </div>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:mt-12 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:mt-12 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
           {vps.map((p) => <VpsCard key={p.id} plan={p} />)}
         </div>
       </div>
@@ -661,7 +661,7 @@ function FeatureGrid() {
     <section className="section-pad bg-surface">
       <div className="container-page">
         <SectionHeader eyebrow="Platform" title={<>Engineered for <span className="serif-accent text-brand">uptime</span></>} sub="Every product on HyperHost inherits the same infrastructure — the difference is only in scale." />
-        <div className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline sm:mt-14 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline sm:mt-14 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((it) => (
             <div key={it.title} className="group bg-white p-6 transition-colors hover:bg-brand/[0.03] sm:p-8">
               <div className="grid size-11 place-items-center rounded-xl bg-brand/10 text-brand transition-colors group-hover:bg-brand group-hover:text-white">
@@ -738,7 +738,7 @@ function Datacenters() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-6 lg:mt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start lg:gap-8">
+        <div className="mt-10 grid grid-cols-1 gap-6 lg:mt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start lg:gap-8">
           {/* MAP CARD */}
           <div className="relative overflow-hidden rounded-3xl border border-hairline bg-gradient-to-br from-brand-dark via-brand-dark to-[oklch(0.16_0.05_265)] p-4 shadow-[0_30px_80px_-30px_oklch(0.22_0.05_265/0.55)] sm:p-6 lg:self-start">
             {/* dot pattern */}

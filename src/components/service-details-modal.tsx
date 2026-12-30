@@ -105,7 +105,7 @@ export function ServiceDetailsModal({ order, onClose }: { order: ModalOrder; onC
             ) : cred ? (
               <>
                 <SectionTitle icon={<KeyRound className="size-4 text-brand" />} title="Access credentials" badge={<span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700"><ShieldCheck className="size-3" /> Encrypted</span>} />
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Row label="Username" value={cred.username} copy={copy} copied={copiedKey === "Username"} />
                   <Row
                     label="Password"
@@ -123,7 +123,7 @@ export function ServiceDetailsModal({ order, onClose }: { order: ModalOrder; onC
                 {cred.nameservers?.length ? (
                   <>
                     <SectionTitle icon={<Globe className="size-4 text-brand" />} title="Nameservers" />
-                    <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {cred.nameservers.map((ns, i) => (
                         <Row key={ns} label={`NS${i + 1}`} value={ns} mono copy={copy} copied={copiedKey === `NS${i + 1}`} />
                       ))}

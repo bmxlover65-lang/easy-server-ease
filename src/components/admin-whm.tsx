@@ -129,7 +129,7 @@ export function WhmOrderTools({ orderId, domain, isActive, isCpanel, onDone }: {
         <div className="mt-3 space-y-3">
           {!isActive && (
             <>
-              <div className="grid gap-3 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <label className="block">
                   <span className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">Domain</span>
                   <div className="mt-1 truncate rounded-lg border border-hairline bg-white px-3 py-2 font-mono text-sm text-brand-dark">{domain ?? "— no domain —"}</div>

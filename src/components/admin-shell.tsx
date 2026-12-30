@@ -164,21 +164,25 @@ export function AdminShell({ title, subtitle, actions, capability, children }: {
       )}
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 border-b border-hairline bg-white/90 backdrop-blur">
-          <div className="mx-auto grid max-w-[1400px] grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto]">
-            <button
-              onClick={() => setOpen(true)}
-              aria-label="Open navigation"
-              className="grid size-11 shrink-0 place-items-center rounded-xl border border-hairline text-ink-soft hover:bg-surface-muted lg:hidden"
-            >
-              <Menu className="size-5" aria-hidden="true" />
-            </button>
-            <div className="min-w-0">
-              <h1 className="truncate text-lg font-extrabold text-brand-dark sm:text-xl">{title}</h1>
-              {subtitle && <p className="text-xs text-ink-mute max-lg:line-clamp-2 lg:truncate">{subtitle}</p>}
+        {/* Phones/tablets: only the title row stays pinned; page actions scroll away so they never cover content. */}
+        <header className="max-lg:contents lg:sticky lg:top-0 lg:z-20 lg:border-b lg:border-hairline lg:bg-white/90 lg:backdrop-blur">
+          <div className="max-lg:contents lg:mx-auto lg:grid lg:max-w-[1400px] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3 lg:px-6 lg:py-3">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:border-b max-lg:border-hairline max-lg:bg-white/95 max-lg:px-4 max-lg:py-2.5 max-lg:pt-[calc(0.625rem+env(safe-area-inset-top))] max-lg:backdrop-blur sm:max-lg:px-6 lg:block lg:min-w-0">
+              <button
+                onClick={() => setOpen(true)}
+                aria-label="Open navigation"
+                aria-expanded={open}
+                className="grid size-11 shrink-0 place-items-center rounded-xl border border-hairline text-ink-soft hover:bg-surface-muted lg:hidden"
+              >
+                <Menu className="size-5" aria-hidden="true" />
+              </button>
+              <div className="min-w-0">
+                <h1 className="truncate text-lg font-extrabold text-brand-dark sm:text-xl">{title}</h1>
+                {subtitle && <p className="text-xs text-ink-mute max-lg:line-clamp-2 lg:truncate">{subtitle}</p>}
+              </div>
             </div>
             {!denied && actions && (
-              <div className="col-span-2 flex flex-wrap items-center gap-2 lg:col-span-1 lg:justify-end">{actions}</div>
+              <div className="flex flex-wrap items-center gap-2 max-lg:border-b max-lg:border-hairline max-lg:bg-white max-lg:px-4 max-lg:py-2.5 sm:max-lg:px-6 lg:justify-end">{actions}</div>
             )}
           </div>
         </header>

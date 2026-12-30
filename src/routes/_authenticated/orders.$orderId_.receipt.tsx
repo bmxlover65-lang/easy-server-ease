@@ -116,7 +116,7 @@ function ReceiptPreview() {
 
       <div className="no-print sticky top-0 z-10 border-b border-hairline bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
-          <Link to="/orders/$orderId" params={{ orderId: order.id }} className="inline-flex items-center gap-1 text-sm font-semibold text-ink-mute hover:text-brand">
+          <Link to="/orders/$orderId" params={{ orderId: order.id }} className="inline-flex items-center gap-1 text-sm font-semibold text-ink-mute hover:text-brand max-md:min-h-11">
             <ArrowLeft className="size-4" /> Back to order
           </Link>
           <div className="flex flex-wrap items-center gap-2">
@@ -165,7 +165,7 @@ function ReceiptPreview() {
           </div>
 
 
-          <section className="mt-6 grid gap-6 sm:grid-cols-2">
+          <section className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div>
               <div className="text-[10px] font-bold uppercase tracking-wide text-ink-mute">Plan</div>
               <div className="mt-1 text-sm font-bold text-brand-dark">{plan?.name ?? order.plan_id}</div>

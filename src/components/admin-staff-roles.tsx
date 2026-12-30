@@ -82,7 +82,7 @@ export function StaffRolesPanel({ userId, email }: { userId: string; email: stri
         <p className="mt-4 text-xs text-ink-mute">Loading roles…</p>
       ) : (
         <>
-          <div className="mt-4 grid gap-2 sm:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {STAFF_ROLES.map((role) => {
               const on = roles.includes(role);
               return (

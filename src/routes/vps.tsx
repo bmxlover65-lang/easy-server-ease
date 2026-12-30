@@ -82,7 +82,7 @@ function VpsPage() {
                 32 TB Monthly Bandwidth
               </span>
             </div>
-            <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {nvmeLine.map((p) => <VpsCard key={p.id} plan={p} compact />)}
             </div>
           </div>
@@ -91,7 +91,7 @@ function VpsPage() {
         <section aria-labelledby="ssd-plans" className="mx-auto mt-16 max-w-6xl">
           <h2 id="ssd-plans" className="scroll-mt-24 text-2xl font-extrabold text-brand-dark">SSD VPS</h2>
           <p className="mt-2 text-sm text-ink-soft">Four budget Linux VPS configurations on SSD storage with full root / SSH access.</p>
-          <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {ssdLine.map((p) => <VpsCard key={p.id} plan={p} compact />)}
           </div>
         </section>
@@ -99,7 +99,7 @@ function VpsPage() {
         <section aria-labelledby="windows-plans" className="mx-auto mt-16 max-w-6xl">
           <h2 id="windows-plans" className="scroll-mt-24 text-2xl font-extrabold text-brand-dark">Windows VPS / RDP</h2>
           <p className="mt-2 text-sm text-ink-soft">Three configurations with Windows licensing included. Administrator and RDP access are delivered after payment verification and server setup.</p>
-          <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {windowsLine.map((p) => <VpsCard key={p.id} plan={p} />)}
           </div>
         </section>

@@ -55,7 +55,7 @@ function HostingPage() {
         <div className="mt-14">
           <h2 className="text-2xl font-bold text-brand-dark">cPanel Shared Hosting</h2>
           <p className="mt-1 text-sm text-ink-mute">Affordable & reliable cPanel plans for every budget.</p>
-          <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
             {shared.map((p) => <PlanCard key={p.id} plan={p} />)}
           </div>
         </div>
@@ -63,7 +63,7 @@ function HostingPage() {
         <div className="mt-16">
           <h2 className="text-2xl font-bold text-brand-dark">Hyper Cloud (NVMe + LiteSpeed)</h2>
           <p className="mt-1 text-sm text-ink-mute">Lightning-fast NVMe storage, LiteSpeed, and enterprise security.</p>
-          <div className="mt-6 grid gap-6 md:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
             {cloud.map((p) => <PlanCard key={p.id} plan={p} />)}
           </div>
         </div>

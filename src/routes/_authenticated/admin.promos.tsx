@@ -125,7 +125,7 @@ function PromosAdmin() {
         <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{err}</div>
       )}
 
-      <div className="mb-5 grid gap-4 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat label="Total codes" value={promos ? String(promos.length) : "—"} />
         <Stat label="Active now" value={promos ? String(active) : "—"} />
         <Stat label="Times redeemed" value={promos ? String(redeemed) : "—"} />
@@ -142,7 +142,7 @@ function PromosAdmin() {
             </button>
           </div>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Code">
               <input
                 value={editing.code}
@@ -265,7 +265,7 @@ function PromosAdmin() {
             const usedUp = p.max_uses != null && p.used_count >= p.max_uses;
             const live = p.active && !expired && !usedUp;
             return (
-              <div key={p.code} className="grid gap-3 border-b border-hairline px-5 py-4 last:border-0 md:grid-cols-[1.2fr_1fr_1fr_1fr_auto] md:items-center">
+              <div key={p.code} className="grid grid-cols-1 gap-3 border-b border-hairline px-5 py-4 last:border-0 md:grid-cols-[1.2fr_1fr_1fr_1fr_auto] md:items-center">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="rounded-lg bg-brand/10 px-2 py-0.5 font-mono text-sm font-extrabold text-brand">{p.code}</span>

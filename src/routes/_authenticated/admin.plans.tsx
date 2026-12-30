@@ -76,7 +76,7 @@ function PlansAdmin() {
     <Frame>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link to="/admin" className="inline-flex items-center gap-1 text-xs font-bold text-ink-mute hover:text-brand"><ArrowLeft className="size-3" /> Admin</Link>
+          <Link to="/admin" className="inline-flex items-center gap-1 text-xs font-bold text-ink-mute hover:text-brand max-md:min-h-11"><ArrowLeft className="size-3" /> Admin</Link>
           <h1 className="mt-1 flex items-center gap-2 text-3xl font-extrabold text-brand-dark">
             <Package className="size-7 text-brand" /> Plan Catalog
           </h1>
@@ -109,7 +109,7 @@ function PlansAdmin() {
         ))}
       </div>
 
-      <div className="mt-5 grid gap-3">
+      <div className="mt-5 grid grid-cols-1 gap-3">
         {plans === null && <div className="text-sm text-ink-mute">Loading…</div>}
         {plans && filtered.length === 0 && (
           <div className="rounded-xl border border-dashed border-hairline bg-white p-10 text-center text-sm text-ink-mute">
@@ -160,7 +160,7 @@ function PlansAdmin() {
               </h2>
               <button onClick={() => setEditing(null)} className="text-ink-mute hover:text-brand-dark">✕</button>
             </div>
-            <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
               <F label="ID (slug)"><input value={editing.id} onChange={(e) => setEditing({ ...editing, id: e.target.value })} className={input} /></F>
               <F label="Category">
                 <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value as any })} className={input}>
@@ -189,7 +189,7 @@ function PlansAdmin() {
                 </div>
               </F>
 
-              <div className="md:col-span-2 mt-1 grid gap-3 rounded-xl border border-hairline bg-surface-muted p-3 md:grid-cols-3">
+              <div className="md:col-span-2 mt-1 grid grid-cols-1 gap-3 rounded-xl border border-hairline bg-surface-muted p-3 md:grid-cols-3">
                 <F label="vCPU / Cores"><input type="number" value={Number(editing.specs.vcpu ?? 0)} onChange={(e) => setSpec(editing, setEditing, "vcpu", Number(e.target.value) || 0)} className={input} /></F>
                 <F label="RAM (GB)"><input type="number" value={Number(editing.specs.ramGb ?? 0)} onChange={(e) => setSpec(editing, setEditing, "ramGb", Number(e.target.value) || 0)} className={input} /></F>
                 <F label="RAM type"><input value={String(editing.specs.ramType ?? "")} onChange={(e) => setSpec(editing, setEditing, "ramType", e.target.value)} className={input} placeholder="DDR4 ECC" /></F>

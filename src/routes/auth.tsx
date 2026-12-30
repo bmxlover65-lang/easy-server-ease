@@ -249,7 +249,7 @@ function AuthPage() {
             </span>
             <span className="text-base font-extrabold tracking-tight">HyperHost</span>
           </Link>
-          <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-mute hover:text-ink">
+          <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-mute hover:text-ink max-md:min-h-11">
             <ArrowLeft className="size-4" /> Back to home
           </Link>
         </div>
@@ -374,7 +374,7 @@ function AuthPage() {
                   <Field icon={Lock} label="Password" error={fieldErrors.password}
                     trailing={
                       <button type="button" onClick={() => setShowPw((v) => !v)}
-                        className="text-ink-mute hover:text-ink" aria-label={showPw ? "Hide password" : "Show password"}>
+                        className="text-ink-mute hover:text-ink max-md:-m-3 max-md:p-3" aria-label={showPw ? "Hide password" : "Show password"}>
                         {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                       </button>}>
                     <input type={showPw ? "text" : "password"} placeholder="Your password" value={password}
@@ -389,7 +389,7 @@ function AuthPage() {
                       Remember me
                     </label>
                     <button type="button" onClick={() => switchMode("forgot")}
-                      className="font-semibold text-brand hover:underline">
+                      className="font-semibold text-brand hover:underline max-md:-my-3 max-md:py-3">
                       Forgot password?
                     </button>
                   </div>
@@ -486,8 +486,8 @@ function AuthPage() {
                     <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)}
                       disabled={anyBusy}
                       className="mt-0.5 size-3.5 rounded border-hairline accent-brand" />
-                    <span>I agree to the <a className="font-semibold text-brand hover:underline" href="#">Terms</a>{" "}
-                      & <a className="font-semibold text-brand hover:underline" href="#">Privacy Policy</a>.</span>
+                    <span>I agree to the <a className="font-semibold text-brand hover:underline max-md:-my-3 max-md:py-3" href="#">Terms</a>{" "}
+                      & <a className="font-semibold text-brand hover:underline max-md:-my-3 max-md:py-3" href="#">Privacy Policy</a>.</span>
                   </label>
 
                   <SubmitButton loading={signingUp} disabled={anyBusy && !signingUp} label="Create account" />
@@ -504,7 +504,7 @@ function AuthPage() {
                   </Field>
                   <SubmitButton loading={forgotting} disabled={anyBusy && !forgotting} label="Send reset link" />
                   <button type="button" disabled={anyBusy} onClick={() => switchMode("signin")}
-                    className="inline-flex w-full items-center justify-center gap-1 text-xs font-semibold text-ink-mute hover:text-ink disabled:opacity-50">
+                    className="inline-flex w-full items-center justify-center gap-1 text-xs font-semibold text-ink-mute hover:text-ink disabled:opacity-50 max-md:min-h-11">
                     <ArrowLeft className="size-3" /> Back to sign in
                   </button>
                 </form>
@@ -515,7 +515,7 @@ function AuthPage() {
                 <p className="mt-5 text-center text-sm text-ink-mute">
                   {isSignIn ? "New to HyperHost? " : "Already have an account? "}
                   <button disabled={anyBusy} onClick={() => switchMode(isSignIn ? "signup" : "signin")}
-                    className="font-bold text-brand hover:underline disabled:opacity-50">
+                    className="font-bold text-brand hover:underline disabled:opacity-50 max-md:-my-3 max-md:py-3">
                     {isSignIn ? "Create a free account" : "Sign in instead"}
                   </button>
                 </p>
@@ -524,7 +524,7 @@ function AuthPage() {
 
             <p className="mt-6 text-center text-xs text-ink-mute">
               Need help?{" "}
-              <a href="https://wa.me/919065210128" target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">
+              <a href="https://wa.me/919065210128" target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline max-md:-my-3 max-md:py-3">
                 WhatsApp support
               </a>
             </p>

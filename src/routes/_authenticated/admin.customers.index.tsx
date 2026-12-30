@@ -78,7 +78,7 @@ function CustomersPage() {
         </div>
       )}
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {rows.map((u) => (
           <div key={u.id} className="rounded-2xl border border-hairline bg-white p-4">
             <div className="flex items-start justify-between gap-3">

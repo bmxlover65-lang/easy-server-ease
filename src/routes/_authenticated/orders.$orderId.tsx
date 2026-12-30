@@ -117,7 +117,7 @@ function OrderDetail() {
       `}</style>
       <div className="no-print"><SiteNav /></div>
       <section className="mx-auto max-w-5xl px-6 py-10 lg:px-8 print-area">
-        <Link to="/dashboard" className="no-print mb-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-mute hover:text-brand">
+        <Link to="/dashboard" className="no-print mb-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-mute hover:text-brand max-md:mb-1 max-md:min-h-11">
           <ArrowLeft className="size-4" /> Back to dashboard
         </Link>
 
@@ -148,7 +148,7 @@ function OrderDetail() {
                 </div>
               </div>
             </div>
-            <div className="grid gap-4 p-6 sm:grid-cols-[1fr_auto] sm:items-center">
+            <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-[1fr_auto] sm:items-center">
               <div className="text-sm text-ink-soft">
                 <div className="text-xs uppercase tracking-wide text-ink-mute">Amount due</div>
                 <div className="text-2xl font-extrabold text-brand-dark">{inr(order.amount_inr)}.00</div>
@@ -181,7 +181,7 @@ function OrderDetail() {
                 </div>
               </div>
             </div>
-            <div className="grid gap-4 p-6 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
               <div className="rounded-lg bg-surface-muted p-3 text-xs">
                 <div className="text-ink-mute">Payment reference</div>
                 <div className="mt-1 font-mono text-sm text-brand-dark">{order.billing?.payment?.txnRef ?? "—"}</div>
@@ -289,7 +289,7 @@ function OrderDetail() {
                     </table>
                   </div>
 
-                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <StepBox n={1} title="Add site to Cloudflare" body={`Go to dash.cloudflare.com → Add a Site → enter ${order.domain} → Free plan.`} />
                     <StepBox n={2} title="Add the DNS records" body="Copy each row above into Cloudflare DNS. Turn the orange cloud ON for @ and www." />
                     <StepBox n={3} title="Copy Cloudflare nameservers" body="Cloudflare will show you 2 nameservers (e.g. dana.ns.cloudflare.com)." />
@@ -318,7 +318,7 @@ function OrderDetail() {
                 Prefer not to use Cloudflare? Set these two nameservers at your registrar. See the{" "}
                 <Link to="/dns-guide" className="font-bold text-brand hover:underline">DNS setup guide</Link>.
               </p>
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {cred.nameservers.map((ns, i) => (
                   <CredRow key={ns} label={`NS${i + 1}`} value={ns} />
                 ))}
@@ -336,7 +336,7 @@ function OrderDetail() {
         {/* Billing summary */}
         <div className="mt-6 rounded-2xl border border-hairline bg-white p-6 print-break-avoid">
           <h2 className="text-lg font-bold text-brand-dark">Billing</h2>
-          <div className="mt-3 grid gap-2 text-sm text-ink-soft md:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-2 text-sm text-ink-soft md:grid-cols-2">
             <div><span className="text-ink-mute">Amount:</span> <strong>{inr(order.amount_inr)}</strong> / {order.billing?.cycle ?? "monthly"}</div>
             <div><span className="text-ink-mute">Domain:</span> {order.domain ?? "—"}</div>
             {order.billing?.payment?.txnRef && (
@@ -545,7 +545,7 @@ function AddressSummary({ order }: { order: Order }) {
         </button>
       </div>
 
-      <div className="grid gap-3 p-5 sm:p-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 p-5 sm:p-6 md:grid-cols-2">
         <Row icon={User} label="Full name" value={b.fullName} />
         <Row icon={Building2} label="Company" value={b.company} />
         <Row icon={Mail} label="Email" value={b.email} />
@@ -626,7 +626,7 @@ function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: 
         )}
       </div>
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
         <Link
           to="/orders/$orderId/receipt"
           params={{ orderId: order.id }}

@@ -48,14 +48,14 @@ export function QuickPlanMatch() {
             </div>
             <Link
               to="/plan-finder"
-              className="group inline-flex items-center gap-1 self-start text-sm font-bold text-brand hover:text-brand-dark sm:self-end"
+              className="group inline-flex items-center gap-1 self-start text-sm font-bold text-brand hover:text-brand-dark max-md:min-h-11 sm:self-end"
             >
               Advanced finder
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
 
-          <div className="relative mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-8">
+          <div className="relative mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-8">
             {/* Selectors */}
             <div className="space-y-5">
               <div>

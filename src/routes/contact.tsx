@@ -43,7 +43,7 @@ function ContactPage() {
           </p>
         </header>
 
-        <div className="mx-auto mt-10 grid max-w-3xl gap-5 md:grid-cols-2">
+        <div className="mx-auto mt-10 grid grid-cols-1 max-w-3xl gap-5 md:grid-cols-2">
           <a
             href={WHATSAPP_HREF}
             target="_blank"

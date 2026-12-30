@@ -75,7 +75,7 @@ function WhmAdmin() {
 
   return (
     <Frame>
-      <Link to="/admin" className="inline-flex items-center gap-1 text-xs font-bold text-ink-mute hover:text-brand"><ArrowLeft className="size-3" /> Admin</Link>
+      <Link to="/admin" className="inline-flex items-center gap-1 text-xs font-bold text-ink-mute hover:text-brand max-md:min-h-11"><ArrowLeft className="size-3" /> Admin</Link>
       <h1 className="mt-1 flex items-center gap-2 text-3xl font-extrabold text-brand-dark">
         <ServerCog className="size-7 text-brand" /> WHM server connection
       </h1>
@@ -86,7 +86,7 @@ function WhmAdmin() {
       {err && <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{err}</div>}
       {msg && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{msg}</div>}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.15fr_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_1fr]">
         <div className="rounded-2xl border border-hairline bg-white p-5">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink-mute">
             <PlugZap className="size-4 text-brand" /> Connection
@@ -97,7 +97,7 @@ function WhmAdmin() {
             )}
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <F label="WHM hostname or IP" icon={<Globe2 className="size-3.5" />} full>
               <input value={host} onChange={(e) => setHost(e.target.value)} placeholder="server.webs-x.xyz" className={inp} />
             </F>
@@ -243,7 +243,7 @@ function ShulkerSettings() {
       {err && <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{err}</div>}
       {msg && <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{msg}</div>}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto]">
         <input
           value={token}
           onChange={(e) => setToken(e.target.value.trim())}
@@ -369,7 +369,7 @@ function ResellerPricingSettings() {
 
 
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <F label="Profit margin (₹ / order)">
           <input type="number" className={inp} value={p.marginInr} onChange={(e) => setP({ ...p, marginInr: Number(e.target.value) })} />
         </F>

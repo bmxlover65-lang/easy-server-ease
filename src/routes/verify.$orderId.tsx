@@ -125,7 +125,7 @@ function VerifyPage() {
           )}
         </div>
 
-        <Link to="/dashboard" className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+        <Link to="/dashboard" className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline max-md:min-h-11">
           Sign in to your dashboard <ArrowRight className="size-4" />
         </Link>
       </section>

@@ -63,7 +63,7 @@ function InsightsPage() {
       }
     >
       <div className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <StatCard label="WA opens" value={stats.c.wa_open} tone="emerald" />
           <StatCard label="Template clicks" value={stats.c.wa_template} tone="emerald" />
           <StatCard label="WA sends" value={stats.c.wa_send} tone="emerald" />
@@ -71,7 +71,7 @@ function InsightsPage() {
           <StatCard label="Bot recs" value={stats.c.bot_recommend} tone="violet" />
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <BreakdownCard title="Top WhatsApp templates" empty="Koi template click abhi tak nahi." rows={stats.templates} />
           <BreakdownCard title="Top HyperBot recommendations" empty="HyperBot ne abhi tak koi plan recommend nahi kiya." rows={stats.plans} />
         </div>

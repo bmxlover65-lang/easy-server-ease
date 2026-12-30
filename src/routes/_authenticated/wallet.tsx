@@ -128,7 +128,7 @@ function WalletPage() {
     <div className="min-h-screen bg-background">
       <SiteNav />
       <section className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-soft hover:text-brand">
+        <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-soft hover:text-brand max-md:min-h-11">
           <ArrowLeft className="size-3.5" /> Back to dashboard
         </Link>
 
@@ -144,7 +144,7 @@ function WalletPage() {
           </p>
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
           <form onSubmit={onSubmit} className="rounded-2xl border border-hairline bg-white p-5 shadow-sm sm:p-6">
             <h1 className="text-xl font-extrabold text-brand-dark">Add credit with USDT (BEP20)</h1>
             <p className="mt-1 text-sm text-ink-soft">

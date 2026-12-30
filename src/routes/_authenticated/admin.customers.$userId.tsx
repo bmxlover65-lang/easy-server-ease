@@ -81,7 +81,7 @@ function CustomerDetail() {
     >
       {err && <p className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{err}</p>}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Mini icon={<Package className="size-4" />} label="Orders" value={String(orders?.length ?? 0)} />
         <Mini icon={<Server className="size-4" />} label="Active services" value={String((orders ?? []).filter((o) => o.status === "active").length)} />
         <Mini icon={<Wallet className="size-4" />} label="Revenue" value={inr(revenue)} />
@@ -142,7 +142,7 @@ function CustomerDetail() {
                   Credentials are hidden — your role doesn't include credential access.
                 </p>
               ) : c ? (
-                <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
                   <CredCell icon={<ExternalLink className="size-3" />} label="Login URL" value={c.login_url ?? ""} />
                   <CredCell icon={<KeyRound className="size-3" />} label="Username" value={c.username ?? ""} />
                   <CredCell icon={<KeyRound className="size-3" />} label="Password" value={c.password ?? ""} />

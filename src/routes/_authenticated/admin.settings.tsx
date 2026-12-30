@@ -111,7 +111,7 @@ function SettingsAdmin() {
 
   return (
     <Frame>
-      <Link to="/admin" className="inline-flex items-center gap-1 text-xs font-bold text-ink-mute hover:text-brand"><ArrowLeft className="size-3" /> Admin</Link>
+      <Link to="/admin" className="inline-flex items-center gap-1 text-xs font-bold text-ink-mute hover:text-brand max-md:min-h-11"><ArrowLeft className="size-3" /> Admin</Link>
       <h1 className="mt-1 flex items-center gap-2 text-3xl font-extrabold text-brand-dark">
         <Wallet className="size-7 text-brand" /> HyperPay Gateway
       </h1>
@@ -120,7 +120,7 @@ function SettingsAdmin() {
       {err && <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{err}</div>}
       {msg && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{msg}</div>}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.2fr]">
         {/* QR upload */}
         <div className="rounded-2xl border border-hairline bg-white p-5">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink-mute">
@@ -168,7 +168,7 @@ function SettingsAdmin() {
         {/* Details */}
         <div className="rounded-2xl border border-hairline bg-white p-5">
           <div className="text-[11px] font-bold uppercase tracking-widest text-ink-mute">Gateway details</div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <F label="Gateway brand"><input value={g.brand} onChange={(e) => setG({ ...g, brand: e.target.value })} className={inp} /></F>
             <F label="UPI display name"><input value={g.upiName} onChange={(e) => setG({ ...g, upiName: e.target.value })} className={inp} /></F>
             <F label="UPI ID"><input value={g.upiId} onChange={(e) => setG({ ...g, upiId: e.target.value })} className={inp} /></F>
@@ -196,7 +196,7 @@ function SettingsAdmin() {
             No archived QRs yet. Use "Publish new QR & archive current" to roll over safely.
           </div>
         ) : (
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {g.qrHistory.map((h, i) => (
               <div key={i} className="rounded-xl border border-hairline bg-surface-muted/30 p-3">
                 <img src={h.qrDataUrl} alt="Archived QR" className="mx-auto h-32 w-32 rounded-lg border border-hairline bg-white p-1.5 object-contain" />

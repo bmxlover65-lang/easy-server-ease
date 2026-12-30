@@ -187,7 +187,7 @@ function AdminConsole() {
         </>
       }
     >
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi icon={<TrendingUp className="size-4" />} label="This month revenue" value={inr(monthRevenue)} sub={`Lifetime ${inr(revenue)} · ${counts.active} active`} accent="green" />
         <Kpi icon={<UsersIcon className="size-4" />} label="Customers" value={String(counts.users)} sub={`${counts.all} orders placed`} accent="violet" />
         <Kpi icon={<Clock className="size-4" />} label="Awaiting action" value={String(counts.review + counts.pending)} sub={`${counts.review} to verify · ${counts.pending} unpaid`} accent="amber" />
@@ -335,7 +335,7 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3 text-xs md:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 text-xs md:grid-cols-3">
         <InfoBlock icon={<User className="size-3.5" />} title="Customer">
           {o.billing?.fullName}<br />{o.billing?.email}<br />WA: {o.billing?.whatsapp}
         </InfoBlock>
@@ -348,7 +348,7 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
       </div>
 
       {isActive && existingCred && !expanded && (
-        <div className="mt-4 grid gap-3 rounded-xl border border-green-200 bg-green-50/50 p-3 text-xs md:grid-cols-4">
+        <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-green-200 bg-green-50/50 p-3 text-xs md:grid-cols-4">
           <div><div className="text-[10px] font-bold uppercase text-ink-mute">User</div><div className="font-mono text-brand-dark">{existingCred.username}</div></div>
           <div><div className="text-[10px] font-bold uppercase text-ink-mute">Password</div><div className="font-mono text-brand-dark">{existingCred.password}</div></div>
           <div><div className="text-[10px] font-bold uppercase text-ink-mute">Server IP</div><div className="font-mono text-brand-dark">{existingCred.server_ip}</div></div>
@@ -392,14 +392,14 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
                 {isVps ? "VPS access details" : "cPanel / hosting details"} — {isActive ? "customer sees this immediately" : "sent to customer on approval"}
               </div>
               {isVps ? (
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <Field label="VPS IP" icon={<Cpu className="size-3.5" />} value={creds.serverIp} onChange={(v) => setCreds({ ...creds, serverIp: v })} />
                   <Field label="SSH Port" value={creds.port} onChange={(v) => setCreds({ ...creds, port: v })} />
                   <Field label="Username" value={creds.username} onChange={(v) => setCreds({ ...creds, username: v })} />
                   <Field label="Password" value={creds.password} onChange={(v) => setCreds({ ...creds, password: v })} />
                 </div>
               ) : (
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <Field label="Login URL" icon={<Globe className="size-3.5" />} value={creds.loginUrl} onChange={(v) => setCreds({ ...creds, loginUrl: v })} />
                   <Field label="Control Panel" value={creds.controlPanel} onChange={(v) => setCreds({ ...creds, controlPanel: v })} />
                   <Field label="Username" value={creds.username} onChange={(v) => setCreds({ ...creds, username: v })} />

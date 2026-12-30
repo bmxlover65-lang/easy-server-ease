@@ -68,7 +68,7 @@ function PlanFinder() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-8 md:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2">
           <div className="rounded-2xl border border-hairline bg-white p-6">
             <h2 className="text-lg font-bold text-brand-dark">Your needs</h2>
 

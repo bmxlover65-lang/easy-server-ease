@@ -70,7 +70,7 @@ function PlanRulesPage() {
       }
     >
       <div className="space-y-6">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {cats.map((c) => (
             <div key={c.key} className="rounded-2xl border border-hairline bg-white p-4">
               <div className="text-xs font-bold uppercase tracking-wide text-ink-mute">{c.label}</div>
@@ -90,7 +90,7 @@ function PlanRulesPage() {
           ))}
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-hairline bg-white p-4">
             <div className="text-xs font-bold uppercase tracking-wide text-ink-mute">Budget range (₹)</div>
             <div className="mt-2 grid grid-cols-2 gap-3">

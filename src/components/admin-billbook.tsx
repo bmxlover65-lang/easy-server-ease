@@ -49,7 +49,7 @@ function EntryForm({ onSaved }: { onSaved: () => void }) {
   };
 
   return (
-    <form onSubmit={save} className="grid gap-3 rounded-xl border border-border bg-background p-4 md:grid-cols-4">
+    <form onSubmit={save} className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-background p-4 md:grid-cols-4">
       <div className="flex gap-1 rounded-lg bg-muted p-1 md:col-span-4 md:w-fit">
         {(["expense", "income"] as const).map((k) => (
           <button type="button" key={k} onClick={() => { setKind(k); setCategory((k === "expense" ? EXPENSE_CATS : INCOME_CATS)[0]!); }}
@@ -164,7 +164,7 @@ export function AdminBillBook({ orders }: { orders: BillOrder[] }) {
         <p className="p-5 text-sm text-muted-foreground">No paid orders or entries yet.</p>
       ) : (
         <>
-          <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
             <Stat icon={<TrendingUp className="size-3.5" />} label="Total revenue" value={inr(total)} sub={`${books.length} months`} />
             <Stat icon={<Wallet className="size-3.5" />} label="Expenses" value={inr(expenses)} sub="incl. entries you add" />
             <Stat icon={<PiggyBank className="size-3.5" />} label="Profit" value={inr(profit)} sub="after gateway & expenses" />

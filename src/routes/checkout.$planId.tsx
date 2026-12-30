@@ -298,7 +298,7 @@ function CheckoutPage() {
           })}
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.6fr_1fr]">
           <div className="min-w-0">
             {step === 1 && isVps && (
               <StepCard title="Configure Server">
@@ -307,7 +307,7 @@ function CheckoutPage() {
                   <span className="font-bold text-brand-dark">{plan.name}</span>
                 </div>
 
-                <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
                     <label className="text-sm font-semibold text-ink">Hostname</label>
                     <div className="mt-1.5 flex gap-2">
@@ -411,7 +411,7 @@ function CheckoutPage() {
                 {isVps && (
                   <>
                     <h3 className="mt-8 text-lg font-bold text-brand-dark">Configurable Options</h3>
-                    <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                    <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <div>
                         <label className="text-sm font-semibold text-ink">Server Location</label>
                         <select
@@ -434,7 +434,7 @@ function CheckoutPage() {
                       </div>
                     </div>
 
-                    <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                    <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
                       <SliderField
                         label="Number of Extra IPs"
                         value={vps.extraIps}
@@ -454,7 +454,7 @@ function CheckoutPage() {
                       />
                     </div>
 
-                    <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                    <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
                       <div>
                         <div className="text-sm font-semibold text-ink">Control Panel License</div>
                         <div className="mt-2 space-y-2">
@@ -513,7 +513,7 @@ function CheckoutPage() {
                 )}
 
                 <h3 className="mt-8 text-lg font-bold text-brand-dark">Choose Billing Cycle</h3>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {(Object.keys(CYCLE_META) as BillingCycle[]).map((c) => {
                     const meta = CYCLE_META[c];
                     const t = cycleTotal(monthly, c);
@@ -584,7 +584,7 @@ function CheckoutPage() {
                     </button>
                   </div>
                   {hasAddress(b) ? (
-                    <div className="grid gap-3 p-5 text-sm sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 p-5 text-sm sm:grid-cols-2">
                       <SummaryRow label="Name" value={`${b.firstName} ${b.lastName}`.trim() || "—"} />
                       <SummaryRow label="Email" value={b.email || "—"} />
                       <SummaryRow label="Phone" value={b.phone || "—"} />
@@ -666,7 +666,7 @@ function CheckoutPage() {
                         </button>
                       </div>
                     </div>
-                    <div className="grid gap-2 p-4 text-xs text-emerald-900 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 p-4 text-xs text-emerald-900 sm:grid-cols-2">
                       <SummaryRow label="Name" value={`${b.firstName} ${b.lastName}`.trim() || "—"} tone="emerald" />
                       <SummaryRow label="Email" value={b.email || "—"} tone="emerald" />
                       <SummaryRow label="Phone" value={b.phone || "—"} tone="emerald" />
@@ -703,7 +703,7 @@ function CheckoutPage() {
                     <p className="mt-2 text-[11px] text-ink-mute">Fields marked <span className="font-semibold text-brand">*</span> are required.</p>
 
                     <h3 className="mt-5 text-base font-bold text-brand-dark">Personal Information</h3>
-                    <div className="mt-3 grid gap-4 md:grid-cols-2">
+                    <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
                       <Field label="First Name" required value={b.firstName} onChange={(v)=>setB({...b, firstName:v})} error={fieldErrors.firstName} />
                       <Field label="Last Name" required value={b.lastName} onChange={(v)=>setB({...b, lastName:v})} error={fieldErrors.lastName} />
                       <Field label="Email Address" type="email" required value={b.email} onChange={(v)=>setB({...b, email:v})} error={fieldErrors.email} />
@@ -712,7 +712,7 @@ function CheckoutPage() {
                     </div>
 
                     <h3 className="mt-6 text-base font-bold text-brand-dark">Billing Address</h3>
-                    <div className="mt-3 grid gap-4 md:grid-cols-2">
+                    <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
                       <Field label="Company Name" value={b.company} onChange={(v)=>setB({...b, company:v})} placeholder="Optional" />
                       <Field label="Street Address" required value={b.address1} onChange={(v)=>setB({...b, address1:v})} error={fieldErrors.address1} />
                       <Field label="Street Address 2" value={b.address2} onChange={(v)=>setB({...b, address2:v})} placeholder="Optional" />
