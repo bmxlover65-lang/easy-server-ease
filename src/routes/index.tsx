@@ -17,7 +17,7 @@ export const Route = createFileRoute("/")({
       path: "/",
       title: "HyperHost — Cheap VPS & NVMe Cloud Hosting in India | Instant Setup",
       description:
-        "HyperHost is India's fast NVMe cloud host: KVM VPS from ₹699/mo, cPanel web hosting from ₹49/mo, instant 60-second activation, UPI billing, free SSL and 24×7 WhatsApp support.",
+        "HyperHost is India's fast NVMe cloud host: KVM VPS from ₹950/mo, cPanel web hosting from ₹49/mo, instant 60-second activation, UPI billing, free SSL and 24×7 WhatsApp support.",
       keywords:
         "hyperhost, hyper host, hyperhost india, vps hosting india, cheap vps india, nvme vps, kvm vps, cpanel hosting india, linux vps, web hosting india, buy vps with upi",
       jsonLd: [

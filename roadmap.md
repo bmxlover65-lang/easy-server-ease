@@ -1,3 +1,2 @@
 # Current work
-- Replace public VPS offers with the six screenshot NVMe configurations, preserving historical plans.
-- Sync new plans to Cloud and check pricing, checkout availability and the VPS page.
+- Add SSD Windows VPS/RDP offers (SSD3–SSD6) with INR 350 profit; pricing waits for wholesale-cost confirmation.
