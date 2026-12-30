@@ -1,16 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Cpu, HardDrive, MemoryStick, Wifi, Server, Check } from "lucide-react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
-import { AVAILABLE_PLANS, inr, isWindowsVps, type Plan } from "@/lib/plans";
+import { AVAILABLE_PLANS, inr, isWindowsVps, isSsdVps, isNvmeVps, type Plan } from "@/lib/plans";
 import { seoHead, breadcrumbLd, productListLd, serviceLd } from "@/lib/seo";
 
 export const Route = createFileRoute("/vps")({
   head: () =>
     seoHead({
       path: "/vps",
-      title: "NVMe VPS & SSD Windows RDP Hosting | HyperHost",
+      title: "NVMe VPS, SSD VPS & Windows RDP Hosting | HyperHost",
       description:
-        "Choose six NVMe Linux VPS configurations from ₹950/mo or SSD Windows VPS / RDP from ₹849/mo with Windows licensing included and payment-verified setup.",
+        "Three VPS lines: NVMe VPS from ₹950/mo, SSD VPS from ₹849/mo and Windows VPS / RDP from ₹849/mo with Windows licensing included.",
       keywords:
         "vps hosting india, cheap vps india, nvme vps, kvm vps hosting, linux vps india, ryzen vps, unmanaged vps, hyperhost vps, buy vps upi",
       jsonLd: [
@@ -41,7 +41,8 @@ export const Route = createFileRoute("/vps")({
 });
 
 function VpsPage() {
-  const nvmeLine = AVAILABLE_PLANS.filter((plan) => plan.category === "vps" && !isWindowsVps(plan));
+  const nvmeLine = AVAILABLE_PLANS.filter(isNvmeVps);
+  const ssdLine = AVAILABLE_PLANS.filter(isSsdVps);
   const windowsLine = AVAILABLE_PLANS.filter(isWindowsVps);
 
   return (
@@ -53,15 +54,17 @@ function VpsPage() {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-brand">
             <Server className="size-3.5" /> Cloud VPS
           </span>
-          <h1 className="mt-4 text-4xl font-extrabold text-brand-dark md:text-5xl">NVMe & Windows VPS Hosting</h1>
+          <h1 className="mt-4 text-4xl font-extrabold text-brand-dark md:text-5xl">NVMe, SSD & Windows VPS Hosting</h1>
           <p className="mt-3 text-ink-soft">
             High-performance VPS hosting with full root access, NVMe SSD storage, dedicated resources, DDoS
             protection and 24/7 uptime. Perfect for developers, businesses, game servers, websites, bots, VPNs
             and custom applications.
           </p>
-          <div className="mt-4 inline-flex rounded-full border border-hairline bg-white px-3 py-1 text-xs font-bold text-ink-soft">
-            ₹ INR
-          </div>
+          <nav aria-label="VPS types" className="mt-5 flex flex-wrap justify-center gap-2">
+            <a href="#nvme-plans" className="rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">NVMe VPS</a>
+            <a href="#ssd-plans" className="rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">SSD VPS</a>
+            <a href="#windows-plans" className="rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">Windows VPS / RDP</a>
+          </nav>
         </div>
 
         {/* NVMe Cloud VPS line-up */}
@@ -70,7 +73,7 @@ function VpsPage() {
           <div className="mx-auto mt-16 max-w-6xl">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-2xl font-extrabold text-brand-dark">NVMe Cloud VPS</h2>
+                <h2 id="nvme-plans" className="scroll-mt-24 text-2xl font-extrabold text-brand-dark">NVMe VPS</h2>
                 <p className="mt-1 text-sm text-ink-mute">
                   Six NVMe configurations with 4–48 GB RAM, 40–200 GB storage and 32 TB monthly bandwidth.
                 </p>
@@ -85,9 +88,17 @@ function VpsPage() {
           </div>
         )}
 
+        <section aria-labelledby="ssd-plans" className="mx-auto mt-16 max-w-6xl">
+          <h2 id="ssd-plans" className="scroll-mt-24 text-2xl font-extrabold text-brand-dark">SSD VPS</h2>
+          <p className="mt-2 text-sm text-ink-soft">Four budget Linux VPS configurations on SSD storage with full root / SSH access.</p>
+          <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {ssdLine.map((p) => <VpsCard key={p.id} plan={p} compact />)}
+          </div>
+        </section>
+
         <section aria-labelledby="windows-plans" className="mx-auto mt-16 max-w-6xl">
-          <h2 id="windows-plans" className="text-2xl font-extrabold text-brand-dark">SSD Windows VPS / RDP</h2>
-          <p className="mt-2 text-sm text-ink-soft">Four SSD configurations with Windows licensing included. Administrator and RDP access are delivered after payment verification and server setup.</p>
+          <h2 id="windows-plans" className="scroll-mt-24 text-2xl font-extrabold text-brand-dark">Windows VPS / RDP</h2>
+          <p className="mt-2 text-sm text-ink-soft">Three configurations with Windows licensing included. Administrator and RDP access are delivered after payment verification and server setup.</p>
           <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {windowsLine.map((p) => <VpsCard key={p.id} plan={p} />)}
           </div>
@@ -116,7 +127,7 @@ function VpsCard({ plan: p, compact }: { plan: Plan; compact?: boolean }) {
       <dl className="mt-5 divide-y divide-hairline rounded-xl border border-hairline bg-surface-muted">
         <Row label={(p.specs.vcpu ?? 0) >= 4 && p.cpu?.includes("EPYC") ? "Cores" : "vCores"} value={`${p.specs.vcpu} ${p.cpu?.includes("EPYC") ? "Cores" : "vCore"}`} icon={Cpu} />
         <Row label={`${p.specs.ramType ?? "DDR4"} RAM`} value={`${p.specs.ramGb} GB`} icon={MemoryStick} />
-        <Row label={isWindowsVps(p) ? "SSD Storage" : "NVMe SSD"} value={`${p.specs.storageGb} GB`} icon={HardDrive} />
+        <Row label={isWindowsVps(p) || isSsdVps(p) ? "SSD Storage" : "NVMe SSD"} value={`${p.specs.storageGb} GB`} icon={HardDrive} />
         <Row label="Network" value={p.specs.network ?? "Provider allocation"} icon={Wifi} />
         <Row label="Bandwidth" value={p.specs.bandwidthTb ? `${p.specs.bandwidthTb} TB / mo` : (p.specs.bandwidth ?? "Unlimited")} icon={Wifi} />
       </dl>

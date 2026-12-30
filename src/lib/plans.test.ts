@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { PLANS, AVAILABLE_PLANS, getAvailablePlan, getPlan, isWindowsVps, validateWindowsVpsOs, hasWindowsVpsCredentials } from "./plans";
+import { PLANS, AVAILABLE_PLANS, getAvailablePlan, getPlan, isWindowsVps, isSsdVps, isNvmeVps, validateWindowsVpsOs, hasWindowsVpsCredentials } from "./plans";
 
 describe("shared hosting monthly prices", () => {
   it("charges INR 100 for Gold cPanel", () => {
@@ -22,11 +22,11 @@ describe("current NVMe VPS catalog", () => {
     ["VPS-NVMe5", 12, 48, 200, 4910],
   ] as const;
   it("sells only the six screenshot configurations", () => {
-    const vps = AVAILABLE_PLANS.filter((plan) => plan.category === "vps" && !isWindowsVps(plan));
+    const vps = AVAILABLE_PLANS.filter(isNvmeVps);
     assert.deepEqual(vps.map((p) => [p.name, p.specs.vcpu, p.specs.ramGb, p.specs.storageGb, p.priceInr]), expected);
   });
   it("keeps at least INR 500 margin even at the last verified Power rates", () => {
-    for (const plan of AVAILABLE_PLANS.filter((p) => p.category === "vps" && !isWindowsVps(p))) {
+    for (const plan of AVAILABLE_PLANS.filter(isNvmeVps)) {
       const cost = (plan.specs.vcpu ?? 0) * 58 + (plan.specs.ramGb ?? 0) * 74 + (plan.specs.storageGb ?? 0) * 0.79;
       assert.ok(plan.priceInr - cost >= 500, plan.name);
     }
@@ -39,24 +39,30 @@ describe("current NVMe VPS catalog", () => {
   });
 });
 
- describe("SSD Windows / RDP pricing", () => {
-  it("adds exactly INR 350 to each licensed screenshot cost", () => {
+describe("three separate VPS lines", () => {
+  it("sells SSD VPS as Linux plans at screenshot cost + INR 350", () => {
+    const plans = AVAILABLE_PLANS.filter(isSsdVps);
+    assert.deepEqual(plans.map(p => [p.name, p.specs.vcpu, p.specs.ramGb, p.specs.storageGb, p.specs.costInr, p.priceInr]), [
+      ["VPS-SSD3", 2, 4, 40, 499, 849], ["VPS-SSD4", 4, 6, 100, 799, 1149], ["VPS-SSD5", 4, 8, 100, 999, 1349], ["VPS-SSD6", 6, 12, 200, 1899, 2249],
+    ]);
+    for (const p of plans) assert.equal(isWindowsVps(p), false);
+  });
+  it("sells Windows VPS / RDP with exactly INR 350 profit", () => {
     const plans = AVAILABLE_PLANS.filter(isWindowsVps);
-    assert.deepEqual(plans.map(p => [p.name, p.specs.costInr, p.priceInr]), [
-      ["VPS-SSD3", 499, 849], ["VPS-SSD4", 799, 1149], ["VPS-SSD5", 999, 1349], ["VPS-SSD6", 1899, 2249],
+    assert.deepEqual(plans.map(p => [p.name, p.specs.vcpu, p.specs.ramGb, p.specs.storageGb, p.specs.costInr, p.priceInr]), [
+      ["VPS-F1", 2, 4, 40, 499, 849], ["VPS-F2", 4, 8, 60, 999, 1349], ["VPS-F3", 6, 16, 120, 1899, 2249],
     ]);
     for (const p of plans) assert.equal(p.priceInr - (p.specs.costInr ?? 0), 350);
   });
-  it("keeps SSD plans separate with screenshot specifications", () => {
-    assert.deepEqual(AVAILABLE_PLANS.filter(isWindowsVps).map(p => [p.specs.vcpu, p.specs.ramGb, p.specs.storageGb, p.specs.bandwidthTb, p.specs.network]), [
-      [2,4,40,32,"1000 Mbit/s"], [4,6,100,30,"200 Mbit/s"], [4,8,100,32,"200 Mbit/s"], [6,12,200,32,"400 Mbit/s"],
-    ]);
+  it("keeps NVMe, SSD and Windows RDP apart", () => {
+    assert.equal(AVAILABLE_PLANS.filter(isNvmeVps).length, 6);
     assert.equal(isWindowsVps(getPlan("nvme-offer-1")!), false);
+    assert.equal(isSsdVps(getPlan("windows-rdp-f1")!), false);
   });
 });
 
 describe("Windows RDP setup safeguards", () => {
-  const plan = getPlan("ssd-windows-3")!;
+  const plan = getPlan("windows-rdp-f1")!;
   it("accepts Windows and rejects Linux for an SSD Windows order", () => {
     assert.equal(validateWindowsVpsOs(plan, "Windows 2022"), true);
     assert.equal(validateWindowsVpsOs(plan, "Ubuntu 24.04"), false);

@@ -14,7 +14,7 @@ export type Plan = {
   region?: PlanRegion;
   cpu?: string;
   specs: {
-    productLine?: "nvme" | "ssd-windows";
+    productLine?: "nvme" | "ssd" | "windows-rdp";
     websites?: number | string;
     storageGb?: number;
     bandwidth?: string;
@@ -199,19 +199,29 @@ export const PLANS: Plan[] = [
   { id: "nvme-offer-5", category: "vps", name: "VPS-NVMe5", tagline: "NVMe cloud VPS · Monthly billing", priceInr: 4910,
     specs: {"vcpu": 12, "ramGb": 48, "storageGb": 200, "ramType": "DDR4", "bandwidthTb": 32, "network": "1000 Mbit/s", "location": "India / Germany", "tier": "eco", "costInr": 1492.0},
     features: ["12 Core CPU", "48 GB RAM", "200 GB NVMe SSD", "32 TB Monthly Bandwidth", "1000 Mbit/s Network", "Full Root / SSH", "KVM Virtualization", "DDoS Protection"] },
-  // SSD Windows / RDP: screenshot wholesale cost includes Windows licensing.
-  { id: "ssd-windows-3", category: "vps", name: "VPS-SSD3", tagline: "Windows VPS / RDP · Monthly billing", priceInr: 849,
-    specs: {"productLine": "ssd-windows", "vcpu": 2, "ramGb": 4, "storageGb": 40, "bandwidthTb": 32, "network": "1000 Mbit/s", "costInr": 499, "panel": "Windows / RDP"},
-    features: ["2 Core CPU", "4 GB RAM", "40 GB SSD", "32 TB Monthly Bandwidth", "1000 Mbit/s Network", "Windows License Included", "Administrator / RDP Access", "Setup After Payment Verification"] },
-  { id: "ssd-windows-4", category: "vps", name: "VPS-SSD4", tagline: "Windows VPS / RDP · Monthly billing", priceInr: 1149,
-    specs: {"productLine": "ssd-windows", "vcpu": 4, "ramGb": 6, "storageGb": 100, "bandwidthTb": 30, "network": "200 Mbit/s", "costInr": 799, "panel": "Windows / RDP"},
-    features: ["4 Core CPU", "6 GB RAM", "100 GB SSD", "30 TB Monthly Bandwidth", "200 Mbit/s Network", "Windows License Included", "Administrator / RDP Access", "Setup After Payment Verification"] },
-  { id: "ssd-windows-5", category: "vps", name: "VPS-SSD5", tagline: "Windows VPS / RDP · Monthly billing", priceInr: 1349,
-    specs: {"productLine": "ssd-windows", "vcpu": 4, "ramGb": 8, "storageGb": 100, "bandwidthTb": 32, "network": "200 Mbit/s", "costInr": 999, "panel": "Windows / RDP"},
-    features: ["4 Core CPU", "8 GB RAM", "100 GB SSD", "32 TB Monthly Bandwidth", "200 Mbit/s Network", "Windows License Included", "Administrator / RDP Access", "Setup After Payment Verification"] },
-  { id: "ssd-windows-6", category: "vps", name: "VPS-SSD6", tagline: "Windows VPS / RDP · Monthly billing", priceInr: 2249,
-    specs: {"productLine": "ssd-windows", "vcpu": 6, "ramGb": 12, "storageGb": 200, "bandwidthTb": 32, "network": "400 Mbit/s", "costInr": 1899, "panel": "Windows / RDP"},
-    features: ["6 Core CPU", "12 GB RAM", "200 GB SSD", "32 TB Monthly Bandwidth", "400 Mbit/s Network", "Windows License Included", "Administrator / RDP Access", "Setup After Payment Verification"] },
+  // SSD VPS (Linux): screenshot cost + INR 350.
+  { id: "ssd-vps-3", category: "vps", name: "VPS-SSD3", tagline: "SSD Linux VPS · Monthly billing", priceInr: 849,
+    specs: {"productLine": "ssd", "vcpu": 2, "ramGb": 4, "storageGb": 40, "bandwidthTb": 32, "network": "1000 Mbit/s", "costInr": 499},
+    features: ["2 Core CPU", "4 GB RAM", "40 GB SSD", "32 TB Monthly Bandwidth", "1000 Mbit/s Network", "Full Root / SSH", "KVM Virtualization", "DDoS Protection"] },
+  { id: "ssd-vps-4", category: "vps", name: "VPS-SSD4", tagline: "SSD Linux VPS · Monthly billing", priceInr: 1149, popular: true,
+    specs: {"productLine": "ssd", "vcpu": 4, "ramGb": 6, "storageGb": 100, "bandwidthTb": 30, "network": "200 Mbit/s", "costInr": 799},
+    features: ["4 Core CPU", "6 GB RAM", "100 GB SSD", "30 TB Monthly Bandwidth", "200 Mbit/s Network", "Full Root / SSH", "KVM Virtualization", "DDoS Protection"] },
+  { id: "ssd-vps-5", category: "vps", name: "VPS-SSD5", tagline: "SSD Linux VPS · Monthly billing", priceInr: 1349,
+    specs: {"productLine": "ssd", "vcpu": 4, "ramGb": 8, "storageGb": 100, "bandwidthTb": 32, "network": "200 Mbit/s", "costInr": 999},
+    features: ["4 Core CPU", "8 GB RAM", "100 GB SSD", "32 TB Monthly Bandwidth", "200 Mbit/s Network", "Full Root / SSH", "KVM Virtualization", "DDoS Protection"] },
+  { id: "ssd-vps-6", category: "vps", name: "VPS-SSD6", tagline: "SSD Linux VPS · Monthly billing", priceInr: 2249,
+    specs: {"productLine": "ssd", "vcpu": 6, "ramGb": 12, "storageGb": 200, "bandwidthTb": 32, "network": "400 Mbit/s", "costInr": 1899},
+    features: ["6 Core CPU", "12 GB RAM", "200 GB SSD", "32 TB Monthly Bandwidth", "400 Mbit/s Network", "Full Root / SSH", "KVM Virtualization", "DDoS Protection"] },
+  // Windows VPS / RDP: screenshot cost + INR 350 profit per RDP server.
+  { id: "windows-rdp-f1", category: "vps", name: "VPS-F1", tagline: "Windows VPS / RDP · Monthly billing", priceInr: 849,
+    specs: {"productLine": "windows-rdp", "vcpu": 2, "ramGb": 4, "storageGb": 40, "bandwidthTb": 32, "network": "500 Mbit/s", "costInr": 499, "panel": "Windows / RDP"},
+    features: ["2 Core CPU", "4 GB RAM", "40 GB SSD", "32 TB Monthly Bandwidth", "500 Mbit/s Network", "Windows License Included", "Administrator / RDP Access", "Setup After Payment Verification"] },
+  { id: "windows-rdp-f2", category: "vps", name: "VPS-F2", tagline: "Windows VPS / RDP · Monthly billing", priceInr: 1349, popular: true,
+    specs: {"productLine": "windows-rdp", "vcpu": 4, "ramGb": 8, "storageGb": 60, "bandwidthTb": 32, "network": "500 Mbit/s", "costInr": 999, "panel": "Windows / RDP"},
+    features: ["4 Core CPU", "8 GB RAM", "60 GB SSD", "32 TB Monthly Bandwidth", "500 Mbit/s Network", "Windows License Included", "Administrator / RDP Access", "Setup After Payment Verification"] },
+  { id: "windows-rdp-f3", category: "vps", name: "VPS-F3", tagline: "Windows VPS / RDP · Monthly billing", priceInr: 2249,
+    specs: {"productLine": "windows-rdp", "vcpu": 6, "ramGb": 16, "storageGb": 120, "bandwidthTb": 32, "network": "500 Mbit/s", "costInr": 1899, "panel": "Windows / RDP"},
+    features: ["6 Core CPU", "16 GB RAM", "120 GB SSD", "32 TB Monthly Bandwidth", "500 Mbit/s Network", "Windows License Included", "Administrator / RDP Access", "Setup After Payment Verification"] },
 ];
 
 
@@ -223,7 +233,9 @@ export const getAvailablePlan = (id: string) => AVAILABLE_PLANS.find((plan) => p
 export const getPlan = (id: string) => PLANS.find((p) => p.id === id);
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
-export const isWindowsVps = (plan: Plan) => plan.specs.productLine === "ssd-windows";
+export const isWindowsVps = (plan: Plan) => plan.specs.productLine === "windows-rdp";
+export const isSsdVps = (plan: Plan) => plan.specs.productLine === "ssd";
+export const isNvmeVps = (plan: Plan) => plan.category === "vps" && !isWindowsVps(plan) && !isSsdVps(plan);
 
 export function validateWindowsVpsOs(plan: Plan, os?: string) {
   return !isWindowsVps(plan) || !!os?.startsWith("Windows");

@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
-import { getAvailablePlan, isWindowsVps } from "@/lib/plans";
+import { getAvailablePlan, isWindowsVps, isSsdVps } from "@/lib/plans";
 import { validatePromo } from "@/lib/promo.functions";
 import { createOrder, CYCLE_META, cycleTotal, orderTotal, GST_INR, GATEWAY_FEE_INR, type BillingCycle } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -444,7 +444,7 @@ function CheckoutPage() {
                         onChange={(v) => setVpsField("extraIps", v)}
                       />
                       <SliderField
-                        label={isWindows ? "Extra Space (GB SSD)" : "Extra Space (GB NVMe)"}
+                        label={isWindows || (plan && isSsdVps(plan)) ? "Extra Space (GB SSD)" : "Extra Space (GB NVMe)"}
                         value={vps.extraSpaceGb}
                         max={MAX_EXTRA_SPACE_GB}
                         step={10}

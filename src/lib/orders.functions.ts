@@ -312,7 +312,7 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
     // VPS orders: build the real server on the reseller API the moment we approve.
     // Only falls back to manual credentials if automation is off or the API fails.
     if (!hasWindowsVpsCredentials(plan, data.credentials)) {
-      throw new Error("Set up this Windows VPS with your SSD provider, then enter its real IP, Administrator username, password, RDP control panel and connection address before activation.");
+      throw new Error("Set up this Windows VPS with your Windows server provider, then enter its real IP, Administrator username, password, RDP control panel and connection address before activation.");
     }
     if (isVps && !isWindowsVps(plan) && !data.credentials) {
       const { getResellerPricing, provisionOrderOnShulker } = await import("@/lib/shulker-provision.server");
