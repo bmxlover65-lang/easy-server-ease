@@ -399,6 +399,104 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_topups: {
+        Row: {
+          admin_note: string | null
+          amount_inr: number
+          amount_usdt: number
+          created_at: string
+          id: string
+          network: string
+          rate_inr: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          screenshot_path: string
+          status: string
+          tx_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          amount_inr: number
+          amount_usdt: number
+          created_at?: string
+          id?: string
+          network?: string
+          rate_inr: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          screenshot_path: string
+          status?: string
+          tx_hash: string
+          user_id: string
+        }
+        Update: {
+          admin_note?: string | null
+          amount_inr?: number
+          amount_usdt?: number
+          created_at?: string
+          id?: string
+          network?: string
+          rate_inr?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          screenshot_path?: string
+          status?: string
+          tx_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wallet_transactions: {
+        Row: {
+          amount_inr: number
+          created_at: string
+          id: string
+          kind: string
+          note: string | null
+          order_id: string | null
+          topup_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_inr: number
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string | null
+          order_id?: string | null
+          topup_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount_inr?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          order_id?: string | null
+          topup_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_topup_id_fkey"
+            columns: ["topup_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_topups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -410,6 +508,20 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      wallet_approve_topup: {
+        Args: {
+          _admin: string
+          _amount_inr: number
+          _note: string
+          _topup: string
+        }
+        Returns: number
+      }
+      wallet_balance: { Args: Record<PropertyKey, never>; Returns: number }
+      wallet_pay_order: {
+        Args: { _order: string; _user: string }
+        Returns: number
       }
     }
     Enums: {
