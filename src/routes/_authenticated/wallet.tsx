@@ -89,7 +89,12 @@ function WalletPage() {
     if (!Number.isFinite(usdt) || usdt < MIN_TOPUP_USDT || usdt > MAX_TOPUP_USDT) {
       setError(`Enter an amount between ${MIN_TOPUP_USDT} and ${MAX_TOPUP_USDT} USDT.`); return;
     }
-    if (!isBep20TxHash(txHash)) { setError("Enter the full transaction hash (starts with 0x, 66 characters)."); return; }
+    const hash = txHash.trim();
+    if (hash.toLowerCase() === USDT_BEP20_ADDRESS.toLowerCase() || /^0x[a-fA-F0-9]{40}$/.test(hash)) {
+      setError("That is a wallet address, not the transaction hash. Open the payment in your wallet or exchange and copy the “Transaction hash / TxID” — it is longer (66 characters).");
+      return;
+    }
+    if (!isBep20TxHash(hash)) { setError(`Enter the full transaction hash: it starts with 0x and has 66 characters (you entered ${hash.length}).`); return; }
     if (!file) { setError("Attach the payment screenshot."); return; }
     setBusy(true);
     try {
@@ -180,7 +185,9 @@ function WalletPage() {
               <span className="text-xs font-bold uppercase tracking-wide text-ink-mute">Transaction hash (TxID)</span>
               <input value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="0x…" required
                 className="mt-1.5 w-full rounded-lg border border-hairline bg-white px-4 py-3 font-mono text-xs outline-hidden focus:border-brand focus:ring-2 focus:ring-brand/20" />
-              <span className="mt-1.5 block text-xs text-ink-mute">Find it in your wallet or exchange under the withdrawal details.</span>
+              <span className="mt-1.5 block text-xs text-ink-mute">
+                Not the wallet address. After you send USDT, open that payment in your wallet or exchange and copy “Transaction hash / TxID” (66 characters, starts with 0x).
+              </span>
             </label>
 
             <div className="mt-4">

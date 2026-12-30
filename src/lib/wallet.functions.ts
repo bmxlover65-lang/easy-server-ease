@@ -10,7 +10,7 @@ import {
 
 const TopupSchema = z.object({
   amountUsdt: z.number().min(MIN_TOPUP_USDT).max(MAX_TOPUP_USDT),
-  txHash: z.string().trim().refine(isBep20TxHash, "Enter the full BEP20 transaction hash (0x… 66 characters)."),
+  txHash: z.string().trim().refine(isBep20TxHash, "Enter the transaction hash (TxID) of your payment, not a wallet address: 0x followed by 64 characters."),
   screenshotPath: z.string().min(10).max(300),
 });
 
