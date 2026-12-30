@@ -5,13 +5,14 @@ import { useAdminAccess } from "@/lib/use-admin-access";
 import { CAPABILITY_LABEL, ROLE_LABEL, type Capability } from "@/lib/admin-roles";
 import {
   LayoutDashboard, Package, Wallet, ServerCog, BarChart3, SlidersHorizontal,
-  MessageCircle, TicketPercent, LogOut, Menu, X, ShieldCheck, ExternalLink, Users, ScrollText, Lock,
+  MessageCircle, TicketPercent, Coins, LogOut, Menu, X, ShieldCheck, ExternalLink, Users, ScrollText, Lock,
 } from "lucide-react";
 
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; hint: string; cap: Capability };
 
 const NAV: NavItem[] = [
   { to: "/admin", label: "Operations", icon: LayoutDashboard, hint: "Orders & payments", cap: "operations" },
+  { to: "/admin/wallet", label: "Wallet top-ups", icon: Coins, hint: "USDT credit requests", cap: "operations" },
   { to: "/admin/customers", label: "Customers", icon: Users, hint: "Accounts & services", cap: "customers" },
   { to: "/admin/plans", label: "Plan catalog", icon: Package, hint: "Add & edit plans", cap: "plans" },
   { to: "/admin/promos", label: "Promo codes", icon: TicketPercent, hint: "Discounts at checkout", cap: "promos" },

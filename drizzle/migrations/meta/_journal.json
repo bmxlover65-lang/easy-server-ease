@@ -15,6 +15,13 @@
       "when": 1798651212867,
       "tag": "0001_wallet_credit_usdt",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798651485562,
+      "tag": "0002_wallet_policy_perf",
+      "breakpoints": true
     }
   ]
 }

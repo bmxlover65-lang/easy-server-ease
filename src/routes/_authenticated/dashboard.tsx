@@ -11,7 +11,7 @@ import {
   LogOut, Server, Plus, Globe2, Receipt, LifeBuoy,
   ChevronRight, Cpu, ShieldCheck, Clock,
   ArrowUpRight, Sparkles, MessageCircle, Zap, CreditCard, HardDrive,
-  Search, Filter, Eye, Settings, BookOpen, ArrowUp, ArrowDown, ChevronLeft,
+  Search, Filter, Eye, Settings, BookOpen, Wallet, ArrowUp, ArrowDown, ChevronLeft,
 } from "lucide-react";
 
 
@@ -230,6 +230,7 @@ function Dashboard() {
             <NavCard
               title="Quick Actions"
               items={[
+                { icon: <Wallet className="size-4" />, label: "Wallet & Add Credit", to: "/wallet", tint: "emerald" },
                 { icon: <HardDrive className="size-4" />, label: "Web Hosting", to: "/hosting", tint: "sky" },
                 { icon: <Cpu className="size-4" />, label: "Cloud VPS", to: "/vps", tint: "violet" },
                 { icon: <Zap className="size-4" />, label: "Plan Finder", to: "/plan-finder", tint: "amber" },

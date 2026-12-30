@@ -25,6 +25,7 @@ import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedPlanRulesRouteImport } from './routes/_authenticated/plan-rules'
 import { Route as AuthenticatedServicesRouteImport } from './routes/_authenticated/services'
 import { Route as AuthenticatedWaTemplatesRouteImport } from './routes/_authenticated/wa-templates'
+import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as CheckoutPlanIdRouteImport } from './routes/checkout.$planId'
 import { Route as VerifyOrderIdRouteImport } from './routes/verify.$orderId'
@@ -33,6 +34,7 @@ import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
 import { Route as AuthenticatedAdminPromosRouteImport } from './routes/_authenticated/admin.promos'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
+import { Route as AuthenticatedAdminWalletRouteImport } from './routes/_authenticated/admin.wallet'
 import { Route as AuthenticatedAdminWhmRouteImport } from './routes/_authenticated/admin.whm'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
 import { Route as AuthenticatedPayOrderIdRouteImport } from './routes/_authenticated/pay.$orderId'
@@ -125,6 +127,11 @@ const AuthenticatedWaTemplatesRoute =
     path: '/wa-templates',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedWalletRoute = AuthenticatedWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
@@ -165,6 +172,12 @@ const AuthenticatedAdminSettingsRoute =
   AuthenticatedAdminSettingsRouteImport.update({
     id: '/admin/settings',
     path: '/admin/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminWalletRoute =
+  AuthenticatedAdminWalletRouteImport.update({
+    id: '/admin/wallet',
+    path: '/admin/wallet',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAdminWhmRoute = AuthenticatedAdminWhmRouteImport.update({
@@ -247,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/plan-rules': typeof AuthenticatedPlanRulesRoute
   '/services': typeof AuthenticatedServicesRouteWithChildren
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
+  '/wallet': typeof AuthenticatedWalletRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/verify/$orderId': typeof VerifyOrderIdRoute
@@ -254,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/promos': typeof AuthenticatedAdminPromosRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/admin/wallet': typeof AuthenticatedAdminWalletRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
@@ -283,6 +298,7 @@ export interface FileRoutesByTo {
   '/plan-rules': typeof AuthenticatedPlanRulesRoute
   '/services': typeof AuthenticatedServicesRouteWithChildren
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
+  '/wallet': typeof AuthenticatedWalletRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/verify/$orderId': typeof VerifyOrderIdRoute
@@ -290,6 +306,7 @@ export interface FileRoutesByTo {
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/promos': typeof AuthenticatedAdminPromosRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/admin/wallet': typeof AuthenticatedAdminWalletRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
@@ -321,6 +338,7 @@ export interface FileRoutesById {
   '/_authenticated/plan-rules': typeof AuthenticatedPlanRulesRoute
   '/_authenticated/services': typeof AuthenticatedServicesRouteWithChildren
   '/_authenticated/wa-templates': typeof AuthenticatedWaTemplatesRoute
+  '/_authenticated/wallet': typeof AuthenticatedWalletRoute
   '/api/chat': typeof ApiChatRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/verify/$orderId': typeof VerifyOrderIdRoute
@@ -328,6 +346,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/promos': typeof AuthenticatedAdminPromosRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/_authenticated/admin/wallet': typeof AuthenticatedAdminWalletRoute
   '/_authenticated/admin/whm': typeof AuthenticatedAdminWhmRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
   '/_authenticated/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
@@ -359,6 +378,7 @@ export interface FileRouteTypes {
     | '/plan-rules'
     | '/services'
     | '/wa-templates'
+    | '/wallet'
     | '/api/chat'
     | '/checkout/$planId'
     | '/verify/$orderId'
@@ -366,6 +386,7 @@ export interface FileRouteTypes {
     | '/admin/plans'
     | '/admin/promos'
     | '/admin/settings'
+    | '/admin/wallet'
     | '/admin/whm'
     | '/orders/$orderId'
     | '/pay/$orderId'
@@ -395,6 +416,7 @@ export interface FileRouteTypes {
     | '/plan-rules'
     | '/services'
     | '/wa-templates'
+    | '/wallet'
     | '/api/chat'
     | '/checkout/$planId'
     | '/verify/$orderId'
@@ -402,6 +424,7 @@ export interface FileRouteTypes {
     | '/admin/plans'
     | '/admin/promos'
     | '/admin/settings'
+    | '/admin/wallet'
     | '/admin/whm'
     | '/orders/$orderId'
     | '/pay/$orderId'
@@ -432,6 +455,7 @@ export interface FileRouteTypes {
     | '/_authenticated/plan-rules'
     | '/_authenticated/services'
     | '/_authenticated/wa-templates'
+    | '/_authenticated/wallet'
     | '/api/chat'
     | '/checkout/$planId'
     | '/verify/$orderId'
@@ -439,6 +463,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/plans'
     | '/_authenticated/admin/promos'
     | '/_authenticated/admin/settings'
+    | '/_authenticated/admin/wallet'
     | '/_authenticated/admin/whm'
     | '/_authenticated/orders/$orderId'
     | '/_authenticated/pay/$orderId'
@@ -588,6 +613,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWaTemplatesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/wallet': {
+      id: '/_authenticated/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof AuthenticatedWalletRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/chat': {
       id: '/api/chat'
       path: '/api/chat'
@@ -642,6 +674,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/settings'
       fullPath: '/admin/settings'
       preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/wallet': {
+      id: '/_authenticated/admin/wallet'
+      path: '/admin/wallet'
+      fullPath: '/admin/wallet'
+      preLoaderRoute: typeof AuthenticatedAdminWalletRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/whm': {
@@ -758,10 +797,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPlanRulesRoute: typeof AuthenticatedPlanRulesRoute
   AuthenticatedServicesRoute: typeof AuthenticatedServicesRouteWithChildren
   AuthenticatedWaTemplatesRoute: typeof AuthenticatedWaTemplatesRoute
+  AuthenticatedWalletRoute: typeof AuthenticatedWalletRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
   AuthenticatedAdminPromosRoute: typeof AuthenticatedAdminPromosRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
+  AuthenticatedAdminWalletRoute: typeof AuthenticatedAdminWalletRoute
   AuthenticatedAdminWhmRoute: typeof AuthenticatedAdminWhmRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRouteWithChildren
   AuthenticatedPayOrderIdRoute: typeof AuthenticatedPayOrderIdRoute
@@ -776,10 +817,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPlanRulesRoute: AuthenticatedPlanRulesRoute,
   AuthenticatedServicesRoute: AuthenticatedServicesRouteWithChildren,
   AuthenticatedWaTemplatesRoute: AuthenticatedWaTemplatesRoute,
+  AuthenticatedWalletRoute: AuthenticatedWalletRoute,
   AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
   AuthenticatedAdminPromosRoute: AuthenticatedAdminPromosRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
+  AuthenticatedAdminWalletRoute: AuthenticatedAdminWalletRoute,
   AuthenticatedAdminWhmRoute: AuthenticatedAdminWhmRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRouteWithChildren,
   AuthenticatedPayOrderIdRoute: AuthenticatedPayOrderIdRoute,
