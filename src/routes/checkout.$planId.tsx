@@ -842,7 +842,7 @@ function CheckoutPage() {
                     <div className="font-semibold">{plan.name}</div>
                     {fullDomain && <div className="text-xs text-white/70">{fullDomain}</div>}
                   </div>
-                  <div className="whitespace-nowrap font-semibold">₹{subtotal.toLocaleString("en-IN")}.00 INR</div>
+                  <div className="whitespace-nowrap font-semibold">₹{(rdpPricing ? plan.priceInr * rdpPricing.months : subtotal).toLocaleString("en-IN")}.00 INR</div>
                 </div>
                 {rdpPricing && (
                   <div className="space-y-2 border-t border-hairline pt-3">
@@ -857,7 +857,7 @@ function CheckoutPage() {
                     {addonLines.filter(l => !isWindows || !l.label.startsWith("Server Location:")).map((l) => (
                       <div key={l.label} className="flex items-start justify-between gap-3">
                         <span>» {l.label}</span>
-                        <span className="whitespace-nowrap">₹{l.priceInr.toLocaleString("en-IN")}.00</span>
+                        <span className="whitespace-nowrap">₹{(l.priceInr * (rdpPricing?.months ?? 1)).toLocaleString("en-IN")}.00</span>
                       </div>
                     ))}
                   </div>
