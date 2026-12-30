@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { PlanCard } from "@/components/plan-card";
-import { PLANS } from "@/lib/plans";
+import { AVAILABLE_PLANS } from "@/lib/plans";
 import { seoHead, breadcrumbLd, productListLd, serviceLd } from "@/lib/seo";
 
 export const Route = createFileRoute("/hosting")({
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/hosting")({
         productListLd(
           "HyperHost Web Hosting Plans",
           "/hosting",
-          PLANS.filter((p) => p.category === "shared" || p.category === "cloud").map((p) => ({
+          AVAILABLE_PLANS.filter((p) => p.category === "shared" || p.category === "cloud").map((p) => ({
             name: `HyperHost ${p.name}`,
             description: p.tagline ?? `${p.name} web hosting with free SSL and daily backups`,
             price: p.priceInr,
@@ -39,8 +39,8 @@ export const Route = createFileRoute("/hosting")({
 });
 
 function HostingPage() {
-  const shared = PLANS.filter((p) => p.category === "shared");
-  const cloud = PLANS.filter((p) => p.category === "cloud");
+  const shared = AVAILABLE_PLANS.filter((p) => p.category === "shared");
+  const cloud = AVAILABLE_PLANS.filter((p) => p.category === "cloud");
   return (
     <div className="min-h-screen bg-background">
       <SiteNav />

@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import { BRAND, pdfInr } from "@/lib/receipt";
 import { getPlan } from "@/lib/plans";
+import { gstIncluded, isValidGstin, GST_RATE_PERCENT } from "@/lib/gst";
 
 export type BillOrder = {
   id: string;
@@ -13,7 +14,7 @@ export type BillOrder = {
 };
 
 /** Per-order fixed charges collected at checkout. */
-/** GST is not charged/registered right now, so bills show no GST line. */
+/** GST (18%, already inside the price) is shown on bills once a GST number is saved. */
 export const GATEWAY_PER_ORDER = 10;
 
 export type BillLine = {
@@ -24,6 +25,8 @@ export type BillLine = {
   plan: string;
   total: number;
   gateway: number;
+  /** 18% GST contained in `total`; 0 until a GST number is saved. */
+  gst: number;
   net: number;
 };
 
@@ -36,7 +39,8 @@ export type ExpenseLine = { id: string; date: string; category: string; party: s
 
 export type MonthBook = {
   key: string; label: string; lines: BillLine[]; expenses: ExpenseLine[];
-  total: number; gateway: number; net: number; expenseTotal: number; profit: number;
+  total: number; gateway: number; gst: number; net: number; expenseTotal: number; profit: number;
+  gstin: string;
 };
 
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -46,7 +50,9 @@ const monthLabel = (k: string) => {
 };
 
 /** Groups paid (active) orders into monthly bill books, newest month first. */
-export function buildMonthlyBooks(orders: BillOrder[], ledger: LedgerEntry[] = []): MonthBook[] {
+export function buildMonthlyBooks(orders: BillOrder[], ledger: LedgerEntry[] = [], opts: { gstin?: string } = {}): MonthBook[] {
+  const gstin = opts.gstin && isValidGstin(opts.gstin) ? opts.gstin.trim().toUpperCase() : "";
+  const gstOf = (total: number) => (gstin ? gstIncluded(total).gst : 0);
   const map = new Map<string, BillLine[]>();
   const expMap = new Map<string, ExpenseLine[]>();
   const paid = orders.filter((o) => o.status === "active").sort((a, b) =>
@@ -66,8 +72,8 @@ export function buildMonthlyBooks(orders: BillOrder[], ledger: LedgerEntry[] = [
       customer: b.fullName || b.full_name || b.name || "Customer",
       email: b.email || "",
       plan: getPlan(o.plan_id)?.name ?? o.plan_id,
-      total, gateway,
-      net: Math.max(0, total - gateway),
+      total, gateway, gst: gstOf(total),
+      net: Math.max(0, Math.round((total - gateway - gstOf(total)) * 100) / 100),
     };
     map.set(k, [...(map.get(k) ?? []), line]);
   }
@@ -85,7 +91,7 @@ export function buildMonthlyBooks(orders: BillOrder[], ledger: LedgerEntry[] = [
       customer: e.party || "Offline customer",
       email: "",
       plan: `${e.category}${e.payment_mode ? ` (${e.payment_mode})` : ""}`,
-      total, gateway: 0, net: total,
+      total, gateway: 0, gst: gstOf(total), net: Math.round((total - gstOf(total)) * 100) / 100,
     }]);
   }
   for (const e of ledger.filter((x) => x.kind === "expense")) {
@@ -101,18 +107,19 @@ export function buildMonthlyBooks(orders: BillOrder[], ledger: LedgerEntry[] = [
       key, label: monthLabel(key), lines, expenses,
       total: lines.reduce((s, l) => s + l.total, 0),
       gateway: lines.reduce((s, l) => s + l.gateway, 0),
+      gst: Math.round(lines.reduce((s, l) => s + l.gst, 0) * 100) / 100, gstin,
       net, expenseTotal, profit: net - expenseTotal,
     };
   });
 }
 
 export function downloadBookCsv(books: MonthBook[], name: string) {
-  const rows = [["Month", "Invoice No", "Date", "Customer", "Email", "Plan", "Amount Received", "Gateway Fee", "Net Income"]];
+  const rows = [["Month", "Invoice No", "Date", "Customer", "Email", "Plan", "Amount Received", `GST ${GST_RATE_PERCENT}% (included)`, "Gateway Fee", "Net Income"]];
   for (const m of books) {
-    for (const l of m.lines) rows.push([m.label, l.invoiceNo, l.date, l.customer, l.email, l.plan, String(l.total), String(l.gateway), String(l.net)]);
-    rows.push([m.label, "MONTH TOTAL", "", "", "", "", String(m.total), String(m.gateway), String(m.net)]);
-    for (const x of m.expenses) rows.push([m.label, "EXPENSE", x.date, x.party, "", `${x.category}${x.note ? ` - ${x.note}` : ""}`, String(-x.amount), "0", String(-x.amount)]);
-    if (m.expenses.length) rows.push([m.label, "MONTH PROFIT", "", "", "", "", "", "", String(m.profit)]);
+    for (const l of m.lines) rows.push([m.label, l.invoiceNo, l.date, l.customer, l.email, l.plan, String(l.total), String(l.gst), String(l.gateway), String(l.net)]);
+    rows.push([m.label, "MONTH TOTAL", "", "", "", "", String(m.total), String(m.gst), String(m.gateway), String(m.net)]);
+    for (const x of m.expenses) rows.push([m.label, "EXPENSE", x.date, x.party, "", `${x.category}${x.note ? ` - ${x.note}` : ""}`, String(-x.amount), "0", "0", String(-x.amount)]);
+    if (m.expenses.length) rows.push([m.label, "MONTH PROFIT", "", "", "", "", "", "", "", String(m.profit)]);
   }
   const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a");
@@ -125,13 +132,14 @@ export function downloadBookPdf(books: MonthBook[], name: string) {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
-  const cols = [40, 120, 180, 300, 400, 455, 500];
+  const cols = [40, 115, 170, 275, 365, 415, 465, 515];
+  const gstin = books.find((b) => b.gstin)?.gstin ?? "";
   const header = () => {
     doc.setFillColor(15, 44, 92); doc.rect(0, 0, W, 60, "F");
     doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(16);
     doc.text(`${BRAND.legal} - Bill Book`, 40, 30);
     doc.setFont("helvetica", "normal"); doc.setFontSize(9);
-    doc.text(`${BRAND.site} | ${BRAND.email} | ${BRAND.wa}`, 40, 46);
+    doc.text(`${BRAND.site} | ${BRAND.email} | ${BRAND.wa}${gstin ? ` | GSTIN ${gstin}` : ""}`, 40, 46);
     doc.setTextColor(20, 20, 20);
   };
   books.forEach((m, i) => {
@@ -141,26 +149,28 @@ export function downloadBookPdf(books: MonthBook[], name: string) {
     doc.setFont("helvetica", "bold"); doc.setFontSize(13);
     doc.text(`Statement for ${m.label}`, 40, y); y += 22;
     doc.setFontSize(8.5);
-    ["Invoice No", "Date", "Customer", "Plan", "Amount", "Gateway", "Net"].forEach((h, j) => doc.text(h, cols[j]!, y));
+    ["Invoice No", "Date", "Customer", "Plan", "Amount", `GST ${GST_RATE_PERCENT}%`, "Gateway", "Net"].forEach((h, j) => doc.text(h, cols[j]!, y));
     y += 6; doc.line(40, y, W - 40, y); y += 14;
     doc.setFont("helvetica", "normal");
     for (const l of m.lines) {
       if (y > H - 80) { doc.addPage(); header(); y = 90; }
       doc.text(l.invoiceNo, cols[0]!, y);
       doc.text(l.date, cols[1]!, y);
-      doc.text(l.customer.slice(0, 22), cols[2]!, y);
-      doc.text(l.plan.slice(0, 18), cols[3]!, y);
+      doc.text(l.customer.slice(0, 19), cols[2]!, y);
+      doc.text(l.plan.slice(0, 16), cols[3]!, y);
       doc.text(String(l.total), cols[4]!, y);
-      doc.text(String(l.gateway), cols[5]!, y);
-      doc.text(String(l.net), cols[6]!, y);
+      doc.text(gstin ? String(l.gst) : "-", cols[5]!, y);
+      doc.text(String(l.gateway), cols[6]!, y);
+      doc.text(String(l.net), cols[7]!, y);
       y += 16;
     }
     doc.line(40, y - 8, W - 40, y - 8); y += 8;
     doc.setFont("helvetica", "bold"); doc.setFontSize(10);
     doc.text(`Invoices: ${m.lines.length}`, 40, y);
-    doc.text(`Gateway fees: ${pdfInr(m.gateway)}`, 160, y);
-    doc.text(`Revenue: ${pdfInr(m.total)}`, 330, y);
-    doc.text(`Net: ${pdfInr(m.net)}`, 470, y);
+    doc.text(`Gateway fees: ${pdfInr(m.gateway)}`, 130, y);
+    doc.text(`Revenue: ${pdfInr(m.total)}`, 280, y);
+    doc.text(`Net: ${pdfInr(Math.round(m.net))}`, 440, y);
+    if (gstin) { y += 16; doc.text(`GST ${GST_RATE_PERCENT}% included in revenue: ${pdfInr(Math.round(m.gst))}`, 40, y); }
     if (m.expenses.length) {
       y += 30;
       if (y > H - 120) { doc.addPage(); header(); y = 90; }

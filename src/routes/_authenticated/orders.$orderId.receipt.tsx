@@ -11,6 +11,7 @@ import {
   buildReceiptText, renderReceiptPdf,
   getAddressLines, getContactLines, verifyUrlFor,
 } from "@/lib/receipt";
+import { useGstin } from "@/lib/use-gstin";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId/receipt")({
   head: () => ({ meta: [{ title: "Receipt preview — HyperHost" }] }),
@@ -22,6 +23,7 @@ type Cred = { server_ip: string | null; nameservers: string[] } | null;
 
 function ReceiptPreview() {
   const { orderId } = Route.useParams();
+  const gstin = useGstin();
   const [order, setOrder] = useState<Order | null>(null);
   const [cred, setCred] = useState<Cred>(null);
   const [copied, setCopied] = useState(false);
@@ -69,7 +71,7 @@ function ReceiptPreview() {
 
   function handlePrint() { window.print(); }
   function handlePdf() {
-    renderReceiptPdf(order!, cred, { version, verifyUrl, qrDataUrl: qr, issuedAt: latest?.issuedAt })
+    renderReceiptPdf(order!, cred, { version, verifyUrl, qrDataUrl: qr, issuedAt: latest?.issuedAt, ...(gstin ? { gstin } : {}) })
       .save(`hyperhost-receipt-${order!.id.slice(0, 8)}-v${version}.pdf`);
     toast.success(`PDF receipt v${version} downloaded`);
   }
@@ -81,7 +83,7 @@ function ReceiptPreview() {
       const list = r.versions as ReceiptVersion[];
       setVersions(list);
       renderReceiptPdf(order!, cred, {
-        version: r.version.version, verifyUrl, qrDataUrl: qr, issuedAt: r.version.issuedAt, reason: r.version.reason,
+        version: r.version.version, verifyUrl, qrDataUrl: qr, issuedAt: r.version.issuedAt, reason: r.version.reason, ...(gstin ? { gstin } : {}),
       }).save(`hyperhost-receipt-${order!.id.slice(0, 8)}-v${r.version.version}.pdf`);
       toast.success(`New receipt v${r.version.version} issued`);
     } catch (e) {

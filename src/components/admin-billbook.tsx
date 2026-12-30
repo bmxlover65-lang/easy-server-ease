@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { inr } from "@/lib/plans";
 import { buildMonthlyBooks, downloadBookCsv, downloadBookPdf, type BillOrder, type LedgerEntry } from "@/lib/billbook";
+import { gstinFromSetting, isValidGstin, GST_RATE_PERCENT, TAX_SETTINGS_KEY } from "@/lib/gst";
 
 const EXPENSE_CATS = ["Server / reseller (Shulker)", "Domain", "Software / tools", "Internet / phone", "Marketing", "Salary / freelancer", "Other"];
 const INCOME_CATS = ["VPS (offline)", "Hosting (offline)", "Domain (offline)", "Service / setup", "Other"];
@@ -87,7 +88,22 @@ export function AdminBillBook({ orders }: { orders: BillOrder[] }) {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const books = useMemo(() => buildMonthlyBooks(orders, ledger), [orders, ledger]);
+  const [gstin, setGstin] = useState("");
+  const [gstinDraft, setGstinDraft] = useState("");
+  useEffect(() => {
+    supabase.from("site_settings").select("value").eq("key", TAX_SETTINGS_KEY).maybeSingle()
+      .then(({ data }) => { const g = gstinFromSetting(data?.value); setGstin(g); setGstinDraft(g); });
+  }, []);
+  const saveGstin = async () => {
+    const g = gstinDraft.trim().toUpperCase();
+    if (g && !isValidGstin(g)) return toast.error("That is not a valid 15-character GST number.");
+    const { error } = await supabase.from("site_settings").upsert({ key: TAX_SETTINGS_KEY, value: { gstin: g }, updated_at: new Date().toISOString() });
+    if (error) return toast.error(error.message);
+    setGstin(g);
+    toast.success(g ? "GST number saved — every bill now shows 18% GST" : "GST number removed — bills show no GST");
+  };
+
+  const books = useMemo(() => buildMonthlyBooks(orders, ledger, { gstin }), [orders, ledger, gstin]);
   const [open, setOpen] = useState<string | null>(null);
   const max = Math.max(1, ...books.map((b) => b.total));
   const total = books.reduce((s, b) => s + b.total, 0);
@@ -126,6 +142,20 @@ export function AdminBillBook({ orders }: { orders: BillOrder[] }) {
             </>
           )}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3 border-b border-border p-5">
+        <label className="block">
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your GST number (GSTIN)</span>
+          <input value={gstinDraft} onChange={(e) => setGstinDraft(e.target.value)} maxLength={15} placeholder="15-character GSTIN"
+            className="mt-1 block w-56 rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm uppercase" />
+        </label>
+        <button onClick={saveGstin} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted">Save GST number</button>
+        <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+          {gstin
+            ? `Every bill shows ${GST_RATE_PERCENT}% GST (already included in the price) under GSTIN ${gstin}.`
+            : `Save your GST number to show ${GST_RATE_PERCENT}% GST (included in the price) on every bill. A bill cannot show GST without a GST number.`}
+        </p>
       </div>
 
       {showForm && <div className="border-b border-border p-5"><EntryForm onSaved={load} /></div>}
@@ -169,13 +199,13 @@ export function AdminBillBook({ orders }: { orders: BillOrder[] }) {
                       {m.lines.length > 0 && (
                         <table className="w-full text-sm">
                           <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                            <tr><th className="py-2">Bill no.</th><th>Date</th><th>Customer</th><th>Plan / item</th><th className="text-right">Amount</th><th className="text-right">Gateway</th><th className="text-right">Net</th></tr>
+                            <tr><th className="py-2">Bill no.</th><th>Date</th><th>Customer</th><th>Plan / item</th><th className="text-right">Amount</th>{gstin && <th className="text-right">GST {GST_RATE_PERCENT}%</th>}<th className="text-right">Gateway</th><th className="text-right">Net</th></tr>
                           </thead>
                           <tbody>
                             {m.lines.map((l) => (
                               <tr key={l.invoiceNo} className="border-t border-border">
                                 <td className="py-2 font-mono text-xs">{l.invoiceNo}</td><td>{l.date}</td><td>{l.customer}</td><td>{l.plan}</td>
-                                <td className="text-right font-semibold">{inr(l.total)}</td><td className="text-right text-muted-foreground">{inr(l.gateway)}</td><td className="text-right">{inr(l.net)}</td>
+                                <td className="text-right font-semibold">{inr(l.total)}</td>{gstin && <td className="text-right text-muted-foreground">₹{l.gst.toFixed(2)}</td>}<td className="text-right text-muted-foreground">{inr(l.gateway)}</td><td className="text-right">{inr(l.net)}</td>
                               </tr>
                             ))}
                           </tbody>

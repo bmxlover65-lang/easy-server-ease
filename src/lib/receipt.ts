@@ -2,6 +2,7 @@
 // Keeps address summary and fields identical across every output.
 import jsPDF from "jspdf";
 import { inr, getPlan } from "@/lib/plans";
+import { gstIncluded, GST_RATE_PERCENT } from "@/lib/gst";
 
 export type ReceiptOrder = {
   id: string;
@@ -116,6 +117,8 @@ export type ReceiptMeta = {
   /** Why this version was regenerated. */
   reason?: string;
   issuedAt?: string;
+  /** Seller GST number; when set, the receipt shows the 18% GST inside the total. */
+  gstin?: string;
 };
 
 /** Public URL a customer can open (or scan) to check payment / activation status. */
@@ -227,8 +230,15 @@ export function renderReceiptPdf(order: ReceiptOrder, cred: ReceiptCred, meta: R
   doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(17);
   doc.text(pdfInr(order.amount_inr), R - 12, y + 30, { align: "right" });
   doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(214, 231, 255);
-  doc.text("Inclusive of all applicable charges", R - 208, y + 32);
-  y += 62;
+  doc.text(meta.gstin ? `Incl. GST ${GST_RATE_PERCENT}%` : "Inclusive of all applicable charges", R - 208, y + 32);
+  y += 52;
+  if (meta.gstin) {
+    const split = gstIncluded(order.amount_inr);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(51, 65, 85);
+    doc.text(`Taxable value: INR ${split.taxable.toFixed(2)}   GST ${GST_RATE_PERCENT}%: INR ${split.gst.toFixed(2)}   Seller GSTIN: ${meta.gstin}`, R, y, { align: "right" });
+    y += 6;
+  }
+  y += 10;
 
   // ── Service / server block ──
   if (cred?.server_ip || cred?.nameservers?.length) {

@@ -14,6 +14,7 @@ import {
   buildReceiptText, renderReceiptPdf, ADMIN_WA,
   DEFAULT_CHANGE_TEMPLATE, loadChangeTemplate, saveChangeTemplate, renderChangeTemplate,
 } from "@/lib/receipt";
+import { useGstin } from "@/lib/use-gstin";
 
 
 
@@ -581,6 +582,7 @@ function AddressSummary({ order }: { order: Order }) {
 const CHANGE_WINDOW_HOURS = 24;
 
 function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: Cred | null }) {
+  const gstin = useGstin();
   const [openChange, setOpenChange] = useState(false);
 
   const hoursSince = (Date.now() - new Date(order.created_at).getTime()) / 36e5;
@@ -590,7 +592,7 @@ function ReceiptActions({ order, plan, cred }: { order: Order; plan: any; cred: 
   function handlePrint() { window.print(); }
 
   function handlePdf() {
-    const doc = renderReceiptPdf(order, cred);
+    const doc = renderReceiptPdf(order, cred, gstin ? { gstin } : {});
     doc.save(`hyperhost-receipt-${order.id.slice(0, 8)}.pdf`);
     toast.success("PDF receipt downloaded");
   }

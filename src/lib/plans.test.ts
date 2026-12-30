@@ -69,3 +69,10 @@ describe("Windows RDP setup safeguards", () => {
     for (const key of Object.keys(credentials)) assert.equal(hasWindowsVpsCredentials(plan, {...credentials, [key]:""}), false);
   });
 });
+
+describe("Limitless cPanel", () => {
+  it("is no longer on sale but stays readable for old orders", () => {
+    assert.equal(AVAILABLE_PLANS.some((p) => p.id === "shared-limitless"), false);
+    assert.equal(getPlan("shared-limitless")?.name, "Limitless cPanel");
+  });
+});

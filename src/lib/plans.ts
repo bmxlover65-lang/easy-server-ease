@@ -60,7 +60,7 @@ export const PLANS: Plan[] = [
   { id: "shared-diamond", category: "shared", name: "Diamond cPanel", tagline: "Multi-site agencies", priceInr: 150,
     specs: { websites: 5, storageGb: 10, bandwidth: "200GB", panel: "cPanel" },
     features: ["5 Websites","10GB SSD Storage","200GB Bandwidth","Free Lifetime SSL","Unlimited Emails","Malware Scanner","Softaculous 400+ Apps","1-Click WordPress","DDoS Protection","Priority Support"] },
-  { id: "shared-limitless", category: "shared", name: "Limitless cPanel", tagline: "Freelancers with many clients", priceInr: 149,
+  { id: "shared-limitless", category: "shared", retired: true, name: "Limitless cPanel", tagline: "Freelancers with many clients", priceInr: 149,
     specs: { websites: "Unlimited", storageGb: 20, bandwidth: "300GB", panel: "cPanel" },
     features: ["Unlimited Websites","20GB SSD Storage","300GB Bandwidth","Free Lifetime SSL","Malware Scanner","Imunify360 Security","Softaculous 400+ Apps","1-Click WordPress","DDoS Protection","Priority Support"] },
   { id: "cloud-nimbus", category: "cloud", name: "Nimbus Cloud", tagline: "Single high-performance site", priceInr: 149,
