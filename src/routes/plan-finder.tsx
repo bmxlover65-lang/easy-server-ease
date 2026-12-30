@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
-import { PLANS, inr } from "@/lib/plans";
+import { AVAILABLE_PLANS, inr } from "@/lib/plans";
 import { seoHead, breadcrumbLd } from "@/lib/seo";
 
 export const Route = createFileRoute("/plan-finder")({
@@ -30,7 +30,7 @@ function PlanFinder() {
   const [type, setType] = useState<"any" | "shared" | "cloud" | "vps">("any");
 
   const matches = useMemo(() => {
-    return PLANS
+    return AVAILABLE_PLANS
       .filter((p) => (type === "any" ? true : p.category === type))
       .filter((p) => p.priceInr <= budget)
       .map((p) => {

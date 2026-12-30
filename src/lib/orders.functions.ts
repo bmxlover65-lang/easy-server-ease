@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { PLANS } from "./plans";
+import { PLANS, getAvailablePlan } from "./plans";
 import { vpsAddonsMonthly, vpsAddonLines, DEFAULT_VPS_CONFIG, type VpsConfig } from "./vps-config";
 
 import { assertCapability } from "@/lib/admin-roles";
@@ -96,7 +96,7 @@ export const createOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => CreateOrderSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const plan = PLANS.find((p) => p.id === data.planId);
+    const plan = getAvailablePlan(data.planId);
     if (!plan) throw new Error("Plan not found");
 
     const { supabase, userId } = context;

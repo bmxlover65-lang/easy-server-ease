@@ -1,4 +1,4 @@
-import { PLANS, type Plan, inr } from "@/lib/plans";
+import { AVAILABLE_PLANS, type Plan, inr } from "@/lib/plans";
 import { loadPlanRules } from "@/lib/plan-rules";
 
 export type PlanMatch = { plan: Plan; reason: string; budget: number | null };
@@ -31,7 +31,7 @@ export function detectPlanFromText(text: string): PlanMatch | null {
   const wantsShared = containsAny(t, rules.categoryKeywords.shared);
   const wantsCloud = containsAny(t, rules.categoryKeywords.cloud);
 
-  const pool: Plan[] = PLANS.filter((p) => {
+  const pool: Plan[] = AVAILABLE_PLANS.filter((p) => {
     if (wantsVps) return p.category === "vps";
     if (wantsCloud) return p.category === "cloud";
     if (wantsShared) return p.category === "shared";

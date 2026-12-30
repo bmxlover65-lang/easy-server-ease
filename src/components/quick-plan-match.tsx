@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Server, Globe, Cloud, ArrowRight, Sparkles } from "lucide-react";
-import { PLANS, inr, type Plan } from "@/lib/plans";
+import { AVAILABLE_PLANS, inr, type Plan } from "@/lib/plans";
 
 type Need = "starter" | "business" | "developer" | "enterprise";
 
@@ -20,10 +20,10 @@ export function QuickPlanMatch() {
 
   const match = useMemo(() => {
     const target = NEEDS.find((n) => n.id === need)!;
-    const pool = PLANS.filter((p) => p.category === target.cat && p.priceInr <= budget);
+    const pool = AVAILABLE_PLANS.filter((p) => p.category === target.cat && p.priceInr <= budget);
     if (pool.length === 0) {
       // Fallback: cheapest in category
-      return PLANS.filter((p) => p.category === target.cat).sort((a, b) => a.priceInr - b.priceInr)[0];
+      return AVAILABLE_PLANS.filter((p) => p.category === target.cat).sort((a, b) => a.priceInr - b.priceInr)[0];
     }
     // Prefer popular, else highest under budget
     const popular = pool.find((p) => p.popular);

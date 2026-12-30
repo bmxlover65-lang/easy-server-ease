@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
-import { getPlan } from "@/lib/plans";
+import { getAvailablePlan } from "@/lib/plans";
 import { validatePromo } from "@/lib/promo.functions";
 import { createOrder, CYCLE_META, cycleTotal, orderTotal, GST_INR, GATEWAY_FEE_INR, type BillingCycle } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,7 +55,7 @@ const FIELD_LABELS: Record<keyof BillingFields, string> = {
 
 function CheckoutPage() {
   const { planId } = Route.useParams();
-  const plan = getPlan(planId);
+  const plan = getAvailablePlan(planId);
   const navigate = useNavigate();
   const create = useServerFn(createOrder);
   const checkPromo = useServerFn(validatePromo);

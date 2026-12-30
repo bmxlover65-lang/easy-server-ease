@@ -35,7 +35,7 @@ function PlansAdmin() {
   const [tab, setTab] = useState<"all" | "shared" | "cloud" | "vps">("all");
 
   const load = useCallback(async () => {
-    try { const r = await list({}); setPlans(r.plans as PlanRow[]); }
+    try { const r = await list({}); setPlans((r.plans as PlanRow[]).filter((plan) => !plan.specs["retired"])); }
     catch (e) { setErr(e instanceof Error ? e.message : "Load failed"); }
   }, [list]);
 

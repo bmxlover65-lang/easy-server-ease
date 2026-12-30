@@ -5,7 +5,7 @@ import {
   shulkerCall, shulkerData, getShulkerConfig, readShulkerConfig,
   assertShulkerAdmin, type ShulkerConfig,
 } from "./shulker.server";
-import { PLANS } from "./plans";
+import { AVAILABLE_PLANS } from "./plans";
 import { strongPassword } from "./whm.server";
 
 // ───────────────────────── Configuration ─────────────────────────
@@ -131,7 +131,7 @@ export const shulkerGetPricing = createServerFn({ method: "GET" })
     // Live cost + profit for every VPS plan, on EVERY tier the reseller offers.
     // Rule: profit must never be below the configured minimum margin (₹500 by default).
     const tierIds = Object.keys(rates);
-    const planCosts = PLANS.filter((p) => p.category === "vps").map((p) => {
+    const planCosts = AVAILABLE_PLANS.filter((p) => p.category === "vps").map((p) => {
       const sp = p.specs as Record<string, any>;
       const vcpu = Number(sp["vcpu"] ?? sp["cpu"] ?? 1);
       const ramGb = Number(sp["ramGb"] ?? sp["ram_gb"] ?? 1);

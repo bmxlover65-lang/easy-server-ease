@@ -7,7 +7,7 @@ import {
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { PolicyNotice } from "@/components/policy-notice";
 import { QuickPlanMatch } from "@/components/quick-plan-match";
-import { PLANS, inr, type Plan } from "@/lib/plans";
+import { AVAILABLE_PLANS, inr, type Plan } from "@/lib/plans";
 import { WORLD_LAND_PATH } from "@/lib/world-map";
 import { seoHead, organizationLd, websiteLd, faqLd, serviceLd } from "@/lib/seo";
 
@@ -410,7 +410,7 @@ function priceFor(p: Plan, billing: Billing) {
 function PricingSection() {
   const [tab, setTab] = useState<"shared" | "cloud">("cloud");
   const [billing, setBilling] = useState<Billing>("monthly");
-  const list = PLANS.filter((p) => p.category === tab);
+  const list = AVAILABLE_PLANS.filter((p) => p.category === tab);
   return (
     <section id="hosting" className="section-pad bg-surface">
       <div className="container-page">
@@ -525,7 +525,7 @@ function SpecCell({ label, value }: { label: string; value: string }) {
 
 function VpsSection() {
   const [billing, setBilling] = useState<Billing>("monthly");
-  const vps = PLANS.filter((p) => p.category === "vps");
+  const vps = AVAILABLE_PLANS.filter((p) => p.category === "vps");
   return (
     <section id="vps" className="section-pad relative overflow-hidden bg-brand-dark text-white">
       <div className="pointer-events-none absolute inset-0 opacity-30">
