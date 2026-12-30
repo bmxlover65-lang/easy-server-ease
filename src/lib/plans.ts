@@ -14,6 +14,7 @@ export type Plan = {
   region?: PlanRegion;
   cpu?: string;
   specs: {
+    productLine?: "nvme" | "ssd-windows";
     websites?: number | string;
     storageGb?: number;
     bandwidth?: string;
@@ -198,6 +199,19 @@ export const PLANS: Plan[] = [
   { id: "nvme-offer-5", category: "vps", name: "VPS-NVMe5", tagline: "NVMe cloud VPS · Monthly billing", priceInr: 4910,
     specs: {"vcpu": 12, "ramGb": 48, "storageGb": 200, "ramType": "DDR4", "bandwidthTb": 32, "network": "1000 Mbit/s", "location": "India / Germany", "tier": "eco", "costInr": 1492.0},
     features: ["12 Core CPU", "48 GB RAM", "200 GB NVMe SSD", "32 TB Monthly Bandwidth", "1000 Mbit/s Network", "Full Root / SSH", "KVM Virtualization", "DDoS Protection"] },
+  // SSD Windows / RDP: screenshot wholesale cost includes Windows licensing.
+  { id: "ssd-windows-3", category: "vps", name: "VPS-SSD3", tagline: "Windows VPS / RDP · Monthly billing", priceInr: 849,
+    specs: {"productLine": "ssd-windows", "vcpu": 2, "ramGb": 4, "storageGb": 40, "bandwidthTb": 32, "network": "1000 Mbit/s", "costInr": 499, "panel": "Windows / RDP"},
+    features: ["2 Core CPU", "4 GB RAM", "40 GB SSD", "32 TB Monthly Bandwidth", "1000 Mbit/s Network", "Windows License Included", "Administrator / RDP Access", "Setup After Payment Verification"] },
+  { id: "ssd-windows-4", category: "vps", name: "VPS-SSD4", tagline: "Windows VPS / RDP · Monthly billing", priceInr: 1149,
+    specs: {"productLine": "ssd-windows", "vcpu": 4, "ramGb": 6, "storageGb": 100, "bandwidthTb": 30, "network": "200 Mbit/s", "costInr": 799, "panel": "Windows / RDP"},
+    features: ["4 Core CPU", "6 GB RAM", "100 GB SSD", "30 TB Monthly Bandwidth", "200 Mbit/s Network", "Windows License Included", "Administrator / RDP Access", "Setup After Payment Verification"] },
+  { id: "ssd-windows-5", category: "vps", name: "VPS-SSD5", tagline: "Windows VPS / RDP · Monthly billing", priceInr: 1349,
+    specs: {"productLine": "ssd-windows", "vcpu": 4, "ramGb": 8, "storageGb": 100, "bandwidthTb": 32, "network": "200 Mbit/s", "costInr": 999, "panel": "Windows / RDP"},
+    features: ["4 Core CPU", "8 GB RAM", "100 GB SSD", "32 TB Monthly Bandwidth", "200 Mbit/s Network", "Windows License Included", "Administrator / RDP Access", "Setup After Payment Verification"] },
+  { id: "ssd-windows-6", category: "vps", name: "VPS-SSD6", tagline: "Windows VPS / RDP · Monthly billing", priceInr: 2249,
+    specs: {"productLine": "ssd-windows", "vcpu": 6, "ramGb": 12, "storageGb": 200, "bandwidthTb": 32, "network": "400 Mbit/s", "costInr": 1899, "panel": "Windows / RDP"},
+    features: ["6 Core CPU", "12 GB RAM", "200 GB SSD", "32 TB Monthly Bandwidth", "400 Mbit/s Network", "Windows License Included", "Administrator / RDP Access", "Setup After Payment Verification"] },
 ];
 
 
@@ -208,3 +222,12 @@ export const getAvailablePlan = (id: string) => AVAILABLE_PLANS.find((plan) => p
 
 export const getPlan = (id: string) => PLANS.find((p) => p.id === id);
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+export const isWindowsVps = (plan: Plan) => plan.specs.productLine === "ssd-windows";
+
+export function validateWindowsVpsOs(plan: Plan, os?: string) {
+  return !isWindowsVps(plan) || !!os?.startsWith("Windows");
+}
+export function hasWindowsVpsCredentials(plan: Plan, credentials?: { serverIp?: string; username?: string; password?: string; controlPanel?: string; loginUrl?: string }) {
+  return !isWindowsVps(plan) || !!(credentials?.serverIp && credentials.username && credentials.password && credentials.controlPanel && credentials.loginUrl);
+}

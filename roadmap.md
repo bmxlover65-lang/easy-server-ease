@@ -1,2 +1,2 @@
 # Current work
-- Add SSD Windows VPS/RDP offers (SSD3–SSD6) with INR 350 profit; pricing waits for wholesale-cost confirmation.
+- F1–F3 offers: waiting for separate wholesale/Windows-license cost confirmation; SSD3–SSD6 pricing is confirmed.

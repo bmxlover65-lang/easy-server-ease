@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
-import { getAvailablePlan } from "@/lib/plans";
+import { getAvailablePlan, isWindowsVps } from "@/lib/plans";
 import { validatePromo } from "@/lib/promo.functions";
 import { createOrder, CYCLE_META, cycleTotal, orderTotal, GST_INR, GATEWAY_FEE_INR, type BillingCycle } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -77,7 +77,7 @@ function CheckoutPage() {
   const [domainChecked, setDomainChecked] = useState(false);
 
   // VPS-only server configuration
-  const [vps, setVps] = useState<VpsConfig>(DEFAULT_VPS_CONFIG);
+  const [vps, setVps] = useState<VpsConfig>(() => ({ ...DEFAULT_VPS_CONFIG, ...(plan && isWindowsVps(plan) ? { os: "Windows 2022" } : {}) }));
   const setVpsField = <K extends keyof VpsConfig>(k: K, v: VpsConfig[K]) => setVps((c) => ({ ...c, [k]: v }));
 
   // Step 2: billing cycle
@@ -155,6 +155,7 @@ function CheckoutPage() {
 
 
   const isVps = plan?.category === "vps";
+  const isWindows = !!plan && isWindowsVps(plan);
 
   const fullDomain = useMemo(
     () =>
@@ -229,7 +230,7 @@ function CheckoutPage() {
     if (step === 1) {
       if (isVps) {
         if (!isValidHostname(vps.hostname)) return setError("Enter a valid hostname, e.g. srv1.yourdomain.com");
-        if (vps.rootPassword.trim().length < 8) return setError("Root password must be at least 8 characters.");
+        if (vps.rootPassword.trim().length < 8) return setError(isWindows ? "Administrator password must be at least 8 characters." : "Root password must be at least 8 characters.");
       } else {
         if (!domainName.trim()) return setError("Enter a domain name.");
         if (!domainChecked) return setError("Click Check to verify the domain first.");
@@ -327,7 +328,7 @@ function CheckoutPage() {
                     <p className="mt-1 text-xs text-ink-mute">Used as your server&apos;s FQDN. No domain purchase needed for VPS.</p>
                   </div>
                   <div>
-                    <label className="text-sm font-semibold text-ink">Root Password</label>
+                    <label className="text-sm font-semibold text-ink">{isWindows ? "Administrator Password" : "Root Password"}</label>
                     <input
                       type="text"
                       value={vps.rootPassword}
@@ -335,7 +336,7 @@ function CheckoutPage() {
                       placeholder="Min. 8 characters"
                       className="mt-1.5 w-full rounded-lg border border-hairline bg-white px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
                     />
-                    <p className="mt-1 text-xs text-ink-mute">We deploy your VPS with this root/SSH password.</p>
+                    <p className="mt-1 text-xs text-ink-mute">{isWindows ? "Windows license included. Your Administrator / RDP credentials are delivered after payment verification and setup." : "We deploy your VPS with this root/SSH password."}</p>
                   </div>
                 </div>
               </StepCard>
@@ -428,7 +429,7 @@ function CheckoutPage() {
                           onChange={(e) => setVpsField("os", e.target.value)}
                           className="mt-1.5 w-full rounded-lg border border-hairline bg-white px-3 py-2.5 text-sm outline-none focus:border-brand"
                         >
-                          {VPS_OS_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                          {(isWindows ? VPS_OS_OPTIONS.filter((o) => o.startsWith("Windows")) : VPS_OS_OPTIONS).map((o) => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                     </div>
@@ -443,7 +444,7 @@ function CheckoutPage() {
                         onChange={(v) => setVpsField("extraIps", v)}
                       />
                       <SliderField
-                        label="Extra Space (GB NVMe)"
+                        label={isWindows ? "Extra Space (GB SSD)" : "Extra Space (GB NVMe)"}
                         value={vps.extraSpaceGb}
                         max={MAX_EXTRA_SPACE_GB}
                         step={10}
@@ -871,9 +872,9 @@ function CheckoutPage() {
 
             <div className="mt-4 rounded-xl border border-hairline bg-white p-4 text-xs text-ink-soft">
               <div className="flex items-center gap-2 font-semibold text-brand-dark">
-                <Globe2 className="size-4 text-brand" /> Instant setup
+                <Globe2 className="size-4 text-brand" /> {isWindows ? "Payment-verified Windows setup" : "Instant setup"}
               </div>
-              <p className="mt-1">Credentials & nameservers appear in your dashboard right after checkout.</p>
+              <p className="mt-1">{isWindows ? "Your real IP and Administrator / RDP credentials appear after payment approval and server setup." : "Credentials & nameservers appear in your dashboard right after checkout."}</p>
             </div>
           </aside>
         </div>

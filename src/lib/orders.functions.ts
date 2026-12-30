@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { PLANS, getAvailablePlan } from "./plans";
+import { PLANS, getAvailablePlan, isWindowsVps, validateWindowsVpsOs, hasWindowsVpsCredentials } from "./plans";
 import { vpsAddonsMonthly, vpsAddonLines, DEFAULT_VPS_CONFIG, type VpsConfig } from "./vps-config";
 
 import { assertCapability } from "@/lib/admin-roles";
@@ -102,6 +102,7 @@ export const createOrder = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const vpsConfig: VpsConfig | null =
       plan.category === "vps" ? { ...DEFAULT_VPS_CONFIG, ...(data.vpsConfig ?? {}) } : null;
+    if (!validateWindowsVpsOs(plan, vpsConfig?.os)) throw new Error("Choose a Windows operating system for this RDP plan.");
     // Add-ons are priced server-side; the client total is never trusted.
     const addonsMonthly = vpsConfig ? vpsAddonsMonthly(vpsConfig) : 0;
     const subtotalInr = cycleTotal(plan.priceInr + addonsMonthly, data.cycle);
@@ -310,7 +311,10 @@ export const adminApproveOrder = createServerFn({ method: "POST" })
 
     // VPS orders: build the real server on the reseller API the moment we approve.
     // Only falls back to manual credentials if automation is off or the API fails.
-    if (isVps && !data.credentials) {
+    if (!hasWindowsVpsCredentials(plan, data.credentials)) {
+      throw new Error("Set up this Windows VPS with your SSD provider, then enter its real IP, Administrator username, password, RDP control panel and connection address before activation.");
+    }
+    if (isVps && !isWindowsVps(plan) && !data.credentials) {
       const { getResellerPricing, provisionOrderOnShulker } = await import("@/lib/shulker-provision.server");
       const pricing = await getResellerPricing();
       const { getShulkerConfig } = await import("@/lib/shulker.server");

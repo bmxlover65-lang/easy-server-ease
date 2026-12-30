@@ -1,16 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Cpu, HardDrive, MemoryStick, Wifi, Server, Check } from "lucide-react";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
-import { AVAILABLE_PLANS, inr, type Plan } from "@/lib/plans";
+import { AVAILABLE_PLANS, inr, isWindowsVps, type Plan } from "@/lib/plans";
 import { seoHead, breadcrumbLd, productListLd, serviceLd } from "@/lib/seo";
 
 export const Route = createFileRoute("/vps")({
   head: () =>
     seoHead({
       path: "/vps",
-      title: "VPS Hosting India — Cheap NVMe KVM VPS from ₹950 | HyperHost",
+      title: "NVMe VPS & SSD Windows RDP Hosting | HyperHost",
       description:
-        "Buy a Linux KVM VPS from HyperHost: NVMe Gen4 storage, full root SSH, six configurations with 2–12 cores and 4–48 GB RAM, DDoS protection and admin-approved setup from ₹950/mo.",
+        "Choose six NVMe Linux VPS configurations from ₹950/mo or SSD Windows VPS / RDP from ₹849/mo with Windows licensing included and payment-verified setup.",
       keywords:
         "vps hosting india, cheap vps india, nvme vps, kvm vps hosting, linux vps india, ryzen vps, unmanaged vps, hyperhost vps, buy vps upi",
       jsonLd: [
@@ -41,7 +41,8 @@ export const Route = createFileRoute("/vps")({
 });
 
 function VpsPage() {
-  const nvmeLine = AVAILABLE_PLANS.filter((plan) => plan.category === "vps");
+  const nvmeLine = AVAILABLE_PLANS.filter((plan) => plan.category === "vps" && !isWindowsVps(plan));
+  const windowsLine = AVAILABLE_PLANS.filter(isWindowsVps);
 
   return (
     <div className="min-h-screen bg-background">
@@ -52,7 +53,7 @@ function VpsPage() {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-brand">
             <Server className="size-3.5" /> Cloud VPS
           </span>
-          <h1 className="mt-4 text-4xl font-extrabold text-brand-dark md:text-5xl">NVMe VPS Hosting</h1>
+          <h1 className="mt-4 text-4xl font-extrabold text-brand-dark md:text-5xl">NVMe & Windows VPS Hosting</h1>
           <p className="mt-3 text-ink-soft">
             High-performance VPS hosting with full root access, NVMe SSD storage, dedicated resources, DDoS
             protection and 24/7 uptime. Perfect for developers, businesses, game servers, websites, bots, VPNs
@@ -84,6 +85,13 @@ function VpsPage() {
           </div>
         )}
 
+        <section aria-labelledby="windows-plans" className="mx-auto mt-16 max-w-6xl">
+          <h2 id="windows-plans" className="text-2xl font-extrabold text-brand-dark">SSD Windows VPS / RDP</h2>
+          <p className="mt-2 text-sm text-ink-soft">Four SSD configurations with Windows licensing included. Administrator and RDP access are delivered after payment verification and server setup.</p>
+          <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {windowsLine.map((p) => <VpsCard key={p.id} plan={p} />)}
+          </div>
+        </section>
       </section>
       <SiteFooter />
     </div>
@@ -108,7 +116,7 @@ function VpsCard({ plan: p, compact }: { plan: Plan; compact?: boolean }) {
       <dl className="mt-5 divide-y divide-hairline rounded-xl border border-hairline bg-surface-muted">
         <Row label={(p.specs.vcpu ?? 0) >= 4 && p.cpu?.includes("EPYC") ? "Cores" : "vCores"} value={`${p.specs.vcpu} ${p.cpu?.includes("EPYC") ? "Cores" : "vCore"}`} icon={Cpu} />
         <Row label={`${p.specs.ramType ?? "DDR4"} RAM`} value={`${p.specs.ramGb} GB`} icon={MemoryStick} />
-        <Row label="NVMe SSD" value={`${p.specs.storageGb} GB`} icon={HardDrive} />
+        <Row label={isWindowsVps(p) ? "SSD Storage" : "NVMe SSD"} value={`${p.specs.storageGb} GB`} icon={HardDrive} />
         <Row label="Network" value={p.specs.network ?? "Provider allocation"} icon={Wifi} />
         <Row label="Bandwidth" value={p.specs.bandwidthTb ? `${p.specs.bandwidthTb} TB / mo` : (p.specs.bandwidth ?? "Unlimited")} icon={Wifi} />
       </dl>
@@ -118,7 +126,7 @@ function VpsCard({ plan: p, compact }: { plan: Plan; compact?: boolean }) {
         <span className="text-sm text-ink-mute">/mo</span>
       </div>
       <div className="mt-1 text-[11px] text-ink-mute">
-        {p.specs.location ?? "IN / SG / DE"}{p.cpu ? ` · ${p.cpu}` : ""}
+        {p.specs.location ?? (isWindowsVps(p) ? "Location confirmed during setup" : "IN / SG / DE")}{p.cpu ? ` · ${p.cpu}` : ""}
       </div>
 
       {!compact && (

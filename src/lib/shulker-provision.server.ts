@@ -4,7 +4,7 @@
 //   start · stop · reboot · suspend · resume · change_root_password
 
 import { shulkerCall, shulkerData, getShulkerConfig, pickField, ShulkerError, type ShulkerConfig } from "./shulker.server";
-import { PLANS } from "./plans";
+import { PLANS, isWindowsVps } from "./plans";
 import { strongPassword, notifyTelegram } from "./whm.server";
 
 export type ShulkerTier = "eco" | "std" | "perf" | "pwr";
@@ -211,6 +211,7 @@ export async function provisionOrderOnShulker(input: ProvisionInput): Promise<Pr
 
     const plan = PLANS.find((p) => p.id === order.plan_id);
     if (!plan) throw new Error("Plan unavailable");
+    if (isWindowsVps(plan)) throw new Error("SSD Windows / RDP plans require manual provider setup; Shulker Linux provisioning is disabled for them.");
     if (plan.category !== "vps") throw new Error("Shulker provisioning is only for VPS orders — use WHM automation for hosting.");
 
     const vpsCfg = (billing["vpsConfig"] ?? {}) as Record<string, any>;
@@ -483,6 +484,7 @@ export async function adoptExistingShulkerService(input: ProvisionInput & { serv
 
     const plan = PLANS.find((p) => p.id === order.plan_id);
     if (!plan) throw new Error("Plan unavailable");
+    if (isWindowsVps(plan)) throw new Error("SSD Windows / RDP plans require manual provider setup; Shulker Linux provisioning is disabled for them.");
     const sp = plan.specs as Record<string, any>;
     const billing = (order.billing ?? {}) as Record<string, any>;
     const vpsCfg = (billing["vpsConfig"] ?? {}) as Record<string, any>;
