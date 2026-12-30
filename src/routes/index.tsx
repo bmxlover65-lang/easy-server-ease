@@ -7,7 +7,7 @@ import {
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { PolicyNotice } from "@/components/policy-notice";
 import { QuickPlanMatch } from "@/components/quick-plan-match";
-import { AVAILABLE_PLANS, inr, type Plan } from "@/lib/plans";
+import { AVAILABLE_PLANS, inr, isNvmeVps, isSsdVps, isWindowsVps, type Plan } from "@/lib/plans";
 import { WORLD_LAND_PATH } from "@/lib/world-map";
 import { seoHead, organizationLd, websiteLd, faqLd, serviceLd } from "@/lib/seo";
 
@@ -524,8 +524,9 @@ function SpecCell({ label, value }: { label: string; value: string }) {
 /* ---------------------------------- VPS ---------------------------------- */
 
 function VpsSection() {
-  const [billing, setBilling] = useState<Billing>("monthly");
-  const vps = AVAILABLE_PLANS.filter((p) => p.category === "vps");
+  const [line, setLine] = useState<VpsLine>("nvme");
+  const vps = AVAILABLE_PLANS.filter((p) =>
+    line === "nvme" ? isNvmeVps(p) : line === "ssd" ? isSsdVps(p) : isWindowsVps(p));
   return (
     <section id="vps" className="section-pad relative overflow-hidden bg-brand-dark text-white">
       <div className="pointer-events-none absolute inset-0 opacity-30">
@@ -546,33 +547,41 @@ function VpsSection() {
         </div>
 
         <div className="mt-8 flex justify-center">
-          <div className="inline-flex items-center rounded-full border border-white/15 bg-white/5 p-1 backdrop-blur">
-            {(["monthly", "annual"] as const).map((b) => (
+          <div role="tablist" aria-label="VPS type" className="inline-flex max-w-full items-center rounded-full border border-white/15 bg-white/5 p-1 backdrop-blur">
+            {VPS_LINES.map((l) => (
               <button
-                key={b}
-                onClick={() => setBilling(b)}
-                className={`rounded-full px-4 py-2 text-[11px] font-bold uppercase tracking-wider transition-all sm:px-6 sm:text-xs ${
-                  billing === b ? "bg-brand-accent text-brand-dark" : "text-white/70 hover:text-white"
+                key={l.id}
+                role="tab"
+                aria-selected={line === l.id}
+                onClick={() => setLine(l.id)}
+                className={`rounded-full px-3 py-2 text-[11px] font-bold uppercase tracking-wider transition-all sm:px-6 sm:text-xs ${
+                  line === l.id ? "bg-brand-accent text-brand-dark" : "text-white/70 hover:text-white"
                 }`}
               >
-                {b === "monthly" ? "Monthly" : "Annual"}
-                {b === "annual" && <span className="ml-2 text-[9px] font-black">−20%</span>}
+                {l.label}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:mt-12 sm:gap-5 md:grid-cols-2 lg:grid-cols-4">
-          {vps.map((p) => <VpsCard key={p.id} plan={p} billing={billing} />)}
+        <div className="mt-10 grid gap-4 sm:mt-12 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {vps.map((p) => <VpsCard key={p.id} plan={p} />)}
         </div>
       </div>
     </section>
   );
 }
 
-function VpsCard({ plan, billing }: { plan: Plan; billing: Billing }) {
+type VpsLine = "nvme" | "ssd" | "windows";
+const VPS_LINES: { id: VpsLine; label: string }[] = [
+  { id: "nvme", label: "NVMe VPS" },
+  { id: "ssd", label: "SSD VPS" },
+  { id: "windows", label: "Windows RDP" },
+];
+
+function VpsCard({ plan }: { plan: Plan }) {
   const featured = plan.popular;
-  const price = priceFor(plan, billing);
+  const price = plan.priceInr;
   return (
     <div
       className={`relative flex flex-col rounded-2xl border p-6 transition-all ${
@@ -594,19 +603,13 @@ function VpsCard({ plan, billing }: { plan: Plan; billing: Billing }) {
         <span className="text-[38px] font-extrabold leading-none tracking-tight sm:text-4xl">{inr(price)}</span>
         <span className="text-sm text-white/50">/mo</span>
       </div>
-      {billing === "annual" && (
-        <div className="mt-1 text-[11px] text-white/50">
-          <span className="line-through">{inr(plan.priceInr)}</span>
-          <span className="ml-2 font-bold text-brand-accent">Save 20%</span>
-        </div>
-      )}
       <p className="mt-1 text-xs text-white/50">{plan.tagline}</p>
 
       <div className="mt-5 space-y-2.5 border-t border-white/10 pt-5 text-sm">
         <SpecRow icon={<Cpu className="size-3.5" />} label="CPU" value={`${plan.specs.vcpu} vCPU`} />
-        <SpecRow icon={<Activity className="size-3.5" />} label="RAM" value={`${plan.specs.ramGb} GB DDR4`} />
-        <SpecRow icon={<HardDrive className="size-3.5" />} label="Disk" value={`${plan.specs.storageGb} GB NVMe`} />
-        <SpecRow icon={<Wifi className="size-3.5" />} label="B/W" value={`${plan.specs.bandwidthTb} TB @ 1 Gbps`} />
+        <SpecRow icon={<Activity className="size-3.5" />} label="RAM" value={`${plan.specs.ramGb} GB`} />
+        <SpecRow icon={<HardDrive className="size-3.5" />} label="Disk" value={`${plan.specs.storageGb} GB ${isNvmeVps(plan) ? "NVMe" : "SSD"}`} />
+        <SpecRow icon={<Wifi className="size-3.5" />} label="B/W" value={`${plan.specs.bandwidthTb} TB${plan.specs.network ? ` · ${plan.specs.network}` : ""}`} />
       </div>
 
       <ul className="mt-5 flex-1 space-y-1.5">
