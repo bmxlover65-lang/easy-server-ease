@@ -135,7 +135,7 @@ function PayPage() {
           <span className="text-ink-mute">Complete Payment · Order #{order.id.slice(0, 8).toUpperCase()}</span>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.5fr_1fr]">
           <div>
             {phase === "collect" && (
               <>
@@ -342,7 +342,7 @@ function MethodTab({ active, onClick, icon, label }: { active: boolean; onClick:
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-3 text-xs font-bold transition sm:gap-2 sm:px-4 sm:text-sm ${
+      className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border-2 px-1.5 py-2.5 text-center text-[11px] font-bold leading-tight transition min-[380px]:flex-row min-[380px]:gap-1.5 min-[380px]:px-2 min-[380px]:text-xs sm:gap-2 sm:px-4 sm:text-sm ${
         active ? "border-brand bg-brand/5 text-brand-dark" : "border-hairline bg-white text-ink-soft hover:border-brand/40"
       }`}
     >
@@ -359,7 +359,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
       <code className="flex-1 truncate font-mono text-sm text-ink">{value}</code>
       <button
         onClick={() => { navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-        className="rounded p-1 text-brand-dark hover:bg-white"
+        className="max-md:inline-grid max-md:size-10 max-md:shrink-0 max-md:place-items-center rounded p-1 text-brand-dark hover:bg-white"
       >
         {copied ? <Check className="size-4 text-green-600" /> : <Copy className="size-4" />}
       </button>

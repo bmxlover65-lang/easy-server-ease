@@ -31,7 +31,7 @@ export function ShulkerHealthBadge() {
       <button
         onClick={check}
         title={state?.error ?? "Check Shulker link"}
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+        className={`max-md:min-h-10 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
           ok ? "border-violet-200 bg-violet-50 text-violet-700"
             : state?.configured ? "border-rose-200 bg-rose-50 text-rose-700"
             : "border-hairline bg-white text-ink-mute"
@@ -43,7 +43,7 @@ export function ShulkerHealthBadge() {
       <Link
         to="/admin/whm"
         title="Shulker reseller settings"
-        className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-2.5 py-1.5 text-xs font-bold text-ink-mute hover:border-brand hover:text-brand"
+        className="max-md:min-h-10 inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-2.5 py-1.5 text-xs font-bold text-ink-mute hover:border-brand hover:text-brand"
       >
         <Settings2 className="size-3.5" />
       </Link>
@@ -275,11 +275,11 @@ export function ShulkerOrderTools({ orderId, hostname, os, isActive, hasService,
                       <p className="mt-1 break-words text-[11px] text-rose-700">{failure.reason}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <button onClick={doProvision} disabled={busy === "provision"}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700 disabled:opacity-50">
+                          className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700 disabled:opacity-50">
                           <RotateCw className="size-3.5" /> Retry
                         </button>
                         {/not configured|token|reach/i.test(failure.reason) && (
-                          <Link to="/admin/whm" className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50">
+                          <Link to="/admin/whm" className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50">
                             <Settings2 className="size-3.5" /> Open server settings
                           </Link>
                         )}

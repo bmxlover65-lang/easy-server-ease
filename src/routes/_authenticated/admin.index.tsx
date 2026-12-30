@@ -322,12 +322,12 @@ function OrderRow({ order: o, existingCred, expanded, onToggle, busy, onApprove,
           <div className="text-xl font-extrabold text-brand-dark">{inr(o.amount_inr)}</div>
           <div className="mt-2 flex flex-wrap justify-end gap-2">
             {canVerify && (
-              <button onClick={onVerify} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+              <button onClick={onVerify} disabled={busy} className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">
                 {busy ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />} Verify payment
               </button>
             )}
             {canCancel && (
-              <button onClick={onCancel} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
+              <button onClick={onCancel} disabled={busy} className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
                 <XCircle className="size-3.5" /> Cancel order
               </button>
             )}
@@ -471,7 +471,7 @@ function UsersTab({ users, orders }: { users: UserRow[] | null; orders: Order[] 
         </Link>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-hairline bg-white">
+      <div className="scroll-x-hint overflow-x-auto rounded-2xl border border-hairline bg-white">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="bg-surface-muted text-xs uppercase tracking-wide text-ink-mute">
             <tr>

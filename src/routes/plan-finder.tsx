@@ -84,7 +84,7 @@ function PlanFinder() {
                   <button
                     key={t}
                     onClick={() => setType(t)}
-                    className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wide ${
+                    className={`max-md:min-h-10 max-md:px-3.5 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wide ${
                       type === t ? "bg-brand text-white" : "bg-surface-muted text-ink-soft hover:bg-hairline"
                     }`}
                   >

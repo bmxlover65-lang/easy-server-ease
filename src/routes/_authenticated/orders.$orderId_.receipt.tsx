@@ -13,7 +13,7 @@ import {
 } from "@/lib/receipt";
 import { useGstin } from "@/lib/use-gstin";
 
-export const Route = createFileRoute("/_authenticated/orders/$orderId/receipt")({
+export const Route = createFileRoute("/_authenticated/orders/$orderId_/receipt")({
   head: () => ({ meta: [{ title: "Receipt preview — HyperHost" }] }),
   component: ReceiptPreview,
 });
@@ -120,19 +120,19 @@ function ReceiptPreview() {
             <ArrowLeft className="size-4" /> Back to order
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={copyAll} className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand">
+            <button onClick={copyAll} className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand">
               {copied ? <Check className="size-3.5 text-green-600" /> : <Copy className="size-3.5" />} {copied ? "Copied" : "Copy text"}
             </button>
-            <button onClick={handleEmail} className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand">
+            <button onClick={handleEmail} className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand">
               <Mail className="size-3.5" /> Email
             </button>
-            <button onClick={handleRegenerate} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand disabled:opacity-60">
+            <button onClick={handleRegenerate} disabled={busy} className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand disabled:opacity-60">
               <RefreshCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} /> Regenerate
             </button>
-            <button onClick={handlePdf} className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand">
+            <button onClick={handlePdf} className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand">
               <Download className="size-3.5" /> PDF
             </button>
-            <button onClick={handlePrint} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand">
+            <button onClick={handlePrint} className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand">
               <Printer className="size-3.5" /> Print
             </button>
           </div>

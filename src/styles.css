@@ -201,3 +201,30 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* ---------- Mobile safety ---------- */
+/* A sideways-scrolling box (wide table) shows a soft edge shadow where more content is hidden. */
+@utility scroll-x-hint {
+  @media (max-width: 1023px) {
+    background-image:
+      linear-gradient(to right, #fff, #fff),
+      linear-gradient(to right, #fff, #fff),
+      linear-gradient(to right, rgb(15 23 42 / 0.16), transparent),
+      linear-gradient(to left, rgb(15 23 42 / 0.16), transparent);
+    background-position: left center, right center, left center, right center;
+    background-repeat: no-repeat;
+    background-size: 28px 100%, 28px 100%, 14px 100%, 14px 100%;
+    background-attachment: local, local, scroll, scroll;
+    overscroll-behavior-x: contain;
+  }
+}
+
+/* iPhones zoom the page when a focused field has text under 16px. Unlayered so it
+   wins over size utilities, and limited to phones so desktop sizes stay as designed. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

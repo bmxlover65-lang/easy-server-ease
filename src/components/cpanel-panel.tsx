@@ -102,10 +102,10 @@ export function CpanelPanel({ orderId, loginUrl }: { orderId: string; loginUrl: 
               ? <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-[10px] font-bold uppercase text-rose-700"><PauseCircle className="size-3" /> Suspended</span>
               : <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold uppercase text-emerald-700"><CheckCircle2 className="size-3" /> Running</span>
           )}
-          <button onClick={() => load(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-ink-soft hover:border-brand hover:text-brand">
+          <button onClick={() => load(true)} className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-ink-soft hover:border-brand hover:text-brand">
             <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} /> Refresh
           </button>
-          <button onClick={() => openCpanel(undefined, "cPanel")} disabled={ssoBusy === "cPanel"} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand disabled:opacity-60">
+          <button onClick={() => openCpanel(undefined, "cPanel")} disabled={ssoBusy === "cPanel"} className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand disabled:opacity-60">
             {ssoBusy === "cPanel" ? <Loader2 className="size-3.5 animate-spin" /> : <ExternalLink className="size-3.5" />} One-click login
           </button>
         </div>
@@ -331,10 +331,10 @@ function LiveTools({ orderId, onOpen }: { orderId: string; onOpen: (goto?: strin
         </div>
         <div className="ml-auto flex items-center gap-2">
           {current.at && <span className="text-[10px] text-ink-mute">synced {current.at.toLocaleTimeString()}</span>}
-          <button onClick={() => load(tab)} className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-2.5 py-1 text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand">
+          <button onClick={() => load(tab)} className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-2.5 py-1 text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand">
             <RefreshCw className={`size-3 ${current.loading ? "animate-spin" : ""}`} /> Refresh
           </button>
-          <button onClick={() => onOpen(meta.goto, meta.label)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand">
+          <button onClick={() => onOpen(meta.goto, meta.label)} className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand">
             <ExternalLink className="size-3" /> Open {meta.label}
           </button>
         </div>
@@ -343,7 +343,7 @@ function LiveTools({ orderId, onOpen }: { orderId: string; onOpen: (goto?: strin
       <div className="flex flex-wrap gap-1.5 border-b border-hairline pb-3">
         {TOOL_TABS.map((t) => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+            className={`max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
               tab === t.key ? "bg-brand text-white" : "border border-hairline bg-white text-ink-soft hover:border-brand hover:text-brand"
             }`}>
             {t.icon} {t.label}

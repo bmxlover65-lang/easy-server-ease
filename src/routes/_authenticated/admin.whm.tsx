@@ -348,7 +348,7 @@ function ResellerPricingSettings() {
       {msg && <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{msg}</div>}
 
       {tierIds.length > 0 && (
-        <div className="mt-4 overflow-x-auto rounded-xl border border-emerald-200 bg-white">
+        <div className="mt-4 scroll-x-hint overflow-x-auto rounded-xl border border-emerald-200 bg-white">
           <table className="w-full text-left text-xs">
             <thead className="bg-emerald-50 text-[10px] uppercase tracking-wide text-emerald-800">
               <tr><th className="p-2">Tier</th><th className="p-2">Per CPU core</th><th className="p-2">Per GB RAM</th><th className="p-2">Per GB disk</th></tr>
@@ -413,7 +413,7 @@ function ResellerPricingSettings() {
             Green = profit is ₹{p.marginInr} or more on that tier, red = below your minimum. “Build on” is the strongest tier
             you can still deliver at today’s selling price while keeping the minimum profit.
           </p>
-          <div className="mt-3 overflow-x-auto rounded-xl border border-emerald-200 bg-white">
+          <div className="mt-3 scroll-x-hint overflow-x-auto rounded-xl border border-emerald-200 bg-white">
             <table className="w-full text-left text-xs">
               <thead className="bg-emerald-50 text-[10px] uppercase tracking-wide text-emerald-800">
                 <tr>

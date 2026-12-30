@@ -53,7 +53,7 @@ function EntryForm({ onSaved }: { onSaved: () => void }) {
       <div className="flex gap-1 rounded-lg bg-muted p-1 md:col-span-4 md:w-fit">
         {(["expense", "income"] as const).map((k) => (
           <button type="button" key={k} onClick={() => { setKind(k); setCategory((k === "expense" ? EXPENSE_CATS : INCOME_CATS)[0]!); }}
-            className={`rounded-md px-3 py-1.5 text-sm font-semibold ${kind === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>
+            className={`max-md:min-h-10 max-md:px-3.5 rounded-md px-3 py-1.5 text-sm font-semibold ${kind === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>
             {k === "expense" ? "Business expense" : "Offline payment received"}
           </button>
         ))}
@@ -178,7 +178,7 @@ export function AdminBillBook({ orders }: { orders: BillOrder[] }) {
               return (
                 <li key={m.key}>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
-                    <button onClick={() => setOpen(isOpen ? null : m.key)} className="flex w-44 items-center gap-2 text-left font-semibold text-foreground" aria-expanded={isOpen}>
+                    <button onClick={() => setOpen(isOpen ? null : m.key)} className="max-md:min-h-10 flex w-44 items-center gap-2 text-left font-semibold text-foreground" aria-expanded={isOpen}>
                       <ChevronDown className={`size-4 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`} />
                       {m.label}
                     </button>
@@ -190,8 +190,8 @@ export function AdminBillBook({ orders }: { orders: BillOrder[] }) {
                       <div className="text-xs text-muted-foreground">{m.lines.length} bills · exp {inr(m.expenseTotal)} · profit {inr(m.profit)}</div>
                     </div>
                     <div className="flex gap-1.5">
-                      <button onClick={() => downloadBookPdf([m], `HyperHost-Bills-${m.key}`)} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-muted"><FileDown className="size-3.5" />PDF</button>
-                      <button onClick={() => downloadBookCsv([m], `HyperHost-Bills-${m.key}`)} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-muted"><FileSpreadsheet className="size-3.5" />Excel</button>
+                      <button onClick={() => downloadBookPdf([m], `HyperHost-Bills-${m.key}`)} className="max-md:min-h-10 inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-muted"><FileDown className="size-3.5" />PDF</button>
+                      <button onClick={() => downloadBookCsv([m], `HyperHost-Bills-${m.key}`)} className="max-md:min-h-10 inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-muted"><FileSpreadsheet className="size-3.5" />Excel</button>
                     </div>
                   </div>
                   {isOpen && (

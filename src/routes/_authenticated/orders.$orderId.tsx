@@ -198,7 +198,7 @@ function OrderDetail() {
         {isActive && cred && (
           <>
             {/* Login button + username/password/panel */}
-            <div className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_1fr]">
+            <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_1fr]">
               <div className="rounded-2xl border-2 border-brand/40 bg-white p-6 shadow-brand">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-brand">
                   <Server className="size-4" /> Your Control Panel
@@ -220,13 +220,13 @@ function OrderDetail() {
                 </a>
 
                 <div className="mt-5 flex flex-wrap gap-2">
-                  <button onClick={download} className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-semibold hover:bg-surface-muted">
+                  <button onClick={download} className="max-md:min-h-10 inline-flex items-center gap-1 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-semibold hover:bg-surface-muted">
                     <Download className="size-3.5" /> Download .txt
                   </button>
-                  <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700">
+                  <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="max-md:min-h-10 inline-flex items-center gap-1 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700">
                     <MessageCircle className="size-3.5" /> WhatsApp
                   </a>
-                  <a href={mailLink()} className="inline-flex items-center gap-1 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand">
+                  <a href={mailLink()} className="max-md:min-h-10 inline-flex items-center gap-1 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand">
                     <Mail className="size-3.5" /> Email
                   </a>
                 </div>
@@ -270,7 +270,7 @@ function OrderDetail() {
                     Cloudflare gives you free SSL, CDN caching and DDoS protection. Add these DNS records inside Cloudflare, then set your domain's nameservers to Cloudflare's at your registrar.
                   </p>
 
-                  <div className="mt-4 overflow-x-auto">
+                  <div className="scroll-x-hint mt-4 overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead className="bg-surface-muted text-xs uppercase tracking-wide text-ink-mute">
                         <tr>
@@ -439,12 +439,12 @@ function CredRow({ label, value, raw, action }: { label: string; value: string; 
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex items-center gap-2 rounded-lg border border-hairline bg-surface-muted px-3 py-2 font-mono text-sm">
-      <span className="min-w-[100px] text-xs font-bold uppercase text-ink-mute">{label}</span>
-      <code className="flex-1 truncate text-ink">{value}</code>
+      <span className="w-20 shrink-0 text-xs font-bold uppercase text-ink-mute sm:w-[100px]">{label}</span>
+      <code className="min-w-0 flex-1 truncate text-ink">{value}</code>
       {action}
       <button
         onClick={() => { navigator.clipboard.writeText(raw ?? value); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-        className="rounded p-1 text-brand-dark hover:bg-white"
+        className="max-md:inline-grid max-md:size-10 max-md:shrink-0 max-md:place-items-center rounded p-1 text-brand-dark hover:bg-white"
       >
         {copied ? <Check className="size-4 text-green-600" /> : <Copy className="size-4" />}
       </button>
@@ -515,7 +515,7 @@ function AddressSummary({ order }: { order: Order }) {
         </div>
         <button
           onClick={() => copy(label, value)}
-          className="rounded p-1.5 text-ink-mute hover:bg-white hover:text-brand-dark"
+          className="max-md:inline-grid max-md:size-10 max-md:shrink-0 max-md:place-items-center rounded p-1.5 text-ink-mute hover:bg-white hover:text-brand-dark"
           aria-label={`Copy ${label}`}
         >
           {isCopied ? <Check className="size-4 text-green-600" /> : <Copy className="size-4" />}
@@ -538,7 +538,7 @@ function AddressSummary({ order }: { order: Order }) {
         </div>
         <button
           onClick={copyAll}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:bg-brand/5"
+          className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:bg-brand/5"
         >
           {copiedAll ? <Check className="size-3.5 text-green-600" /> : <FileText className="size-3.5" />}
           {copiedAll ? "Copied" : "Copy all"}
@@ -567,7 +567,7 @@ function AddressSummary({ order }: { order: Order }) {
             </pre>
             <button
               onClick={() => copy("Address", addressLines.join("\n"))}
-              className="shrink-0 rounded p-1.5 text-ink-mute hover:bg-white hover:text-brand-dark"
+              className="max-md:inline-grid max-md:size-10 max-md:shrink-0 max-md:place-items-center shrink-0 rounded p-1.5 text-ink-mute hover:bg-white hover:text-brand-dark"
               aria-label="Copy formatted address"
             >
               {copiedField === "Address" ? <Check className="size-4 text-green-600" /> : <Copy className="size-4" />}
@@ -719,7 +719,7 @@ function AddressChangeModal({ order, onClose }: { order: Order; onClose: () => v
             <div className="text-sm font-extrabold text-brand-dark">Request address correction</div>
             <div className="text-xs text-ink-mute">We review requests within the {CHANGE_WINDOW_HOURS}h window.</div>
           </div>
-          <button onClick={onClose} className="rounded p-1 text-ink-mute hover:bg-surface-muted"><X className="size-4" /></button>
+          <button onClick={onClose} className="max-md:inline-grid max-md:size-10 max-md:shrink-0 max-md:place-items-center rounded p-1 text-ink-mute hover:bg-surface-muted"><X className="size-4" /></button>
         </div>
         <div className="max-h-[70vh] space-y-3 overflow-y-auto p-5">
           {(["fullName","phone","street","city","state","postalCode","country"] as const).map((k) => (

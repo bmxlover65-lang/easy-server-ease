@@ -67,7 +67,7 @@ export function UserAccessPanel({ user }: { user: AdminUserRow }) {
               placeholder="New password (min 8 chars)"
               className="w-full rounded-lg border border-hairline bg-white py-2 pl-3 pr-9 font-mono text-xs outline-none focus:border-brand"
             />
-            <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-mute hover:text-brand">
+            <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="max-md:right-0 max-md:p-3 absolute right-2 top-1/2 -translate-y-1/2 text-ink-mute hover:text-brand">
               {show ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
             </button>
           </div>
@@ -85,7 +85,7 @@ export function UserAccessPanel({ user }: { user: AdminUserRow }) {
               <div className="text-[10px] font-bold uppercase text-green-800">New password — copy it now</div>
               <code className="block truncate font-mono text-sm font-bold text-green-900">{issued}</code>
             </div>
-            <button onClick={() => { navigator.clipboard.writeText(issued); toast.success("Password copied"); }} className="inline-flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-green-700">
+            <button onClick={() => { navigator.clipboard.writeText(issued); toast.success("Password copied"); }} className="max-md:min-h-10 inline-flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-green-700">
               <Copy className="size-3" /> Copy
             </button>
           </div>

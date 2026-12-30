@@ -62,6 +62,14 @@ export function SiteNav() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, menu]);
 
+  // Phone menu open: stop the page behind it from scrolling.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
+
   async function signOut() {
     await supabase.auth.signOut();
     setMenu(false);
@@ -173,22 +181,22 @@ export function SiteNav() {
                 key={l.to}
                 to={l.to}
                 onClick={() => setOpen(false)}
-                className="border-b border-hairline/60 py-3 text-sm font-semibold text-brand-dark last:border-0"
+                className="flex min-h-11 items-center border-b border-hairline/60 py-3 text-sm font-semibold text-brand-dark last:border-0"
               >
                 {l.label}
               </Link>
             ))}
             {signedIn ? (
               <>
-                <Link to="/dashboard" onClick={() => setOpen(false)} className="py-3 text-sm font-semibold text-brand-dark">
+                <Link to="/dashboard" onClick={() => setOpen(false)} className="flex min-h-11 items-center py-3 text-sm font-semibold text-brand-dark">
                   My Dashboard
                 </Link>
-                <button onClick={signOut} className="py-3 text-left text-sm font-semibold text-rose-600">
+                <button onClick={signOut} className="min-h-11 py-3 text-left text-sm font-semibold text-rose-600">
                   Sign out
                 </button>
               </>
             ) : (
-              <Link to="/auth" onClick={() => setOpen(false)} className="py-3 text-sm font-semibold text-ink-soft">
+              <Link to="/auth" onClick={() => setOpen(false)} className="flex min-h-11 items-center py-3 text-sm font-semibold text-ink-soft">
                 Login / Sign up
               </Link>
             )}
@@ -227,7 +235,7 @@ export function SiteFooter() {
             <span>24×7 WhatsApp: {WHATSAPP_DISPLAY}</span>
           </a>
           <p className="text-center">© {new Date().getFullYear()} HyperHost. All rights reserved.</p>
-          <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 sm:gap-5 max-md:[&>a]:inline-flex max-md:[&>a]:min-h-11 max-md:[&>a]:items-center max-md:[&>a]:px-1">
             <Link to="/hosting" className="transition-colors hover:text-brand">Hosting</Link>
             <Link to="/vps" className="transition-colors hover:text-brand">VPS</Link>
             <Link to="/dns-guide" className="transition-colors hover:text-brand">DNS Guide</Link>

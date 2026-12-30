@@ -126,7 +126,7 @@ function WaTemplatesPage() {
         <div className="rounded-2xl border border-hairline bg-white p-5">
           <div className="flex items-center justify-between">
             <div className="text-xs font-bold uppercase tracking-wide text-ink-mute">Quick templates ({items.length})</div>
-            <button onClick={add} className="inline-flex items-center gap-1 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand">
+            <button onClick={add} className="max-md:min-h-10 inline-flex items-center gap-1 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand">
               <Plus className="size-3.5" /> Add
             </button>
           </div>

@@ -38,12 +38,12 @@ import { Route as AuthenticatedAdminWalletRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminWhmRouteImport } from './routes/_authenticated/admin.whm'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
 import { Route as AuthenticatedPayOrderIdRouteImport } from './routes/_authenticated/pay.$orderId'
-import { Route as AuthenticatedServicesOrderIdRouteImport } from './routes/_authenticated/services.$orderId'
+import { Route as AuthenticatedServicesOrderIdRouteImport } from './routes/_authenticated/services_.$orderId'
 import { Route as ApiPublicHyperpayWebhookRouteImport } from './routes/api/public/hyperpay-webhook'
 import { Route as ApiPublicRenewalRemindersRouteImport } from './routes/api/public/renewal-reminders'
 import { Route as AuthenticatedAdminCustomersIndexRouteImport } from './routes/_authenticated/admin.customers.index'
 import { Route as AuthenticatedAdminCustomersUserIdRouteImport } from './routes/_authenticated/admin.customers.$userId'
-import { Route as AuthenticatedOrdersOrderIdReceiptRouteImport } from './routes/_authenticated/orders.$orderId.receipt'
+import { Route as AuthenticatedOrdersOrderIdReceiptRouteImport } from './routes/_authenticated/orders.$orderId_.receipt'
 import { Route as ApiPublicVerifyOrderIdRouteImport } from './routes/api/public/verify.$orderId'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
@@ -198,9 +198,9 @@ const AuthenticatedPayOrderIdRoute = AuthenticatedPayOrderIdRouteImport.update({
 } as any)
 const AuthenticatedServicesOrderIdRoute =
   AuthenticatedServicesOrderIdRouteImport.update({
-    id: '/$orderId',
-    path: '/$orderId',
-    getParentRoute: () => AuthenticatedServicesRoute,
+    id: '/services_/$orderId',
+    path: '/services/$orderId',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicHyperpayWebhookRoute =
   ApiPublicHyperpayWebhookRouteImport.update({
@@ -228,9 +228,9 @@ const AuthenticatedAdminCustomersUserIdRoute =
   } as any)
 const AuthenticatedOrdersOrderIdReceiptRoute =
   AuthenticatedOrdersOrderIdReceiptRouteImport.update({
-    id: '/receipt',
-    path: '/receipt',
-    getParentRoute: () => AuthenticatedOrdersOrderIdRoute,
+    id: '/orders/$orderId_/receipt',
+    path: '/orders/$orderId/receipt',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicVerifyOrderIdRoute = ApiPublicVerifyOrderIdRouteImport.update({
   id: '/api/public/verify/$orderId',
@@ -258,7 +258,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/insights': typeof AuthenticatedInsightsRoute
   '/plan-rules': typeof AuthenticatedPlanRulesRoute
-  '/services': typeof AuthenticatedServicesRouteWithChildren
+  '/services': typeof AuthenticatedServicesRoute
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/wallet': typeof AuthenticatedWalletRoute
   '/api/chat': typeof ApiChatRoute
@@ -270,7 +270,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/wallet': typeof AuthenticatedAdminWalletRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
-  '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
+  '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
   '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
@@ -296,7 +296,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/insights': typeof AuthenticatedInsightsRoute
   '/plan-rules': typeof AuthenticatedPlanRulesRoute
-  '/services': typeof AuthenticatedServicesRouteWithChildren
+  '/services': typeof AuthenticatedServicesRoute
   '/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/wallet': typeof AuthenticatedWalletRoute
   '/api/chat': typeof ApiChatRoute
@@ -308,7 +308,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/wallet': typeof AuthenticatedAdminWalletRoute
   '/admin/whm': typeof AuthenticatedAdminWhmRoute
-  '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
+  '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
   '/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
@@ -336,7 +336,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/insights': typeof AuthenticatedInsightsRoute
   '/_authenticated/plan-rules': typeof AuthenticatedPlanRulesRoute
-  '/_authenticated/services': typeof AuthenticatedServicesRouteWithChildren
+  '/_authenticated/services': typeof AuthenticatedServicesRoute
   '/_authenticated/wa-templates': typeof AuthenticatedWaTemplatesRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
   '/api/chat': typeof ApiChatRoute
@@ -348,14 +348,14 @@ export interface FileRoutesById {
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/wallet': typeof AuthenticatedAdminWalletRoute
   '/_authenticated/admin/whm': typeof AuthenticatedAdminWhmRoute
-  '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRouteWithChildren
+  '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/_authenticated/pay/$orderId': typeof AuthenticatedPayOrderIdRoute
-  '/_authenticated/services/$orderId': typeof AuthenticatedServicesOrderIdRoute
+  '/_authenticated/services_/$orderId': typeof AuthenticatedServicesOrderIdRoute
   '/api/public/hyperpay-webhook': typeof ApiPublicHyperpayWebhookRoute
   '/api/public/renewal-reminders': typeof ApiPublicRenewalRemindersRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/customers/$userId': typeof AuthenticatedAdminCustomersUserIdRoute
-  '/_authenticated/orders/$orderId/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
+  '/_authenticated/orders/$orderId_/receipt': typeof AuthenticatedOrdersOrderIdReceiptRoute
   '/api/public/verify/$orderId': typeof ApiPublicVerifyOrderIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/admin/customers/': typeof AuthenticatedAdminCustomersIndexRoute
@@ -467,12 +467,12 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/whm'
     | '/_authenticated/orders/$orderId'
     | '/_authenticated/pay/$orderId'
-    | '/_authenticated/services/$orderId'
+    | '/_authenticated/services_/$orderId'
     | '/api/public/hyperpay-webhook'
     | '/api/public/renewal-reminders'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/customers/$userId'
-    | '/_authenticated/orders/$orderId/receipt'
+    | '/_authenticated/orders/$orderId_/receipt'
     | '/api/public/verify/$orderId'
     | '/lovable/email/transactional/preview'
     | '/_authenticated/admin/customers/'
@@ -704,12 +704,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPayOrderIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/services/$orderId': {
-      id: '/_authenticated/services/$orderId'
-      path: '/$orderId'
+    '/_authenticated/services_/$orderId': {
+      id: '/_authenticated/services_/$orderId'
+      path: '/services/$orderId'
       fullPath: '/services/$orderId'
       preLoaderRoute: typeof AuthenticatedServicesOrderIdRouteImport
-      parentRoute: typeof AuthenticatedServicesRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/hyperpay-webhook': {
       id: '/api/public/hyperpay-webhook'
@@ -739,12 +739,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCustomersUserIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/orders/$orderId/receipt': {
-      id: '/_authenticated/orders/$orderId/receipt'
-      path: '/receipt'
+    '/_authenticated/orders/$orderId_/receipt': {
+      id: '/_authenticated/orders/$orderId_/receipt'
+      path: '/orders/$orderId/receipt'
       fullPath: '/orders/$orderId/receipt'
       preLoaderRoute: typeof AuthenticatedOrdersOrderIdReceiptRouteImport
-      parentRoute: typeof AuthenticatedOrdersOrderIdRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/verify/$orderId': {
       id: '/api/public/verify/$orderId'
@@ -763,39 +763,11 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedServicesRouteChildren {
-  AuthenticatedServicesOrderIdRoute: typeof AuthenticatedServicesOrderIdRoute
-}
-
-const AuthenticatedServicesRouteChildren: AuthenticatedServicesRouteChildren = {
-  AuthenticatedServicesOrderIdRoute: AuthenticatedServicesOrderIdRoute,
-}
-
-const AuthenticatedServicesRouteWithChildren =
-  AuthenticatedServicesRoute._addFileChildren(
-    AuthenticatedServicesRouteChildren,
-  )
-
-interface AuthenticatedOrdersOrderIdRouteChildren {
-  AuthenticatedOrdersOrderIdReceiptRoute: typeof AuthenticatedOrdersOrderIdReceiptRoute
-}
-
-const AuthenticatedOrdersOrderIdRouteChildren: AuthenticatedOrdersOrderIdRouteChildren =
-  {
-    AuthenticatedOrdersOrderIdReceiptRoute:
-      AuthenticatedOrdersOrderIdReceiptRoute,
-  }
-
-const AuthenticatedOrdersOrderIdRouteWithChildren =
-  AuthenticatedOrdersOrderIdRoute._addFileChildren(
-    AuthenticatedOrdersOrderIdRouteChildren,
-  )
-
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedInsightsRoute: typeof AuthenticatedInsightsRoute
   AuthenticatedPlanRulesRoute: typeof AuthenticatedPlanRulesRoute
-  AuthenticatedServicesRoute: typeof AuthenticatedServicesRouteWithChildren
+  AuthenticatedServicesRoute: typeof AuthenticatedServicesRoute
   AuthenticatedWaTemplatesRoute: typeof AuthenticatedWaTemplatesRoute
   AuthenticatedWalletRoute: typeof AuthenticatedWalletRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
@@ -804,10 +776,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminWalletRoute: typeof AuthenticatedAdminWalletRoute
   AuthenticatedAdminWhmRoute: typeof AuthenticatedAdminWhmRoute
-  AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRouteWithChildren
+  AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
   AuthenticatedPayOrderIdRoute: typeof AuthenticatedPayOrderIdRoute
+  AuthenticatedServicesOrderIdRoute: typeof AuthenticatedServicesOrderIdRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminCustomersUserIdRoute: typeof AuthenticatedAdminCustomersUserIdRoute
+  AuthenticatedOrdersOrderIdReceiptRoute: typeof AuthenticatedOrdersOrderIdReceiptRoute
   AuthenticatedAdminCustomersIndexRoute: typeof AuthenticatedAdminCustomersIndexRoute
 }
 
@@ -815,7 +789,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedInsightsRoute: AuthenticatedInsightsRoute,
   AuthenticatedPlanRulesRoute: AuthenticatedPlanRulesRoute,
-  AuthenticatedServicesRoute: AuthenticatedServicesRouteWithChildren,
+  AuthenticatedServicesRoute: AuthenticatedServicesRoute,
   AuthenticatedWaTemplatesRoute: AuthenticatedWaTemplatesRoute,
   AuthenticatedWalletRoute: AuthenticatedWalletRoute,
   AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
@@ -824,11 +798,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminWalletRoute: AuthenticatedAdminWalletRoute,
   AuthenticatedAdminWhmRoute: AuthenticatedAdminWhmRoute,
-  AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRouteWithChildren,
+  AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
   AuthenticatedPayOrderIdRoute: AuthenticatedPayOrderIdRoute,
+  AuthenticatedServicesOrderIdRoute: AuthenticatedServicesOrderIdRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminCustomersUserIdRoute:
     AuthenticatedAdminCustomersUserIdRoute,
+  AuthenticatedOrdersOrderIdReceiptRoute:
+    AuthenticatedOrdersOrderIdReceiptRoute,
   AuthenticatedAdminCustomersIndexRoute: AuthenticatedAdminCustomersIndexRoute,
 }
 

@@ -15,7 +15,7 @@ import { VpsControls } from "@/components/service-details-modal";
 import { CpanelPanel } from "@/components/cpanel-panel";
 import { listOrderAudit } from "@/lib/audit.functions";
 
-export const Route = createFileRoute("/_authenticated/services/$orderId")({
+export const Route = createFileRoute("/_authenticated/services_/$orderId")({
   head: () => ({
     meta: [
       { title: "Manage service · HyperHost" },
@@ -36,7 +36,7 @@ type Cred = {
 type AuditEntry = { id: string; action: string; category: string; details: any; actor_email: string | null; created_at: string };
 
 function ManageServicePage() {
-  const { orderId } = useParams({ from: "/_authenticated/services/$orderId" });
+  const { orderId } = useParams({ from: "/_authenticated/services_/$orderId" });
   const navigate = useNavigate();
   const listAudit = useServerFn(listOrderAudit);
   const [order, setOrder] = useState<Order | null>(null);
@@ -121,7 +121,7 @@ function ManageServicePage() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <button
           onClick={() => navigate({ to: "/dashboard" })}
-          className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-ink-soft hover:border-brand hover:text-brand"
+          className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-ink-soft hover:border-brand hover:text-brand"
         >
           <ArrowLeft className="size-3.5" /> Back to dashboard
         </button>
@@ -129,7 +129,7 @@ function ManageServicePage() {
           <Link
             to="/orders/$orderId"
             params={{ orderId: order.id }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand"
+            className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand"
           >
             <FileText className="size-3.5" /> Receipt
           </Link>
@@ -137,7 +137,7 @@ function ManageServicePage() {
             <Link
               to="/pay/$orderId"
               params={{ orderId: order.id }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-600"
+              className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-600"
             >
               <CreditCard className="size-3.5" /> Pay now
             </Link>
@@ -147,7 +147,7 @@ function ManageServicePage() {
               href={cred.login_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand"
+              className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand"
             >
               <ExternalLink className="size-3.5" /> Login to {cred.control_panel ?? "panel"}
             </a>
@@ -164,7 +164,7 @@ function ManageServicePage() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/80">
               {plan?.category} · <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span>
-              <span className={`ml-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold transition-all ${
+              <span className={`max-md:min-h-10 ml-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold transition-all ${
                 isActive ? "bg-emerald-400/25 text-emerald-100" :
                 order.status === "pending_payment" ? "bg-amber-400/25 text-amber-100" :
                 order.status === "payment_review" ? "bg-sky-400/25 text-sky-100" :
@@ -377,7 +377,7 @@ function Row({ label, value, copyValue, action, mono, copy, copied }: {
       <div className="mt-0.5 flex items-center gap-2">
         <div className={`min-w-0 flex-1 truncate text-sm text-brand-dark ${mono ? "font-mono" : "font-semibold"}`}>{value}</div>
         {action}
-        <button onClick={() => copy(copyValue ?? value, label)} className="rounded p-1 text-ink-mute transition-colors hover:bg-surface-muted hover:text-brand" aria-label="copy">
+        <button onClick={() => copy(copyValue ?? value, label)} className="max-md:inline-grid max-md:size-10 max-md:shrink-0 max-md:place-items-center rounded p-1 text-ink-mute transition-colors hover:bg-surface-muted hover:text-brand" aria-label="copy">
           {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
         </button>
       </div>

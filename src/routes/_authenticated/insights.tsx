@@ -95,7 +95,7 @@ function InsightsPage() {
               return (
                 <div key={e.id} className="flex items-start justify-between gap-3 px-4 py-2.5 text-xs">
                   <div className="flex items-start gap-2">
-                    <span className={`mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${meta.color}`}>
+                    <span className={`max-md:min-h-10 mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${meta.color}`}>
                       {meta.icon} {meta.label}
                     </span>
                     <div>
@@ -160,7 +160,7 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
   return (
     <button
       onClick={onClick}
-      className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+      className={`max-md:min-h-10 max-md:px-3.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
         active ? "border-brand bg-brand text-white" : "border-hairline bg-white text-ink-soft hover:border-brand/40 hover:text-brand"
       }`}
     >

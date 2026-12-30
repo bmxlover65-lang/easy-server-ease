@@ -97,7 +97,7 @@ function PlansAdmin() {
           <button
             key={k}
             onClick={() => setTab(k)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition ${
+            className={`max-md:min-h-10 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition ${
               tab === k ? "border-brand bg-brand text-white" : "border-hairline bg-white text-ink-soft hover:border-brand hover:text-brand"
             }`}
           >

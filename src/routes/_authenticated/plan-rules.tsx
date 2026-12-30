@@ -129,7 +129,7 @@ function PlanRulesPage() {
             />
             <button
               onClick={runTest}
-              className="mt-2 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand"
+              className="max-md:min-h-10 mt-2 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand"
             >
               Run test
             </button>

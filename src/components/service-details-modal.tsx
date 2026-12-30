@@ -227,7 +227,7 @@ function Row({ label, value, copyValue, action, mono, copy, copied }: {
       <div className="mt-0.5 flex items-center gap-2">
         <div className={`min-w-0 flex-1 truncate text-sm text-brand-dark ${mono ? "font-mono" : "font-semibold"}`}>{value}</div>
         {action}
-        <button onClick={() => copy(copyValue ?? value, label)} className="rounded p-1 text-ink-mute transition-colors hover:bg-surface-muted hover:text-brand" aria-label="copy">
+        <button onClick={() => copy(copyValue ?? value, label)} className="max-md:inline-grid max-md:size-10 max-md:shrink-0 max-md:place-items-center rounded p-1 text-ink-mute transition-colors hover:bg-surface-muted hover:text-brand" aria-label="copy">
           {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
         </button>
       </div>
@@ -420,7 +420,7 @@ export function VpsControls({ orderId, loginUrl, serverIp }: { orderId: string; 
           <button
             onClick={recheckStatus}
             disabled={!!busy}
-            className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-soft transition hover:border-brand hover:text-brand disabled:opacity-50"
+            className="max-md:min-h-10 inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-soft transition hover:border-brand hover:text-brand disabled:opacity-50"
             title="Re-check status from node"
           >
             <RefreshCw className={`size-3 ${busy === "recheck" ? "animate-spin" : ""}`} /> Re-check

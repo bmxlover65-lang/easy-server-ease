@@ -89,7 +89,7 @@ function CustomersPage() {
               <button
                 onClick={() => { navigator.clipboard.writeText(u.id); toast.success("User ID copied"); }}
                 aria-label="Copy user ID"
-                className="rounded-lg border border-hairline p-1.5 text-ink-mute hover:bg-surface-muted"
+                className="max-md:inline-grid max-md:size-10 max-md:shrink-0 max-md:place-items-center rounded-lg border border-hairline p-1.5 text-ink-mute hover:bg-surface-muted"
               >
                 <Copy className="size-3.5" aria-hidden="true" />
               </button>

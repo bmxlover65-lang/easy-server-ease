@@ -130,7 +130,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
           setCopied(true);
           setTimeout(() => setCopied(false), 1500);
         }}
-        className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-brand hover:text-white"
+        className="max-md:min-h-10 inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-brand hover:text-white"
       >
         {copied ? <><Check className="size-3" /> Copied</> : <><Copy className="size-3" /> Copy</>}
       </button>

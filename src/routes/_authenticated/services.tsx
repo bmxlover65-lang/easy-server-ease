@@ -160,7 +160,7 @@ function ClientPanel() {
 
 
       <section className="w-full px-6 py-6 lg:px-10 xl:px-12">
-        <div className="grid gap-6">
+        <div className="grid grid-cols-1 gap-6">
           {/* SERVICES LIST — hidden once a single service is opened */}
           {!selected && (
           <aside className="space-y-3">
@@ -186,7 +186,7 @@ function ClientPanel() {
                   <button
                     key={f.k}
                     onClick={() => setFilter(f.k)}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    className={`max-md:min-h-10 max-md:px-3.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
                       filter === f.k ? "bg-brand-dark text-white" : "bg-surface-muted text-ink-soft hover:bg-brand/10 hover:text-brand"
                     }`}
                   >
@@ -206,7 +206,7 @@ function ClientPanel() {
                   <button
                     key={f.k}
                     onClick={() => setStatusFilter(f.k)}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    className={`max-md:min-h-10 max-md:px-3.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
                       statusFilter === f.k ? "bg-brand-dark text-white" : "bg-surface-muted text-ink-soft hover:bg-brand/10 hover:text-brand"
                     }`}
                   >
@@ -650,7 +650,7 @@ function InfoRow({ label, value, copyValue, action, mono }: {
         {action}
         <button
           onClick={() => copy(copyValue ?? value, label)}
-          className="rounded p-1 text-ink-mute transition-colors hover:bg-surface-muted hover:text-brand"
+          className="max-md:inline-grid max-md:size-10 max-md:shrink-0 max-md:place-items-center rounded p-1 text-ink-mute transition-colors hover:bg-surface-muted hover:text-brand"
           aria-label="copy"
         >
           {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
@@ -773,7 +773,7 @@ function LiveStatus({ order, cred, period }: {
         <button
           onClick={run}
           disabled={busy || !endpoint}
-          className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-2 py-1 font-bold text-brand-dark hover:border-brand hover:text-brand disabled:opacity-50"
+          className="max-md:min-h-10 inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-2 py-1 font-bold text-brand-dark hover:border-brand hover:text-brand disabled:opacity-50"
         >
           <RefreshCw className={`size-3 ${busy ? "animate-spin" : ""}`} /> Check now
         </button>
@@ -817,7 +817,7 @@ function StatusPill({ status }: { status: string }) {
   };
   const s = m[status] ?? { l: status, c: "bg-slate-100 text-slate-700", dot: "bg-slate-500" };
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${s.c}`}>
+    <span className={`max-md:min-h-10 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${s.c}`}>
       {s.icon ?? <span className={`size-1.5 rounded-full ${s.dot}`} />} {s.l}
     </span>
   );
@@ -870,7 +870,7 @@ function PortStatus({ order, cred }: { order: Order; cred: Cred }) {
         <button
           onClick={run}
           disabled={busy || !host}
-          className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-[11px] font-bold text-brand-dark hover:border-brand hover:text-brand disabled:opacity-50"
+          className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-[11px] font-bold text-brand-dark hover:border-brand hover:text-brand disabled:opacity-50"
         >
           <RefreshCw className={`size-3 ${busy ? "animate-spin" : ""}`} /> {busy ? "Scanning…" : "Re-scan ports"}
         </button>

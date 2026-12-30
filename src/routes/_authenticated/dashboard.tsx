@@ -470,7 +470,7 @@ function Dashboard() {
                               href={cred.login_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark transition-colors hover:border-brand hover:text-brand"
+                              className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-bold text-brand-dark transition-colors hover:border-brand hover:text-brand"
                               title="Open control panel"
                             >
                               <ArrowUpRight className="size-3.5" /> Panel
@@ -479,7 +479,7 @@ function Dashboard() {
                           <Link
                             to="/services"
                             search={{ order: o.id }}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow-md"
+                            className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow-md"
                             title={`Manage ${plan?.name ?? o.plan_id}`}
                           >
                             <Settings className="size-3.5" /> Manage
@@ -527,7 +527,7 @@ function Dashboard() {
                   <h2 className="text-sm font-bold uppercase tracking-widest text-brand-dark">Recent Orders</h2>
                   <p className="mt-0.5 text-xs text-ink-mute">Order history & invoices</p>
                 </div>
-                <div className="overflow-x-auto">
+                <div className="scroll-x-hint overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead className="bg-white text-[10px] uppercase tracking-widest text-ink-mute">
                       <tr>
@@ -569,7 +569,7 @@ function Dashboard() {
                               <Link
                                 to="/services"
                                 search={{ order: o.id }}
-                                className="inline-flex items-center gap-1 rounded-md bg-brand-dark px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow"
+                                className="max-md:min-h-10 inline-flex items-center gap-1 rounded-md bg-brand-dark px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition-all hover:bg-brand hover:shadow"
                               >
                                 <Settings className="size-3" /> Manage
                               </Link>
@@ -578,7 +578,7 @@ function Dashboard() {
                                 <Link
                                   to="/pay/$orderId"
                                   params={{ orderId: o.id }}
-                                  className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-1 text-[11px] font-bold text-white hover:bg-amber-600"
+                                  className="max-md:min-h-10 inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-1 text-[11px] font-bold text-white hover:bg-amber-600"
                                 >
                                   <CreditCard className="size-3" /> Pay
                                 </Link>
@@ -601,7 +601,7 @@ function Dashboard() {
                       <button
                         onClick={() => setPage((p) => Math.max(1, p - 1))}
                         disabled={currentPage === 1}
-                        className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 font-bold text-ink-soft hover:border-brand hover:text-brand disabled:opacity-40"
+                        className="max-md:min-h-10 inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 font-bold text-ink-soft hover:border-brand hover:text-brand disabled:opacity-40"
                       >
                         <ChevronLeft className="size-3" /> Prev
                       </button>
@@ -609,7 +609,7 @@ function Dashboard() {
                       <button
                         onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                         disabled={currentPage === totalPages}
-                        className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 font-bold text-ink-soft hover:border-brand hover:text-brand disabled:opacity-40"
+                        className="max-md:min-h-10 inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 font-bold text-ink-soft hover:border-brand hover:text-brand disabled:opacity-40"
                       >
                         Next <ChevronRight className="size-3" />
                       </button>

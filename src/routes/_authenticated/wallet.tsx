@@ -161,7 +161,7 @@ function WalletPage() {
                   {USDT_BEP20_ADDRESS}
                 </code>
                 <button type="button" onClick={copyAddress}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand">
+                  className="max-md:min-h-10 mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand-dark px-3 py-1.5 text-xs font-bold text-white hover:bg-brand">
                   {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} {copied ? "Copied" : "Copy address"}
                 </button>
                 <p className="mt-3 flex items-start gap-1.5 text-xs text-amber-700">

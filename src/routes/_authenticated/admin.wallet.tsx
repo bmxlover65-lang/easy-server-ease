@@ -89,7 +89,7 @@ function AdminWallet() {
       <div role="tablist" aria-label="Top-up status" className="mt-6 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${tab === t.id ? "bg-brand text-white" : "border border-hairline bg-white text-ink-soft hover:border-brand"}`}>
+            className={`max-md:min-h-10 max-md:px-3.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${tab === t.id ? "bg-brand text-white" : "border border-hairline bg-white text-ink-soft hover:border-brand"}`}>
             {t.label}
           </button>
         ))}

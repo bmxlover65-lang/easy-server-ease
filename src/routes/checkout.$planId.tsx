@@ -565,7 +565,7 @@ function CheckoutPage() {
                     </button>
                   </div>
                   <div className="flex items-center justify-between border-t border-hairline bg-surface-muted px-5 py-3">
-                    <Link to="/hosting" className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-white">
+                    <Link to="/hosting" className="max-md:min-h-10 inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-white">
                       <ChevronLeft className="size-3.5" /> Continue Shopping
                     </Link>
                     <div className="text-xs text-ink-mute">1 item</div>
@@ -579,7 +579,7 @@ function CheckoutPage() {
                       <MapPin className="size-3.5 text-brand" /> Billing & contact address
                     </div>
                     <button type="button" onClick={() => setStep(4)}
-                      className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:border-brand hover:text-brand">
+                      className="max-md:min-h-10 inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:border-brand hover:text-brand">
                       <Pencil className="size-3" /> Edit
                     </button>
                   </div>
@@ -657,11 +657,11 @@ function CheckoutPage() {
                       </span>
                       <div className="flex items-center gap-1.5">
                         <button type="button" onClick={loadProfile} disabled={profileLoading}
-                          className="inline-flex items-center gap-1 rounded-md bg-white/70 px-2 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-white disabled:opacity-50">
+                          className="max-md:min-h-10 inline-flex items-center gap-1 rounded-md bg-white/70 px-2 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-white disabled:opacity-50">
                           <RefreshCw className={`size-3 ${profileLoading ? "animate-spin" : ""}`} /> Refresh
                         </button>
                         <button type="button" onClick={() => setAddressEditing(true)}
-                          className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100">
+                          className="max-md:min-h-10 inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100">
                           <Pencil className="size-3" /> Edit for this order
                         </button>
                       </div>
@@ -693,7 +693,7 @@ function CheckoutPage() {
                         )}
                         {savedProfile && addressEditing && (
                           <button type="button" onClick={resetToSavedAddress}
-                            className="inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 text-[11px] font-semibold text-ink-mute hover:border-brand hover:text-brand">
+                            className="max-md:min-h-10 inline-flex items-center gap-1 rounded-md border border-hairline bg-white px-2 py-1 text-[11px] font-semibold text-ink-mute hover:border-brand hover:text-brand">
                             <RefreshCw className="size-3" /> Reset to saved
                           </button>
                         )}

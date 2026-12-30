@@ -61,9 +61,9 @@ function VpsPage() {
             and custom applications.
           </p>
           <nav aria-label="VPS types" className="mt-5 flex flex-wrap justify-center gap-2">
-            <a href="#nvme-plans" className="rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">NVMe VPS</a>
-            <a href="#ssd-plans" className="rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">SSD VPS</a>
-            <a href="#windows-plans" className="rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">Windows VPS / RDP</a>
+            <a href="#nvme-plans" className="max-md:inline-flex max-md:min-h-10 max-md:items-center rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">NVMe VPS</a>
+            <a href="#ssd-plans" className="max-md:inline-flex max-md:min-h-10 max-md:items-center rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">SSD VPS</a>
+            <a href="#windows-plans" className="max-md:inline-flex max-md:min-h-10 max-md:items-center rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-bold text-brand-dark hover:border-brand hover:text-brand">Windows VPS / RDP</a>
           </nav>
         </div>
 

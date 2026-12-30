@@ -54,7 +54,7 @@ function AuditPage() {
       )}
 
       {rows && rows.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-hairline bg-white">
+        <div className="scroll-x-hint overflow-x-auto rounded-2xl border border-hairline bg-white">
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="bg-surface-muted text-xs uppercase tracking-wide text-ink-mute">
               <tr>

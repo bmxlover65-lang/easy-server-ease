@@ -181,7 +181,7 @@ function CredCell({ icon, label, value }: { icon: React.ReactNode; label: string
           <button
             onClick={() => { navigator.clipboard.writeText(value); toast.success(`${label} copied`); }}
             aria-label={`Copy ${label}`}
-            className="rounded p-1 text-ink-mute hover:bg-white"
+            className="max-md:inline-grid max-md:size-10 max-md:shrink-0 max-md:place-items-center rounded p-1 text-ink-mute hover:bg-white"
           >
             <Copy className="size-3" aria-hidden="true" />
           </button>
